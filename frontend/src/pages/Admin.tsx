@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from "react";
-import { LayoutDashboard, ShieldCheck, FileJson, Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, ClipboardList, Monitor, Building, Palette, Mic, Volume2, GitBranch, Menu, X, Info, Settings, Compass, Plus, LayoutList, MonitorSmartphone, Trash2, FileText, Pin, CheckCircle2, XCircle, RefreshCw, ExternalLink, Zap, Gauge } from "lucide-react";
+import { LayoutDashboard, ShieldCheck, FileJson, Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, ClipboardList, Monitor, Building, Palette, Mic, Volume2, GitBranch, Menu, X, Info, Settings, Compass, Plus, LayoutList, MonitorSmartphone, Trash2, FileText, Pin, CheckCircle2, XCircle, RefreshCw, ExternalLink, Zap, Gauge, Sun, Moon } from "lucide-react";
 import { api, connectWS, fileUrl, type Config, type Place, type Train, type Route, type Operator, type TrainType, type Station, type DisplaySummary } from "../lib/api";
 import { fetchNetworks, fetchStations, reloadRailwayRoutes, type RailwayReloadStats } from "../services/routeApi";
 import GenerationPanel from "../components/admin/GenerationPanel";
@@ -12,6 +12,20 @@ import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions } from "../lib/trainOptions";
 
 type TabType = "dashboard" | "station" | "displays" | "trains" | "routes" | "operators" | "types" | "styles" | "places" | "services" | "locutions" | "voice" | "validation" | "import";
+
+const THEME_KEY = "rb-admin-theme";
+
+/** Tema inicial: preferencia guardada o, si no hay, la del sistema. */
+function initialAdminDark(): boolean {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === "dark") return true;
+    if (saved === "light") return false;
+  } catch {
+    // almacenamiento no disponible (modo privado, etc.)
+  }
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches === true;
+}
 
 const TAB_IDS: TabType[] = ["dashboard", "station", "displays", "trains", "routes", "operators", "types", "styles", "places", "services", "locutions", "voice", "validation", "import"];
 
@@ -341,6 +355,9 @@ export default function Admin() {
   const [editStopsText, setEditStopsText] = useState("");
   const [editingOperator, setEditingOperator] = useState<Operator | null>(null);
   const [editingType, setEditingType] = useState<TrainType | null>(null);
+  // Audio de preaviso (gong/jingle antes de la locución) por operador y tipo
+  const [operatorPre, setOperatorPre] = useState<File | null>(null);
+  const [typePre, setTypePre] = useState<File | null>(null);
   const [operatorLogo, setOperatorLogo] = useState<File | null>(null);
   const [typeLogo, setTypeLogo] = useState<File | null>(null);
   const [typeDestinationIcon, setTypeDestinationIcon] = useState<File | null>(null);
@@ -359,6 +376,14 @@ export default function Admin() {
   const [announcementModalText, setAnnouncementModalText] = useState("");
   const [activeTab, setActiveTabState] = useState<TabType>(tabFromHash);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [dark, setDark] = useState<boolean>(initialAdminDark);
+  const toggleTheme = () => {
+    setDark((prev) => {
+      const next = !prev;
+      try { window.localStorage.setItem(THEME_KEY, next ? "dark" : "light"); } catch { /* sin almacenamiento */ }
+      return next;
+    });
+  };
   const setActiveTab = (tab: TabType) => {
     setActiveTabState(tab);
     setMobileNavOpen(false);
@@ -379,6 +404,9 @@ export default function Admin() {
   const [autoGen, setAutoGen] = useState(false);
   const [autoInterval, setAutoInterval] = useState(5);
   const [selectedTrainStationId, setSelectedTrainStationId] = useState<number | null>(null);
+  // Ref para que el refresco en directo (WebSocket) lea siempre la estación actual
+  const selectedTrainStationIdRef = useRef<number | null>(null);
+  useEffect(() => { selectedTrainStationIdRef.current = selectedTrainStationId; }, [selectedTrainStationId]);
   const autoRef = useRef<number | null>(null);
 
   const showNotification = (type: NotificationType, title: string, message: string) => {
@@ -452,12 +480,33 @@ export default function Admin() {
     }
   };
 
+  /** Refresco ligero para avisos del servidor: trenes y trenes por display, sin tocar configuración. */
+  const refreshLive = async () => {
+    try {
+      const [displayRows, tr] = await Promise.all([
+        api.listDisplays(),
+        api.listTrains(selectedTrainStationIdRef.current ?? undefined),
+      ]);
+      setTrains(tr);
+      setDisplays((prev) =>
+        displayRows.map((row) => {
+          const local = prev.find((d) => d.station.id === row.station.id);
+          return local ? { ...row, config: local.config } : row;
+        }),
+      );
+    } catch {
+      // Silencioso: el siguiente aviso o un refresco manual lo reintentará.
+    }
+  };
+
   useEffect(() => {
     refresh();
     const loadVoices = () => setVoices(getVoices());
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
-    const ws = connectWS(refresh);
+    // Los avisos en directo solo refrescan datos vivos (trenes); nunca pisan
+    // formularios con cambios sin guardar (idiomas, plantillas, voces…).
+    const ws = connectWS(refreshLive);
     return () => {
       window.speechSynthesis.onvoiceschanged = null;
       if (ws && typeof ws.close === "function") ws.close();
@@ -920,7 +969,7 @@ export default function Admin() {
 
   if (!config) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className={`admin-root${dark ? " dark" : ""} min-h-screen bg-slate-50 flex items-center justify-center`}>
         <div className="text-center">
           <div className="w-10 h-10 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-600">Cargando panel...</p>
@@ -1021,7 +1070,7 @@ export default function Admin() {
   );
 
   return (
-    <div className="admin-root min-h-screen bg-slate-50 lg:grid lg:grid-cols-[260px_1fr]">
+    <div className={`admin-root${dark ? " dark" : ""} min-h-screen bg-slate-50 text-slate-900 lg:grid lg:grid-cols-[260px_1fr]`}>
       {/* Sidebar (escritorio) */}
       <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
         <div className="px-5 py-5 border-b border-slate-200">{brand}</div>
@@ -1070,6 +1119,15 @@ export default function Admin() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <button
+                onClick={toggleTheme}
+                className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-sm hover:bg-slate-50"
+                aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+                aria-pressed={dark}
+                title={dark ? "Modo claro" : "Modo oscuro"}
+              >
+                {dark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+              </button>
               <button
                 onClick={refresh}
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white p-2 sm:px-3 sm:py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
@@ -1811,7 +1869,7 @@ export default function Admin() {
                                     <div key={train.id} className="px-4 py-3 flex items-center justify-between gap-3">
                                       <div className="min-w-0">
                                         <div className="text-slate-900 font-semibold truncate">{train.number} · {train.destination}</div>
-                                        <div className="text-xs text-slate-500">{train.scheduled_time} · {train.platform && train.platform !== "-" ? train.platform : "—"} · {train.status}</div>
+                                        <div className="text-xs text-slate-500">{train.scheduled_time} · {train.platform && train.platform !== "-" ? train.platform : "—"} · {TRAIN_STATUS[train.status]?.label ?? train.status}</div>
                                       </div>
                                       <button
                                         onClick={async () => {
@@ -3080,12 +3138,36 @@ export default function Admin() {
                   onChange={(e) => setOperatorLogo(e.target.files?.[0] || null)}
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Audio de preaviso</label>
+                <p className="mb-2 text-xs text-slate-500">Suena antes de las locuciones de este operador (OGG, Opus o MP3).</p>
+                {editingOperator.pre_announce_ogg && (
+                  <div className="mb-2 flex items-center gap-2">
+                    <audio src={fileUrl(editingOperator.pre_announce_ogg)!} controls className="h-8 min-w-0 flex-1" />
+                    <button
+                      type="button"
+                      onClick={async () => { await api.deleteOperatorPre(editingOperator.id); setEditingOperator({ ...editingOperator, pre_announce_ogg: null }); await refresh(); showNotification("success", "Preaviso eliminado", ""); }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
+                    >
+                      <Trash2 size={14} aria-hidden="true" /> Quitar
+                    </button>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="audio/ogg,audio/opus,audio/mpeg,.ogg,.opus,.mp3"
+                  className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
+                  onChange={(e) => setOperatorPre(e.target.files?.[0] || null)}
+                />
+              </div>
               <div className="flex gap-3 pt-4 border-t border-slate-200">
                 <button
                   onClick={async () => {
+                    if (operatorPre) await api.uploadOperatorPre(editingOperator.id, operatorPre);
                     await api.updateOperator(editingOperator.id, editingOperator.name, operatorLogo || undefined);
                     setEditingOperator(null);
                     setOperatorLogo(null);
+                    setOperatorPre(null);
                     await refresh();
                     showNotification("success", "Operador actualizado", "");
                   }}
@@ -3097,6 +3179,7 @@ export default function Admin() {
                   onClick={() => {
                     setEditingOperator(null);
                     setOperatorLogo(null);
+                    setOperatorPre(null);
                   }}
                   className="flex-1 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                 >
@@ -3169,11 +3252,35 @@ export default function Admin() {
                   onChange={(e) => setTypeDestinationIcon(e.target.files?.[0] || null)}
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Audio de preaviso</label>
+                <p className="mb-2 text-xs text-slate-500">Suena antes de las locuciones de este tipo de tren (OGG, Opus o MP3).</p>
+                {editingType.pre_announce_ogg && (
+                  <div className="mb-2 flex items-center gap-2">
+                    <audio src={fileUrl(editingType.pre_announce_ogg)!} controls className="h-8 min-w-0 flex-1" />
+                    <button
+                      type="button"
+                      onClick={async () => { await api.deleteTrainTypePre(editingType.id); setEditingType({ ...editingType, pre_announce_ogg: null }); await refresh(); showNotification("success", "Preaviso eliminado", ""); }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
+                    >
+                      <Trash2 size={14} aria-hidden="true" /> Quitar
+                    </button>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="audio/ogg,audio/opus,audio/mpeg,.ogg,.opus,.mp3"
+                  className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
+                  onChange={(e) => setTypePre(e.target.files?.[0] || null)}
+                />
+              </div>
               <div className="flex gap-3 pt-4 border-t border-slate-200">
                 <button
                   onClick={async () => {
+                    if (typePre) await api.uploadTrainTypePre(editingType.id, typePre);
                     await api.updateTrainType(editingType.id, editingType.code, editingType.name, editingType.color, typeLogo || undefined, typeDestinationIcon || undefined);
                     setEditingType(null);
+                    setTypePre(null);
                     setTypeLogo(null);
                     setTypeDestinationIcon(null);
                     await refresh();
@@ -3188,6 +3295,7 @@ export default function Admin() {
                     setEditingType(null);
                     setTypeLogo(null);
                     setTypeDestinationIcon(null);
+                    setTypePre(null);
                   }}
                   className="flex-1 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                 >

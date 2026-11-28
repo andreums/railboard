@@ -4,10 +4,9 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Display from "./pages/Display";
 import Admin from "./pages/Admin";
 import DisplayConfigPage from "./pages/DisplayConfig";
-import Trains from "./pages/Trains";
-import TrainSettings from "./pages/TrainSettings";
 import "./styles/index.css";
 import "./styles/board-animations.css";
+import "./styles/admin-theme.css";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -24,8 +23,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <Route path="/admin" element={<Admin />} />
         <Route path="/admin/displays" element={<DisplayConfigPage />} />
         <Route path="/admin/displays/:stationId" element={<DisplayConfigPage />} />
-        <Route path="/trains" element={<Trains />} />
-        <Route path="/train-settings" element={<TrainSettings />} />
+        {/* Páginas antiguas: su contenido vive ahora en /admin */}
+        <Route path="/trains" element={<Navigate to={{ pathname: "/admin", hash: "#trains" }} replace />} />
+        <Route path="/train-settings" element={<Navigate to={{ pathname: "/admin", hash: "#types" }} replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

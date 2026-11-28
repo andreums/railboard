@@ -4,6 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Escala slate como variables CSS: idéntica a Tailwind en claro y
+        // invertida dentro de .admin-root.dark (modo oscuro del panel).
+        slate: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((n) => [
+            n,
+            `rgb(var(--rb-slate-${n}) / <alpha-value>)`,
+          ]),
+        ),
         board: {
           bg:     "#050a14",
           row:    "#1A3254",

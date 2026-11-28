@@ -15,8 +15,8 @@ Aplicación web para paneles informativos de estaciones de tren, con display pú
 **Páginas principales**
 - **/**: `Display` — Panel público de llegadas/salidas.
 - **/admin**: `Admin` — Configuración de estación y lugares.
-- **/trains**: `Trains` — Gestión de trenes (drag & drop).
-- **/train-settings**: `TrainSettings` — Operadores y tipos de tren.
+- **/trains**: redirige a `/admin#trains` (gestión de trenes).
+- **/train-settings**: redirige a `/admin#types` (operadores y tipos de tren).
 
 **Instalación y ejecución (desarrollo)**
 
