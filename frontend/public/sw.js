@@ -1,5 +1,8 @@
-const CACHE = "railboard-v1";
-const STATIC_ASSETS = /\.(js|css|png|jpg|jpeg|gif|ico|svg|woff2?|ttf|eot)$/;
+const CACHE = "railboard-v2";
+// Cache-first solo para recursos inmutables: build con hash (/assets/…) y fuentes.
+// El resto (CSS/JS sin hash, imágenes subidas, HTML) va por red primero para
+// no servir nunca versiones antiguas.
+const IMMUTABLE_ASSETS = /^\/(assets\/.+|fonts\/.+\.(woff2?|ttf|eot))$/;
 const API_PATHS = /^\/(admin|api)\//;
 
 self.addEventListener("install", (event) => {
@@ -26,7 +29,7 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  if (STATIC_ASSETS.test(url.pathname)) {
+  if (IMMUTABLE_ASSETS.test(url.pathname)) {
     event.respondWith(cacheFirst(request));
     return;
   }

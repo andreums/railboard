@@ -9,9 +9,18 @@ import "./styles/board-animations.css";
 import "./styles/admin-theme.css";
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js");
-  });
+  if ((import.meta as any).env?.PROD) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js");
+    });
+  } else {
+    // En desarrollo el service worker serviría CSS/JS antiguos desde caché
+    // (las URLs de Vite no llevan hash). Se da de baja y se vacía su caché.
+    navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
+    if ("caches" in window) {
+      caches.keys().then((keys) => keys.filter((k) => k.startsWith("railboard-")).forEach((k) => caches.delete(k)));
+    }
+  }
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
