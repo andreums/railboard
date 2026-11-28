@@ -12,6 +12,7 @@ import { attachWebSocket } from "./ws.js";
 import { db } from "./db.js";
 import { runMigrations } from "./migrations.js";
 import { logRouteStats } from "./services/routeService.js";
+import { startAutoDepart } from "./services/autoDepart.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -92,4 +93,9 @@ server.listen(PORT, () => {
   console.log(`RailBoard backend on http://localhost:${PORT}`);
   console.log(`WebSocket on ws://localhost:${PORT}/ws`);
   console.log(`rateLimit max=${rateLimitMax} windowMs=${rateLimitWindowMs}`);
+  // Retira automáticamente los trenes cuya hora ya ha pasado (AUTO_DEPART=false para desactivarlo).
+  if (process.env.AUTO_DEPART !== "false") {
+    startAutoDepart();
+    console.log("auto-depart activo");
+  }
 });

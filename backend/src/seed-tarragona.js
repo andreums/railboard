@@ -73,7 +73,7 @@ const LINES = {
 for (const [code, l] of Object.entries(LINES)) {
   trainTypes.create({
     code,
-    name: "Regional Exprés",
+    name: l.logo === rexLogo ? "Regional Exprés" : "Regional",
     color: l.color,
     logo_url: l.logo,
     destination_icon_url: saveSvg(`tgn-line-${code.toLowerCase()}`, lineBadge(code, l.color)),
