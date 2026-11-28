@@ -64,6 +64,14 @@ function parseStopsText(stopsText?: string | null) {
     .filter(Boolean);
 }
 
+/**
+ * Tamaño común de los logos de producto (proporción 265:80, la de los logos de
+ * servicio como "Regional Exprés"). La pastilla generada usa exactamente esta
+ * caja para que todos los trenes ocupen el mismo ancho en la columna.
+ */
+const PRODUCT_LOGO_HEIGHT_EM = 1.7;
+const PRODUCT_LOGO_RATIO = 265 / 80;
+
 function TrainTypeBadge({
   code,
   color,
@@ -72,35 +80,36 @@ function TrainTypeBadge({
   color?: string | null;
 }) {
   const label = code.toUpperCase().trim();
-  // Use color from DB always; only fall back to defaults if no color provided
+  // Color de la BD; por defecto, azul para cercanías/regionales y granate para el resto
   const isCommuter = /^(C(-\d+)?[A-Z]?|R\d+[A-Z]?)$/i.test(label);
   const bg = color && color.trim() ? color : (isCommuter ? "#2E4DA7" : "#7C1D2E");
-  const width = isCommuter ? "2.45em" : "2.95em";
-  const fontSize = label.length > 4 ? 23 : label.length > 3 ? 25 : 28;
+  // Ajuste del texto al ancho de la pastilla (viewBox 265×80)
+  const fontSize = label.length > 7 ? 30 : label.length > 5 ? 36 : 44;
 
   return (
     <svg
-      viewBox="0 0 100.1 54.6"
+      viewBox="0 0 265 80"
       aria-label={label}
       role="img"
       style={{
         display: "block",
-        width,
-        height: "1.22em",
-        overflow: "visible",
-        transform: "translateY(0.25em)",
+        height: `${PRODUCT_LOGO_HEIGHT_EM}em`,
+        width: `${(PRODUCT_LOGO_HEIGHT_EM * PRODUCT_LOGO_RATIO).toFixed(4)}em`,
+        maxWidth: "94%",
       }}
     >
-      <rect x="0" y="0" width="100.1" height="54.6" rx="14" fill={bg} />
+      <rect x="0" y="0" width="265" height="80" rx="10" fill={bg} />
       <text
-        x="50"
+        x="132.5"
         y="50%"
         textAnchor="middle"
         dominantBaseline="central"
-        fontFamily="Oswald, Arial, sans-serif"
+        fontFamily="Inter, Arial, sans-serif"
         fontSize={fontSize}
         fontWeight="700"
         fill="#fff"
+        textLength={label.length > 9 ? 235 : undefined}
+        lengthAdjust="spacingAndGlyphs"
       >
         {label}
       </text>
@@ -515,7 +524,7 @@ export default function Display() {
                     <img
                       src={fileUrl(train.type_logo)!}
                       alt={train.type_code || ""}
-                      style={{ height: "1.7em", maxWidth: "94%", width: "auto", objectFit: "contain", borderRadius: "0.25em" }}
+                      style={{ height: `${PRODUCT_LOGO_HEIGHT_EM}em`, maxWidth: "94%", width: "auto", objectFit: "contain", borderRadius: "0.25em" }}
                       onError={(e) => handleImgError(e, train.type_code || train.type_name || "Tren")}
                     />
                   ) : train.type_code ? (
@@ -524,7 +533,7 @@ export default function Display() {
                     <img
                       src={fileUrl(train.operator_logo)!}
                       alt={train.operator_name || ""}
-                      style={{ height: "1.7em", maxWidth: "94%", width: "auto", objectFit: "contain", borderRadius: "0.25em" }}
+                      style={{ height: `${PRODUCT_LOGO_HEIGHT_EM}em`, maxWidth: "94%", width: "auto", objectFit: "contain", borderRadius: "0.25em" }}
                       onError={(e) => handleImgError(e, train.operator_name || "Logo")}
                     />
                   ) : train.operator_name ? (
