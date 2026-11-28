@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { DialogHost } from "./dialogs";
 import {
   LayoutDashboard, ShieldCheck, FileJson, Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin,
   ClipboardList, Monitor, Building, Palette, Mic, Volume2, Menu, X, Sun, Moon, type LucideIcon,
@@ -232,6 +233,7 @@ export default function AdminShell({
         </header>
         {children}
       </div>
+      <DialogHost />
     </div>
   );
 }

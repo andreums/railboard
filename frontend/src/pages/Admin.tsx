@@ -10,6 +10,7 @@ import { LANGUAGES, type Language } from "../lib/i18n";
 import { speak, loadVoiceSettings, getVoices, defaultTemplate, getAnnouncementTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions } from "../lib/trainOptions";
+import { confirmDialog, promptDialog } from "../components/admin/dialogs";
 import AdminShell, { ADMIN_SECTIONS, adminRootClass, adminSectionLabel, useAdminTheme, type AdminSection } from "../components/admin/AdminShell";
 
 type TabType = AdminSection;
@@ -379,10 +380,48 @@ export default function Admin() {
   useEffect(() => { selectedTrainStationIdRef.current = selectedTrainStationId; }, [selectedTrainStationId]);
   const autoRef = useRef<number | null>(null);
 
+  // Escape cierra el modal abierto (de arriba abajo). Los diálogos de
+  // confirmación capturan Escape antes, así que no se cierran ambos a la vez.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (announcementModalOpen) setAnnouncementModalOpen(false);
+      else if (editingTrain) setEditingTrain(null);
+      else if (editingOperator) { setEditingOperator(null); setOperatorLogo(null); setOperatorPre(null); }
+      else if (editingType) { setEditingType(null); setTypeLogo(null); setTypeDestinationIcon(null); setTypePre(null); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // Acciones asíncronas de botones: evita el doble envío y muestra el error si falla.
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const runAction = async (key: string, fn: () => Promise<void>, errorMessage: string) => {
+    if (busyAction) return;
+    setBusyAction(key);
+    try {
+      await fn();
+    } catch (err: any) {
+      showNotification("error", "Error", err?.message || errorMessage);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  /** Para manejadores que ya gestionan sus errores: solo bloquea el doble clic. */
+  const guarded = (key: string, fn: () => Promise<void>) => async () => {
+    if (busyAction) return;
+    setBusyAction(key);
+    try { await fn(); } finally { setBusyAction(null); }
+  };
+
+  const toastTimer = useRef<number | null>(null);
   const showNotification = (type: NotificationType, title: string, message: string) => {
     const id = Math.random().toString(36);
     setModal({ id, type, title, message });
-    setTimeout(() => setModal(null), 3000);
+    // Un aviso nuevo reinicia el temporizador (antes uno viejo cerraba el nuevo).
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setModal(null), type === "error" ? 6000 : 3500);
   };
 
   const refresh = async () => {
@@ -444,7 +483,7 @@ export default function Admin() {
         )
       );
     } catch (error: any) {
-      setRoutesError(error?.message || "No se pudieron cargar las rutas");
+      setRoutesError(error?.message || "No se pudieron cargar los datos");
     } finally {
       setRoutesLoading(false);
     }
@@ -499,8 +538,12 @@ export default function Admin() {
       autoRef.current = window.setInterval(async () => {
         try {
           await api.generateRandomTrain(selectedTrainStationId ?? undefined);
-          await refresh();
-        } catch (e) { }
+          await refreshLive();
+        } catch (e: any) {
+          // No reintentar en silencio: se detiene y se avisa una sola vez.
+          setAutoGen(false);
+          showNotification("error", "Generación automática detenida", e?.message || "No se pudo generar el tren");
+        }
       }, Math.max(1000, autoInterval * 1000));
     } else {
       if (autoRef.current) {
@@ -535,6 +578,8 @@ export default function Admin() {
   };
 
   const handleDeletePlace = async (id: number) => {
+    const place = places.find((p) => p.id === id);
+    if (!(await confirmDialog({ title: `¿Eliminar el destino "${place?.name ?? ""}"?`, danger: true }))) return;
     try {
       await api.deletePlace(id);
       await refresh();
@@ -562,7 +607,7 @@ export default function Admin() {
   const handleGenerateRandomTrain = async () => {
     try {
       await api.generateRandomTrain(selectedTrainStationId ?? undefined);
-      await refresh();
+      await refreshLive();
       showNotification("success", "Tren generado", "Nuevo tren agregado al panel");
     } catch (err: any) {
       showNotification("error", "Error", err.message || "No se pudo generar");
@@ -571,13 +616,16 @@ export default function Admin() {
 
   const handleClearTrains = async () => {
     const stationName = stations.find((s) => s.id === selectedTrainStationId)?.name;
-    const message = selectedTrainStationId
-      ? `¿Eliminar todos los trenes de ${stationName}? Esta acción no se puede deshacer.`
-      : "¿Eliminar TODOS los trenes? Esta acción no se puede deshacer.";
-    if (!confirm(message)) return;
+    const ok = await confirmDialog({
+      title: selectedTrainStationId ? `¿Vaciar los trenes de ${stationName}?` : "¿Eliminar los trenes de TODOS los displays?",
+      message: "Esta acción no se puede deshacer.",
+      confirmLabel: "Vaciar",
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api.clearTrains(selectedTrainStationId ?? undefined);
-      await refresh();
+      await refreshLive();
       showNotification("success", "Panel limpiado", selectedTrainStationId ? `Trenes eliminados en ${stationName}` : "Todos los trenes han sido eliminados");
     } catch (err: any) {
       showNotification("error", "Error", err.message || "No se pudieron eliminar");
@@ -585,12 +633,22 @@ export default function Admin() {
   };
 
   const handleGenerateBoard = async () => {
+    const current = trains.filter((t) => selectedTrainStationId == null || t.station_id === selectedTrainStationId).length;
+    if (current > 0) {
+      const ok = await confirmDialog({
+        title: "¿Sustituir el panel?",
+        message: `Se eliminarán los ${current} trenes actuales y se generarán 8 nuevos.`,
+        confirmLabel: "Sustituir",
+        danger: true,
+      });
+      if (!ok) return;
+    }
     try {
       await api.clearTrains(selectedTrainStationId ?? undefined);
       for (let i = 0; i < 8; i++) {
         await api.generateRandomTrain(selectedTrainStationId ?? undefined);
       }
-      await refresh();
+      await refreshLive();
       showNotification("success", "Panel generado", "8 trenes con horarios escalonados");
     } catch (err: any) {
       showNotification("error", "Error", err.message || "No se pudo generar el panel");
@@ -609,7 +667,7 @@ export default function Admin() {
           await api.generateRandomTrain(station.id);
         }
       }
-      await refresh();
+      await refreshLive();
       showNotification("success", "Displays cubiertos", "Cada display tiene al menos 1 tren");
     } catch (err: any) {
       showNotification("error", "Error", err.message || "No se pudo completar la generación por display");
@@ -618,9 +676,17 @@ export default function Admin() {
 
   const handleAddDisplay = async () => {
     const nextIndex = stations.length + 1;
-    const name = window.prompt("Nombre del nuevo display", `Display ${nextIndex}`);
-    if (name === null) return;
-    const short = window.prompt("Nombre corto", name.slice(0, 18)) ?? name;
+    const values = await promptDialog({
+      title: "Nuevo display",
+      confirmLabel: "Crear display",
+      fields: [
+        { name: "name", label: "Nombre", defaultValue: `Display ${nextIndex}`, required: true, maxLength: 80 },
+        { name: "short", label: "Nombre corto", defaultValue: `Display ${nextIndex}`, maxLength: 18 },
+      ],
+    });
+    if (!values) return;
+    const name = values.name;
+    const short = values.short || name.slice(0, 18);
     try {
       await api.createStation({
         name: name.trim() || `Display ${nextIndex}`,
@@ -639,7 +705,11 @@ export default function Admin() {
       showNotification("error", "Bloqueado", "Debe existir al menos un display");
       return;
     }
-    const confirmed = confirm(`¿Eliminar el display "${station.short || station.name}"?`);
+    const confirmed = await confirmDialog({
+      title: `¿Eliminar el display "${station.short || station.name}"?`,
+      message: "Se eliminarán también su configuración y sus trenes.",
+      danger: true,
+    });
     if (!confirmed) return;
     try {
       await api.deleteStation(station.id);
@@ -718,6 +788,10 @@ export default function Admin() {
 
   const handleSaveEditedTrain = async () => {
     if (!editingTrain) return;
+    if (!String(editingTrain.number ?? "").trim() || !String(editingTrain.destination ?? "").trim()) {
+      showNotification("error", "Faltan datos", "El número de tren y el destino son obligatorios.");
+      return;
+    }
     try {
       const stops = editStopsText
         .split(/[\r\n;]+/)
@@ -731,7 +805,7 @@ export default function Admin() {
         await api.createTrain(payload);
         showNotification("success", "Tren creado", "Nuevo tren agregado al panel");
       }
-      await refresh();
+      await refreshLive();
       setEditingTrain(null);
       setEditStopsText("");
     } catch (err: any) {
@@ -740,10 +814,10 @@ export default function Admin() {
   };
 
   const handleDeleteTrain = async (trainId: number) => {
-    if (!confirm("¿Eliminar este tren?")) return;
+    if (!(await confirmDialog({ title: "¿Eliminar este tren?", danger: true }))) return;
     try {
       await api.deleteTrain(trainId);
-      await refresh();
+      await refreshLive();
       showNotification("success", "Tren eliminado", "El tren ha sido removido del panel");
     } catch (err: any) {
       showNotification("error", "Error", err.message || "No se pudo eliminar el tren");
@@ -812,7 +886,11 @@ export default function Admin() {
   };
 
   const handleReloadRailRoutes = async () => {
-    const confirmed = confirm("¿Quieres recargar el dataset ferroviario? Esto actualizará rutas, estaciones y redes disponibles.");
+    const confirmed = await confirmDialog({
+      title: "¿Recargar el dataset ferroviario?",
+      message: "Se actualizarán las rutas, estaciones y redes disponibles.",
+      confirmLabel: "Recargar",
+    });
     if (!confirmed) return;
     try {
       setRouteReloading(true);
@@ -938,12 +1016,26 @@ export default function Admin() {
   ];
 
   if (!config) {
+    const failed = !routesLoading && routesError;
     return (
-      <div className={`${adminRootClass(dark)} min-h-screen bg-slate-50 flex items-center justify-center`}>
-        <div className="text-center">
-          <div className="w-10 h-10 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-600">Cargando panel...</p>
-        </div>
+      <div className={`${adminRootClass(dark)} min-h-screen bg-slate-50 flex items-center justify-center p-4`}>
+        {failed ? (
+          <div role="alert" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+            <h1 className="text-lg font-bold text-slate-900">No se pudo cargar el panel</h1>
+            <p className="mt-2 text-sm text-slate-600">{routesError}. Comprueba que el servidor está en marcha.</p>
+            <button
+              onClick={refresh}
+              className="mt-5 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : (
+          <div className="text-center" role="status">
+            <div className="w-10 h-10 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto mb-4" aria-hidden="true"></div>
+            <p className="text-slate-600">Cargando panel...</p>
+          </div>
+        )}
       </div>
     );
   }
@@ -970,6 +1062,8 @@ export default function Admin() {
           </button>
           <a
             href="/"
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
             aria-label="Ver display"
             title="Ver display"
@@ -1334,12 +1428,10 @@ export default function Admin() {
                               Abrir Display
                             </a>
                             <a
-                              href={`/control/${st.id}`}
-                              target="_blank"
-                              rel="noreferrer"
+                              href={`/admin/displays/${st.id}`}
                               className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                             >
-                              Abrir Control
+                              Configurar
                             </a>
                           </div>
                         </div>
@@ -1351,7 +1443,7 @@ export default function Admin() {
               {/* Generation Panel */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <GenerationPanel
-                  onRefresh={refresh}
+                  onRefresh={refreshLive}
                   autoGen={autoGen}
                   setAutoGen={setAutoGen}
                   autoInterval={autoInterval}
@@ -1387,8 +1479,9 @@ export default function Admin() {
                       + Añadir display
                     </button>
                     <button
-                      onClick={handleGenerateOnePerDisplay}
-                      className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                      onClick={guarded("genPerDisplay", handleGenerateOnePerDisplay)}
+                      disabled={busyAction !== null}
+                      className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       1 Tren por Display
                     </button>
@@ -1451,12 +1544,10 @@ export default function Admin() {
                               Abrir Display
                             </a>
                             <a
-                              href={`/control/${s.id}`}
-                              target="_blank"
-                              rel="noreferrer"
+                              href={`/admin/displays/${s.id}`}
                               className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                             >
-                              Abrir Control
+                              Configurar
                             </a>
                             <button
                               onClick={() => handleDeleteDisplay(s)}
@@ -1667,7 +1758,7 @@ export default function Admin() {
                               <button
                                 onClick={async () => {
                                   await api.generateRandomTrain(s.id);
-                                  await refresh();
+                                  await refreshLive();
                                 }}
                                 className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                               >
@@ -1675,9 +1766,9 @@ export default function Admin() {
                               </button>
                               <button
                                 onClick={async () => {
-                                  if (!confirm(`¿Vaciar trenes de ${s.short || s.name}?`)) return;
+                                  if (!(await confirmDialog({ title: `¿Vaciar los trenes de ${s.short || s.name}?`, message: "Esta acción no se puede deshacer.", confirmLabel: "Vaciar", danger: true }))) return;
                                   await api.clearTrains(s.id);
-                                  await refresh();
+                                  await refreshLive();
                                 }}
                                 className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100"
                               >
@@ -1703,9 +1794,9 @@ export default function Admin() {
                                       </div>
                                       <button
                                         onClick={async () => {
-                                          if (!confirm(`¿Eliminar tren ${train.number}?`)) return;
+                                          if (!(await confirmDialog({ title: `¿Eliminar el tren ${train.number}?`, danger: true }))) return;
                                           await api.deleteTrain(train.id);
-                                          await refresh();
+                                          await refreshLive();
                                         }}
                                         className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
                                       >
@@ -1759,26 +1850,30 @@ export default function Admin() {
                         <Plus size={16} aria-hidden="true" /> Añadir tren manual
                       </button>
                       <button
-                        onClick={handleGenerateRandomTrain}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2"
+                        onClick={guarded("genOne", handleGenerateRandomTrain)}
+                        disabled={busyAction !== null}
+                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <Zap size={16} aria-hidden="true" /> Generar 1 Tren
                       </button>
                       <button
-                        onClick={handleGenerateBoard}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2"
+                        onClick={guarded("genBoard", handleGenerateBoard)}
+                        disabled={busyAction !== null}
+                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <LayoutList size={16} aria-hidden="true" /> Panel Completo (8)
                       </button>
                       <button
-                        onClick={handleGenerateOnePerDisplay}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2"
+                        onClick={guarded("genPerDisplay", handleGenerateOnePerDisplay)}
+                        disabled={busyAction !== null}
+                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <MonitorSmartphone size={16} aria-hidden="true" /> 1 Tren por Display
                       </button>
                       <button
-                        onClick={handleClearTrains}
-                        className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100 gap-2 sm:col-span-2"
+                        onClick={guarded("clearTrains", handleClearTrains)}
+                        disabled={busyAction !== null}
+                        className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100 gap-2 sm:col-span-2 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <Trash2 size={16} aria-hidden="true" /> Limpiar Todo
                       </button>
@@ -1889,7 +1984,8 @@ export default function Admin() {
                                   <span className={`px-2 py-1 rounded text-xs font-semibold ${TRAIN_STATUS[train.status]?.className ?? "bg-slate-100 text-slate-700"}`}>
                                     {TRAIN_STATUS[train.status]?.label ?? train.status}
                                   </span>
-                                </td>                                <td className="py-2 px-3 flex gap-2">
+                                </td>
+                                <td className="py-2 px-3 flex gap-2">
                                   <button
                                     onClick={() => handleEditTrain(train)}
                                     className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
@@ -1898,11 +1994,12 @@ export default function Admin() {
                                   </button>
                                   <button
                                     onClick={() => handleDeleteTrain(train.id)}
-                                    className="inline-flex items-center justify-center rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-red-700"
+                                    className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 shadow-sm hover:bg-red-100"
                                   >
                                     Eliminar
                                   </button>
-                                </td>                              </tr>
+                                </td>
+                                </tr>
                             ))}
                           </tbody>
                         </table>
@@ -2079,13 +2176,14 @@ export default function Admin() {
                           </button>
                           <button
                             onClick={async () => {
-                              if (confirm(`¿Eliminar operador "${op.name}"?`)) {
+                              if (!(await confirmDialog({ title: `¿Eliminar el operador "${op.name}"?`, danger: true }))) return;
+                              await runAction("deleteOperator", async () => {
                                 await api.deleteOperator(op.id);
                                 await refresh();
-                                showNotification("success", "Operador eliminado", "");
-                              }
+                                showNotification("success", "Operador eliminado", op.name);
+                              }, "No se pudo eliminar el operador");
                             }}
-                            className="inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-red-700"
+                            className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100"
                           >
                             Eliminar
                           </button>
@@ -2100,30 +2198,36 @@ export default function Admin() {
                   <input
                     type="text"
                     id="newOpName"
+                    aria-label="Nombre del operador"
                     placeholder="Nombre del operador"
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 mb-3 focus:border-blue-900 focus:outline-none"
                   />
                   <input
                     type="file"
                     id="newOpLogo"
+                    aria-label="Logo del operador"
                     accept="image/*"
                     className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer mb-3"
                   />
                   <button
-                    onClick={async () => {
-                      const name = (document.getElementById("newOpName") as HTMLInputElement)?.value;
+                    onClick={() => runAction("createOperator", async () => {
+                      const name = (document.getElementById("newOpName") as HTMLInputElement)?.value.trim();
                       const logoFile = (document.getElementById("newOpLogo") as HTMLInputElement)?.files?.[0];
-                      if (name) {
-                        await api.createOperator(name, logoFile || null);
-                        (document.getElementById("newOpName") as HTMLInputElement).value = "";
-                        (document.getElementById("newOpLogo") as HTMLInputElement).value = "";
-                        await refresh();
-                        showNotification("success", "Operador creado", "");
+                      if (!name) {
+                        showNotification("error", "Falta el nombre", "Escribe el nombre del operador.");
+                        document.getElementById("newOpName")?.focus();
+                        return;
                       }
-                    }}
-                    className="w-full inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+                      await api.createOperator(name, logoFile || null);
+                      (document.getElementById("newOpName") as HTMLInputElement).value = "";
+                      (document.getElementById("newOpLogo") as HTMLInputElement).value = "";
+                      await refresh();
+                      showNotification("success", "Operador creado", name);
+                    }, "No se pudo crear el operador")}
+                    disabled={busyAction !== null}
+                    className="w-full inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
                   >
-                    Añadir operador
+                    {busyAction === "createOperator" ? "Añadiendo…" : "Añadir operador"}
                   </button>
                 </div>
               </div>
@@ -2168,13 +2272,14 @@ export default function Admin() {
                           </button>
                           <button
                             onClick={async () => {
-                              if (confirm(`¿Eliminar tipo "${tt.code}"?`)) {
+                              if (!(await confirmDialog({ title: `¿Eliminar el tipo "${tt.code}"?`, danger: true }))) return;
+                              await runAction("deleteType", async () => {
                                 await api.deleteTrainType(tt.id);
                                 await refresh();
-                                showNotification("success", "Tipo eliminado", "");
-                              }
+                                showNotification("success", "Tipo eliminado", tt.code);
+                              }, "No se pudo eliminar el tipo");
                             }}
-                            className="inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-red-700"
+                            className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100"
                           >
                             Eliminar
                           </button>
@@ -2190,12 +2295,14 @@ export default function Admin() {
                     <input
                       type="text"
                       id="newTypeCode"
+                    aria-label="Código del tipo"
                       placeholder="Código (ej: C-1)"
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                     />
                     <input
                       type="text"
                       id="newTypeName"
+                    aria-label="Nombre del tipo"
                       placeholder="Nombre (ej: Rodalia C-1)"
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                     />
@@ -2204,12 +2311,14 @@ export default function Admin() {
                     <input
                       type="color"
                       id="newTypeColor"
+                    aria-label="Color del tipo"
                       defaultValue="#3E8DCA"
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 h-10 cursor-pointer"
                     />
                     <input
                       type="file"
                       id="newTypeLogo"
+                    aria-label="Logo del tipo"
                       accept="image/*"
                       className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
                     />
@@ -2219,18 +2328,24 @@ export default function Admin() {
                     <input
                       type="file"
                       id="newTypeDestinationIcon"
+                    aria-label="Icono de destino del tipo"
                       accept="image/*"
                       className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
                     />
                   </div>
                   <button
-                    onClick={async () => {
-                      const code = (document.getElementById("newTypeCode") as HTMLInputElement)?.value;
-                      const name = (document.getElementById("newTypeName") as HTMLInputElement)?.value;
+                    onClick={() => runAction("createType", async () => {
+                      const code = (document.getElementById("newTypeCode") as HTMLInputElement)?.value.trim();
+                      const name = (document.getElementById("newTypeName") as HTMLInputElement)?.value.trim();
                       const color = (document.getElementById("newTypeColor") as HTMLInputElement)?.value;
                       const logoFile = (document.getElementById("newTypeLogo") as HTMLInputElement)?.files?.[0];
                       const iconFile = (document.getElementById("newTypeDestinationIcon") as HTMLInputElement)?.files?.[0];
-                      if (code && name) {
+                      if (!code || !name) {
+                        showNotification("error", "Faltan datos", "El código y el nombre del tipo son obligatorios.");
+                        document.getElementById(code ? "newTypeName" : "newTypeCode")?.focus();
+                        return;
+                      }
+                      {
                         await api.createTrainType(code, name, color, logoFile || null, iconFile || null);
                         (document.getElementById("newTypeCode") as HTMLInputElement).value = "";
                         (document.getElementById("newTypeName") as HTMLInputElement).value = "";
@@ -2238,12 +2353,13 @@ export default function Admin() {
                         (document.getElementById("newTypeLogo") as HTMLInputElement).value = "";
                         (document.getElementById("newTypeDestinationIcon") as HTMLInputElement).value = "";
                         await refresh();
-                        showNotification("success", "Tipo creado", "");
+                        showNotification("success", "Tipo creado", code);
                       }
-                    }}
-                    className="w-full inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+                    }, "No se pudo crear el tipo")}
+                    disabled={busyAction !== null}
+                    className="w-full inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
                   >
-                    Añadir tipo
+                    {busyAction === "createType" ? "Añadiendo…" : "Añadir tipo"}
                   </button>
                 </div>
               </div>
@@ -2672,10 +2788,10 @@ export default function Admin() {
       {/* Announcement Modal */}
       {announcementModalOpen && (
         <div className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-5xl max-h-[92vh] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl flex flex-col">
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-megafonia-title" className="w-full max-w-5xl max-h-[92vh] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl flex flex-col">
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
               <div>
-                <h3 className="text-lg font-bold text-slate-900">Megafonía</h3>
+                <h3 id="modal-megafonia-title" className="text-lg font-bold text-slate-900">Megafonía</h3>
                 <p className="text-xs text-slate-500">Selecciona idioma y aviso. Puedes editar el texto antes de reproducirlo.</p>
               </div>
               <button
@@ -2771,7 +2887,7 @@ export default function Admin() {
 
       {/* Notification Toast */}
       {modal && (
-        <div className="fixed bottom-6 right-6 animate-slideUp z-50">
+        <div className="fixed bottom-6 right-6 animate-slideUp z-[70]" role={modal.type === "error" ? "alert" : "status"} aria-live={modal.type === "error" ? "assertive" : "polite"}>
           <div
             className={`px-5 py-3 rounded-lg shadow-lg border flex items-start gap-3 max-w-sm text-sm ${
               modal.type === "success"
@@ -2795,8 +2911,8 @@ export default function Admin() {
       {/* Edit Train Modal */}
       {editingTrain && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-2xl w-full">
-            <div className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-train-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-2xl w-full">
+            <div id="modal-train-title" className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">
               {editingTrain.id && editingTrain.id > 0 ? "Editar tren" : "Nuevo tren"}
             </div>
             <div className="p-6 space-y-4 max-h-[70dvh] overflow-y-auto">
@@ -2922,8 +3038,9 @@ export default function Admin() {
               </div>
               <div className="flex gap-3 pt-4 border-t border-slate-200">
                 <button
-                  onClick={handleSaveEditedTrain}
-                  className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+                  onClick={guarded("saveTrain", handleSaveEditedTrain)}
+                  disabled={busyAction !== null}
+                  className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Guardar
                 </button>
@@ -2942,8 +3059,8 @@ export default function Admin() {
       {/* Edit Operator Modal */}
       {editingOperator && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full">
-            <div className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">Editar operador</div>
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-operator-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full">
+            <div id="modal-operator-title" className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">Editar operador</div>
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Nombre</label>
@@ -2976,7 +3093,17 @@ export default function Admin() {
                     <audio src={fileUrl(editingOperator.pre_announce_ogg)!} controls className="h-8 min-w-0 flex-1" />
                     <button
                       type="button"
-                      onClick={async () => { await api.deleteOperatorPre(editingOperator.id); setEditingOperator({ ...editingOperator, pre_announce_ogg: null }); await refresh(); showNotification("success", "Preaviso eliminado", ""); }}
+                      onClick={async () => {
+                        if (!(await confirmDialog({ title: "¿Quitar el audio de preaviso?", confirmLabel: "Quitar", danger: true }))) return;
+                        try {
+                          await api.deleteOperatorPre(editingOperator.id);
+                          setEditingOperator({ ...editingOperator, pre_announce_ogg: null });
+                          await refreshLive();
+                          showNotification("success", "Preaviso eliminado", "");
+                        } catch (err: any) {
+                          showNotification("error", "Error", err.message || "No se pudo quitar el preaviso");
+                        }
+                      }}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
                     >
                       <Trash2 size={14} aria-hidden="true" /> Quitar
@@ -2992,16 +3119,21 @@ export default function Admin() {
               </div>
               <div className="flex gap-3 pt-4 border-t border-slate-200">
                 <button
-                  onClick={async () => {
+                  onClick={() => runAction("saveOperator", async () => {
+                    if (!editingOperator.name?.trim()) {
+                      showNotification("error", "Falta el nombre", "El operador necesita un nombre.");
+                      return;
+                    }
                     if (operatorPre) await api.uploadOperatorPre(editingOperator.id, operatorPre);
-                    await api.updateOperator(editingOperator.id, editingOperator.name, operatorLogo || undefined);
+                    await api.updateOperator(editingOperator.id, editingOperator.name.trim(), operatorLogo || undefined);
                     setEditingOperator(null);
                     setOperatorLogo(null);
                     setOperatorPre(null);
                     await refresh();
                     showNotification("success", "Operador actualizado", "");
-                  }}
-                  className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+                  }, "No se pudo guardar el operador")}
+                  disabled={busyAction !== null}
+                  className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
                 >
                   Guardar
                 </button>
@@ -3024,8 +3156,8 @@ export default function Admin() {
       {/* Edit Train Type Modal */}
       {editingType && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full">
-            <div className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">Editar tipo</div>
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-type-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full">
+            <div id="modal-type-title" className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">Editar tipo</div>
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Código</label>
@@ -3090,7 +3222,17 @@ export default function Admin() {
                     <audio src={fileUrl(editingType.pre_announce_ogg)!} controls className="h-8 min-w-0 flex-1" />
                     <button
                       type="button"
-                      onClick={async () => { await api.deleteTrainTypePre(editingType.id); setEditingType({ ...editingType, pre_announce_ogg: null }); await refresh(); showNotification("success", "Preaviso eliminado", ""); }}
+                      onClick={async () => {
+                        if (!(await confirmDialog({ title: "¿Quitar el audio de preaviso?", confirmLabel: "Quitar", danger: true }))) return;
+                        try {
+                          await api.deleteTrainTypePre(editingType.id);
+                          setEditingType({ ...editingType, pre_announce_ogg: null });
+                          await refreshLive();
+                          showNotification("success", "Preaviso eliminado", "");
+                        } catch (err: any) {
+                          showNotification("error", "Error", err.message || "No se pudo quitar el preaviso");
+                        }
+                      }}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
                     >
                       <Trash2 size={14} aria-hidden="true" /> Quitar
@@ -3106,7 +3248,11 @@ export default function Admin() {
               </div>
               <div className="flex gap-3 pt-4 border-t border-slate-200">
                 <button
-                  onClick={async () => {
+                  onClick={() => runAction("saveType", async () => {
+                    if (!editingType.code?.trim() || !editingType.name?.trim()) {
+                      showNotification("error", "Faltan datos", "El código y el nombre del tipo son obligatorios.");
+                      return;
+                    }
                     if (typePre) await api.uploadTrainTypePre(editingType.id, typePre);
                     await api.updateTrainType(editingType.id, editingType.code, editingType.name, editingType.color, typeLogo || undefined, typeDestinationIcon || undefined);
                     setEditingType(null);
@@ -3115,8 +3261,9 @@ export default function Admin() {
                     setTypeDestinationIcon(null);
                     await refresh();
                     showNotification("success", "Tipo actualizado", "");
-                  }}
-                  className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+                  }, "No se pudo guardar el tipo")}
+                  disabled={busyAction !== null}
+                  className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
                 >
                   Guardar
                 </button>

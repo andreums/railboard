@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Route, type Train } from "../../lib/api";
+import { noticeDialog } from "./dialogs";
 
 export default function RoutesPanel() {
     const [routes, setRoutes] = useState<Route[]>([]);
@@ -37,7 +38,7 @@ export default function RoutesPanel() {
             setLastGenerated(train);
             setTimeout(() => setLastGenerated(null), 5000);
         } catch (err: any) {
-            alert(`Error: ${err.message || String(err)}`);
+            await noticeDialog("No se pudo generar el tren", err?.message || String(err));
         } finally {
             setGenerating(false);
         }

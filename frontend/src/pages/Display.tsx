@@ -130,6 +130,9 @@ export default function Display() {
   const [boardMode, setBoardMode] = useState<"departures" | "arrivals" | "mixed">("departures");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Hora de los últimos datos buenos cuando la conexión falla (se siguen mostrando).
+  const [staleSince, setStaleSince] = useState<Date | null>(null);
+  const hasDataRef = useRef(false);
   const [, setTick] = useState(0);
   const [langIndex, setLangIndex] = useState(0);
 
@@ -189,12 +192,12 @@ export default function Display() {
           type_destination_icon: row.trainTypeDestinationIcon || null,
           custom_icon_url: row.customIcon || null,
           icon_mode: row.iconMode || "destination",
-          origin: row.origin || "Origen",
-          destination: row.destination || "Destino",
+          origin: row.origin || "",
+          destination: row.destination || "—",
           stops: parseStopsText(row.stopsText),
           scheduled_time: row.time,
           expected_time: row.expectedTime || row.time,
-          platform: row.platform || "?",
+          platform: row.platform || "",
           sector: row.sector || "",
           status: row.status || "Scheduled",
           observations: row.observations || row.notes || "",
@@ -203,29 +206,45 @@ export default function Display() {
         setBoardStationName(boardData?.station?.displayName || boardData?.station?.name || stationConfig?.station_name || c?.station_name || "—");
         setBoardMode((boardData?.mode || mode) as "departures" | "arrivals" | "mixed");
         setError(null);
+        setStaleSince(null);
+        hasDataRef.current = true;
       } catch (boardError) {
         // Fallback to legacy trains if board endpoint fails
         try {
-          const tr = await api.listTrains();
+          // Solo los trenes de ESTA estación (antes mezclaba todas).
+          const tr = await api.listTrains(stationId);
           setTrains(tr);
           setBoardStationName(stationConfig?.station_name || c?.station_name || "—");
           setBoardMode((mode as "departures" | "arrivals") || "departures");
           setError(null);
+          setStaleSince(null);
+          hasDataRef.current = true;
         } catch (fallbackError) {
-          setTrains([]);
-          setError("No se pudieron cargar los trenes. Intentando de nuevo...");
           console.error("Both board and legacy trains failed:", fallbackError);
+          markOffline("No se pudieron cargar los trenes");
         }
       }
 
       setLoading(false);
     } catch (error) {
       console.error("Refresh error:", error);
-      setTrains([]);
-      setError("Error al cargar la configuración");
+      markOffline("No se pudo conectar con el servidor");
       setLoading(false);
     }
   };
+
+  /**
+   * Fallo de conexión: si ya había datos, se mantienen en pantalla con un aviso
+   * discreto (un sondeo fallido no debe vaciar el panel). Solo sin datos previos
+   * se muestra la pantalla de error.
+   */
+  function markOffline(message: string) {
+    if (hasDataRef.current) {
+      setStaleSince((prev) => prev ?? new Date());
+    } else {
+      setError(message);
+    }
+  }
 
   useEffect(() => {
     refresh();
@@ -315,36 +334,21 @@ export default function Display() {
         gap: "2rem",
         padding: "2rem",
       }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "4rem", marginBottom: "1rem" }}>⚠️</div>
-          <h1 style={{ fontSize: "1.5rem", margin: "0 0 0.5rem 0" }}>{error}</h1>
-          <p style={{ fontSize: "0.9rem", opacity: 0.7, margin: 0 }}>Reintentando en 5 segundos...</p>
+        <div style={{ textAlign: "center" }} role="alert">
+          <h1 style={{ fontSize: "clamp(1.5rem, 4vw, 3rem)", margin: "0 0 0.75rem 0" }}>{error}</h1>
+          <p style={{ fontSize: "clamp(1rem, 2vw, 1.5rem)", opacity: 0.7, margin: 0 }}>Reintentando automáticamente…</p>
         </div>
-        <button
-          onClick={() => refresh()}
-          style={{
-            padding: "0.75rem 1.5rem",
-            fontSize: "1rem",
-            backgroundColor: "#2563eb",
-            color: "white",
-            border: "none",
-            borderRadius: "0.5rem",
-            cursor: "pointer",
-            fontWeight: "bold",
-          }}
-        >
-          Reintentar ahora
-        </button>
       </div>
     );
   }
 
-  if (loading || rows.length === 0) return <SteamTrain />;
+  if (loading) return <SteamTrain />;
 
   // Como en ADIF ("show-all-trains"): se listan TODOS los trenes y la tabla
   // se desplaza (rueda/táctil) con la cabecera fija.
   const visibleRows = rows;
-  const emptyRows = Math.max(0, layout.trainRows - visibleRows.length);
+  // Si no hay trenes, la fila del aviso ocupa una línea.
+  const emptyRows = Math.max(0, layout.trainRows - Math.max(1, visibleRows.length));
   const cell = (width: number, height: string, extra?: React.CSSProperties): React.CSSProperties => ({
     width: pct(width),
     height,
@@ -578,14 +582,6 @@ export default function Display() {
 
               {/* INFORMACIÓN (bajo producto + número + vía) */}
               <div style={cell(C.info, LO, { fontSize: "32%", gap: "0.4em" })}>
-                {isCercanias(train) && (
-                  <img
-                    src="https://info.adif.es/recursos/C01CERMAD.png?v=12"
-                    alt="Cercanías"
-                    style={{ height: "1em", width: "auto", objectFit: "contain", flexShrink: 0 }}
-                    onError={(e) => handleImgError(e, "Cercanías")}
-                  />
-                )}
                 {hasObservations && (
                   <ScrollText text={train.observations!} color="#5FE0AF" fontSize="100%" />
                 )}
@@ -593,6 +589,23 @@ export default function Display() {
             </div>
           );
         })}
+
+        {visibleRows.length === 0 && (
+          <div
+            role="status"
+            style={{
+              height: lineH,
+              fontSize: lineH,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: altBg,
+              color: "#ffffff",
+            }}
+          >
+            <span style={{ fontSize: "32%", opacity: 0.85 }}>{t("no-trains", lang)}</span>
+          </div>
+        )}
 
         {/* Filas vacías: mantienen el rayado y la altura fija de la tabla */}
         {Array.from({ length: emptyRows }, (_, k) => {
@@ -609,6 +622,7 @@ export default function Display() {
       {/* ══════════ PIE (rótulo deslizante) ══════════ */}
       <footer style={{
         flex: 1,
+        position: "relative",
         backgroundColor: "rgba(0,0,0,0.35)",
         overflow: "hidden",
         display: "flex",
@@ -630,6 +644,26 @@ export default function Display() {
               `${t("welcome", lang)} ${boardStationName} · ${t("ticket", lang)} · ${t("tracks", lang)} · ${t("wifi", lang)} · ${t("event", lang)}`}
           </span>
         </div>
+              {staleSince && (
+          <div
+            role="status"
+            style={{
+              position: "absolute",
+              right: "0.75rem",
+              top: "50%",
+              transform: "translateY(-50%)",
+              padding: "0.15em 0.6em",
+              borderRadius: "0.4em",
+              backgroundColor: "#FF8557",
+              color: "#102341",
+              fontWeight: 700,
+              fontSize: "clamp(0.8rem, 1.8dvh, 1.4rem)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {t("offline", lang)} {String(staleSince.getHours()).padStart(2, "0")}:{String(staleSince.getMinutes()).padStart(2, "0")}
+          </div>
+        )}
       </footer>
     </div>
   );

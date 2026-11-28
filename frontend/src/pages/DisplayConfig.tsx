@@ -8,6 +8,7 @@ import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions } from "../lib/trainOptions";
 import { fetchRegions } from "../services/routeApi";
 import AdminShell, { adminRootClass, useAdminTheme } from "../components/admin/AdminShell";
+import { confirmDialog, noticeDialog, promptDialog } from "../components/admin/dialogs";
 
 const defaultConfig = (stationName = ""): Config => ({
   station_name: stationName,
@@ -59,6 +60,7 @@ export default function DisplayConfigPage() {
   const [saving, setSaving] = useState(false);
   const [localConfig, setLocalConfig] = useState<Config | null>(null);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [announcingId, setAnnouncingId] = useState<number | null>(null);
   const [editingTrain, setEditingTrain] = useState<Partial<Train> | null>(null);
   const [trainSaving, setTrainSaving] = useState(false);
@@ -66,9 +68,10 @@ export default function DisplayConfigPage() {
   const [stationNameDraft, setStationNameDraft] = useState("");
   const [trainIconMode, setTrainIconMode] = useState<"none" | "operator" | "type" | "destination" | "custom">("destination");
 
-  const load = async () => {
+  /** Carga completa. `quiet` evita el spinner de pantalla completa. */
+  const load = async (quiet = false) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       setError(null);
       const [data, global, op, tt, regions] = await Promise.all([
         api.listDisplays(),
@@ -95,6 +98,24 @@ export default function DisplayConfigPage() {
   useEffect(() => {
     void load();
   }, [stationId]);
+
+  useEffect(() => {
+    if (!editingTrain) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !trainSaving) setEditingTrain(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editingTrain, trainSaving]);
+
+  /** Solo refresca los trenes de los displays: no toca la configuración en edición. */
+  const reloadTrains = async () => {
+    const data = await api.listDisplays();
+    setDisplays(data || []);
+  };
+
+  const flash = (message: string) => {
+    setNotice(message);
+    window.setTimeout(() => setNotice((current) => (current === message ? null : current)), 3500);
+  };
 
   const displayMode = globalConfig?.displayMode || "multiple";
   const current = useMemo(() => {
@@ -156,7 +177,8 @@ export default function DisplayConfigPage() {
         ...localConfig,
         station_name: nextName,
       });
-      await load();
+      await load(true);
+      flash("Configuración guardada");
     } catch (err: any) {
       setError(err?.message || "No se pudo guardar la configuración");
     } finally {
@@ -168,8 +190,11 @@ export default function DisplayConfigPage() {
     if (!displayedStation) return;
     try {
       setBusy(true);
+      setError(null);
       await api.generateRandomTrain(displayedStation.id);
-      await load();
+      await reloadTrains();
+    } catch (err: any) {
+      setError(err?.message || "No se pudo generar el tren");
     } finally {
       setBusy(false);
     }
@@ -177,22 +202,34 @@ export default function DisplayConfigPage() {
 
   const clearTrains = async () => {
     if (!displayedStation) return;
-    if (!confirm(`¿Vaciar los trenes de ${displayedStation.short || displayedStation.name}?`)) return;
+    const ok = await confirmDialog({
+      title: `¿Vaciar los trenes de ${displayedStation.short || displayedStation.name}?`,
+      message: "Esta acción no se puede deshacer.",
+      confirmLabel: "Vaciar",
+      danger: true,
+    });
+    if (!ok) return;
     try {
       setBusy(true);
+      setError(null);
       await api.clearTrains(displayedStation.id);
-      await load();
+      await reloadTrains();
+    } catch (err: any) {
+      setError(err?.message || "No se pudieron vaciar los trenes");
     } finally {
       setBusy(false);
     }
   };
 
   const deleteTrain = async (trainId: number) => {
-    if (!confirm("¿Eliminar este tren?")) return;
+    if (!(await confirmDialog({ title: "¿Eliminar este tren?", danger: true }))) return;
     try {
       setBusy(true);
+      setError(null);
       await api.deleteTrain(trainId);
-      await load();
+      await reloadTrains();
+    } catch (err: any) {
+      setError(err?.message || "No se pudo eliminar el tren");
     } finally {
       setBusy(false);
     }
@@ -257,7 +294,12 @@ export default function DisplayConfigPage() {
 
   const saveTrain = async () => {
     if (!editingTrain || !displayedStation) return;
+    if (!String(editingTrain.number ?? "").trim() || !String(editingTrain.destination ?? "").trim()) {
+      setError("El número de tren y el destino son obligatorios.");
+      return;
+    }
     try {
+      setError(null);
       setTrainSaving(true);
       const stops = editingStopsText
         .split(/[\r\n;]+/)
@@ -274,7 +316,8 @@ export default function DisplayConfigPage() {
       else await api.createTrain(payload);
       setEditingTrain(null);
       setEditingStopsText("");
-      await load();
+      await reloadTrains();
+      flash(editingTrain.id ? "Tren actualizado" : "Tren añadido");
     } catch (err: any) {
       setError(err?.message || "No se pudo guardar el tren");
     } finally {
@@ -289,7 +332,7 @@ export default function DisplayConfigPage() {
     ? [...displaySectorOptions, editingTrain.sector]
     : displaySectorOptions;
 
-  if (loading) {
+  if (loading && !displays.length) {
     return (
       <div className={`${adminRootClass(dark)} min-h-screen bg-slate-50 flex items-center justify-center`}>
         <div className="text-center">
@@ -306,7 +349,7 @@ export default function DisplayConfigPage() {
         <main className="flex-1 p-4 md:p-6 lg:p-8">
         <div className="max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <p className="text-red-700 font-semibold">{error}</p>
-          <button onClick={load} className="mt-4 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
+          <button onClick={() => load()} className="mt-4 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
             Reintentar
           </button>
         </div>
@@ -317,9 +360,17 @@ export default function DisplayConfigPage() {
 
   const handleAddDisplay = async () => {
     const nextIndex = displays.length + 1;
-    const name = window.prompt("Nombre del nuevo display", `Display ${nextIndex}`);
-    if (name === null) return;
-    const short = window.prompt("Nombre corto", name.slice(0, 18)) ?? name;
+    const values = await promptDialog({
+      title: "Nuevo display",
+      confirmLabel: "Crear display",
+      fields: [
+        { name: "name", label: "Nombre", defaultValue: `Display ${nextIndex}`, required: true, maxLength: 80 },
+        { name: "short", label: "Nombre corto", defaultValue: `Display ${nextIndex}`, maxLength: 18 },
+      ],
+    });
+    if (!values) return;
+    const name = values.name;
+    const short = values.short || name.slice(0, 18);
     try {
       setLoading(true);
       await api.createStation({
@@ -371,7 +422,7 @@ export default function DisplayConfigPage() {
                 </div>
                 <div className="mt-4 text-sm text-slate-600">
                   <div>{display.trains.length} trenes</div>
-                  <div className="text-slate-500">Modo: {display.config.mode || "departures"}</div>
+                  <div className="text-slate-500">Modo: {display.config.mode === "arrivals" ? "Llegadas" : "Salidas"}</div>
                 </div>
               </Link>
             ))}
@@ -450,6 +501,20 @@ export default function DisplayConfigPage() {
             ))}
           </div>
         </div>
+
+        {error && (
+          <div role="alert" className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <span>{error}</span>
+            <button type="button" onClick={() => setError(null)} className="shrink-0 rounded p-0.5 hover:bg-red-100" aria-label="Cerrar aviso">
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {notice && (
+          <div role="status" className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
+            {notice}
+          </div>
+        )}
 
         <div>
           {activeTab === "config" && (
@@ -727,9 +792,6 @@ export default function DisplayConfigPage() {
                         </td>
                         <td className="py-2 px-3 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
-                            {(train.type_name?.includes("Cercanías") || train.type_name?.includes("cercanías")) && (
-                              <img src="https://info.adif.es/recursos/C01CERMAD.png?v=12" alt="Cercanías" style={{ height: "1.22em", width: "auto", flexShrink: 0, objectFit: "contain" }} onError={(e) => handleImgError(e, "Cercanías")} />
-                            )}
                             {train.type_color ? (
                               <span
                                 className="inline-flex items-center justify-center rounded px-2 py-0.5 text-xs font-bold text-white"
@@ -842,9 +904,11 @@ export default function DisplayConfigPage() {
                               if (file) {
                                 try {
                                   await api.updateTrainType(type.id, type.code, type.name, type.color, undefined, file);
-                                  await load();
-                                } catch (err) {
-                                  alert("Error al subir icono");
+                                  setTrainTypes(await api.listTrainTypes());
+                                  await reloadTrains();
+                                  flash(`Icono de ${type.code} actualizado`);
+                                } catch (err: any) {
+                                  await noticeDialog("No se pudo subir el icono", err?.message || "Comprueba que es una imagen PNG, JPG, GIF o WebP.");
                                 }
                               }
                             };
@@ -865,11 +929,11 @@ export default function DisplayConfigPage() {
       </main>
 
       {editingTrain && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => !trainSaving && setEditingTrain(null)}>
-          <div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="dc-train-title" className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
               <div>
-                <h3 className="text-xl font-bold text-slate-900">{editingTrain.id ? "Editar tren" : "Añadir tren"}</h3>
+                <h3 id="dc-train-title" className="text-xl font-bold text-slate-900">{editingTrain.id ? "Editar tren" : "Añadir tren"}</h3>
                 <p className="text-xs text-slate-500">{displayedStation.short || displayedStation.name}</p>
               </div>
               <button
@@ -882,6 +946,9 @@ export default function DisplayConfigPage() {
             </div>
 
             <div className="p-5">
+              {error && (
+                <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <label className="block">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Número</div>

@@ -70,6 +70,8 @@ export default function AdminAuthGate({ children }: { children: ReactNode }) {
           </div>
         </div>
 
+        {/* Usuario fijo, oculto: ayuda a los gestores de contraseñas a asociar la credencial */}
+        <input type="text" name="username" autoComplete="username" value="admin" readOnly hidden />
         <label htmlFor="admin-password" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
           Contraseña
         </label>

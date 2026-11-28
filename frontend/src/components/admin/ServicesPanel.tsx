@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Plus, Trash2, Pencil, XCircle } from "lucide-react";
 import { api, connectWS, type Service, type ServiceStop } from "../../lib/api";
+import { confirmDialog } from "./dialogs";
 
 interface EditingService {
     id?: number;
@@ -21,6 +23,15 @@ interface EditingStop {
     platform?: string;
     sector?: string;
 }
+
+const SERVICE_STATUS: Record<string, string> = {
+    Scheduled: "Programado",
+    Running: "En circulación",
+    Active: "En circulación",
+    Delayed: "Retrasado",
+    Cancelled: "Cancelado",
+    Completed: "Finalizado",
+};
 
 export default function ServicesPanel() {
     const [services, setServices] = useState<Service[]>([]);
@@ -97,7 +108,7 @@ export default function ServicesPanel() {
     };
 
     const handleDeleteService = async (id: number) => {
-        if (!confirm("¿Eliminar este servicio?")) return;
+        if (!(await confirmDialog({ title: "¿Eliminar este servicio?", message: "Se eliminarán también sus paradas.", danger: true }))) return;
         try {
             await api.deleteService(id);
             await refreshServices();
@@ -108,9 +119,9 @@ export default function ServicesPanel() {
     };
 
     const handleCancelService = async (id: number) => {
-        if (!confirm("¿Cancelar este servicio?")) return;
+        if (!(await confirmDialog({ title: "¿Cancelar este servicio?", message: "Aparecerá como cancelado en los paneles.", confirmLabel: "Cancelar servicio", cancelLabel: "Volver", danger: true }))) return;
         try {
-            await api.cancelService(id, "Cancelled by admin");
+            await api.cancelService(id, "Cancelado desde el panel");
             await refreshServices();
             setSelectedService(null);
         } catch (err) {
@@ -137,7 +148,7 @@ export default function ServicesPanel() {
     };
 
     const handleDeleteStop = async (stopId: number) => {
-        if (!selectedService || !confirm("¿Eliminar esta parada?")) return;
+        if (!selectedService || !(await confirmDialog({ title: "¿Eliminar esta parada?", danger: true }))) return;
         try {
             await api.deleteServiceStop(selectedService.id, stopId);
             await loadStops(selectedService.id);
@@ -168,12 +179,12 @@ export default function ServicesPanel() {
         }
     };
 
-    if (loading) return <div className="p-6 text-center text-slate-300">Cargando servicios...</div>;
+    if (loading) return <div className="p-6 text-center text-slate-500">Cargando servicios...</div>;
 
     return (
         <div className="space-y-6">
             {error && (
-                <div className="bg-red-900/40 border border-red-700 text-red-200 p-4 rounded-lg">
+                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                     Error: {error}
                 </div>
             )}
@@ -181,24 +192,24 @@ export default function ServicesPanel() {
             <div className="flex gap-2">
                 <button
                     onClick={() => setEditingService({ number: "", operator_id: null, train_type_id: null, origin_place_id: null, destination_place_id: null })}
-                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
                 >
-                    ➕ Nuevo Servicio
+                    <Plus size={16} aria-hidden="true" /> Nuevo servicio
                 </button>
                 {selectedService && (
                     <button
                         onClick={() => handleDeleteService(selectedService.id)}
-                        className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100"
                     >
-                        🗑️ Eliminar
+                        <Trash2 size={16} aria-hidden="true" /> Eliminar
                     </button>
                 )}
             </div>
 
             {/* Create/Edit Service Modal */}
             {editingService && (
-                <div className="bg-black/20 p-6 rounded-lg border border-blue-700/50">
-                    <h3 className="text-lg font-bold text-white mb-4">
+                <div className="rounded-xl border border-blue-200 bg-white p-6 shadow-sm">
+                    <h3 className="text-lg font-bold text-slate-900 mb-4">
                         {editingService.id ? "Editar Servicio" : "Nuevo Servicio"}
                     </h3>
                     <div className="grid grid-cols-2 gap-4">
@@ -209,7 +220,7 @@ export default function ServicesPanel() {
                             onChange={(e) =>
                                 setEditingService({ ...editingService, number: e.target.value })
                             }
-                            className="col-span-2 px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                            className="col-span-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                         />
                         <input
                             type="number"
@@ -221,7 +232,7 @@ export default function ServicesPanel() {
                                     operator_id: e.target.value ? Number(e.target.value) : null,
                                 })
                             }
-                            className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                         />
                         <input
                             type="number"
@@ -233,7 +244,7 @@ export default function ServicesPanel() {
                                     train_type_id: e.target.value ? Number(e.target.value) : null,
                                 })
                             }
-                            className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                         />
                         <input
                             type="number"
@@ -245,7 +256,7 @@ export default function ServicesPanel() {
                                     origin_place_id: e.target.value ? Number(e.target.value) : null,
                                 })
                             }
-                            className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                         />
                         <input
                             type="number"
@@ -257,7 +268,7 @@ export default function ServicesPanel() {
                                     destination_place_id: e.target.value ? Number(e.target.value) : null,
                                 })
                             }
-                            className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                         />
                         <textarea
                             placeholder="Notas"
@@ -265,7 +276,7 @@ export default function ServicesPanel() {
                             onChange={(e) =>
                                 setEditingService({ ...editingService, notes: e.target.value })
                             }
-                            className="col-span-2 px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                            className="col-span-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                             rows={2}
                         />
                     </div>
@@ -276,13 +287,13 @@ export default function ServicesPanel() {
                                     ? handleUpdateService
                                     : handleCreateService
                             }
-                            className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
                         >
                             {editingService.id ? "Actualizar" : "Crear"}
                         </button>
                         <button
                             onClick={() => setEditingService(null)}
-                            className="px-4 py-2 bg-slate-700 text-white rounded hover:bg-slate-600"
+                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                         >
                             Cancelar
                         </button>
@@ -295,35 +306,39 @@ export default function ServicesPanel() {
                 {services.map((service) => (
                     <div
                         key={service.id}
-                        className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${selectedService?.id === service.id
-                            ? "border-blue-500 bg-blue-900/20"
-                            : "border-white/15 bg-black/20 hover:border-white/30"
+                        className={`p-4 border rounded-lg cursor-pointer transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-900 ${selectedService?.id === service.id
+                            ? "border-blue-200 bg-blue-50"
+                            : "border-slate-200 bg-white hover:border-slate-300"
                             }`}
                         onClick={() => setSelectedService(service)}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={selectedService?.id === service.id}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedService(service); } }}
                     >
                         <div className="flex justify-between items-start">
                             <div className="flex-1">
-                                <div className="font-bold text-lg text-white">{service.number}</div>
-                                <div className="text-sm text-slate-300">
+                                <div className="font-bold text-lg text-slate-900">{service.number}</div>
+                                <div className="text-sm text-slate-600">
                                     {service.origin_name} → {service.destination_name}
                                 </div>
-                                <div className="text-sm text-slate-200">
+                                <div className="text-sm text-slate-700">
                                     {service.operator_name} / {service.train_type_name || "—"}
                                 </div>
-                                <div className="text-xs text-slate-400 mt-1">
-                                    Estado: <span className="font-mono">{service.status}</span>
+                                <div className="text-xs text-slate-500 mt-1">
+                                    Estado: {SERVICE_STATUS[service.status] ?? service.status}
                                     {service.delay_minutes ? ` (+${service.delay_minutes}m)` : ""}
                                 </div>
                             </div>
                             <span
-                                className={`px-3 py-1 rounded-full text-sm font-bold text-white ${service.status === "Cancelled"
-                                    ? "bg-red-500"
+                                className={`px-3 py-1 rounded-full text-xs font-semibold ${service.status === "Cancelled"
+                                    ? "bg-red-100 text-red-800"
                                     : service.status === "Completed"
-                                        ? "bg-green-500"
-                                        : "bg-blue-500"
+                                        ? "bg-slate-100 text-slate-600"
+                                        : "bg-blue-50 text-blue-900"
                                     }`}
                             >
-                                {service.status === "Cancelled" ? "✗" : service.status === "Completed" ? "✓" : "◉"}
+                                {SERVICE_STATUS[service.status] ?? service.status}
                             </span>
                         </div>
                     </div>
@@ -332,29 +347,29 @@ export default function ServicesPanel() {
 
             {/* Stops List */}
             {selectedService && (
-                <div className="bg-black/20 p-6 rounded-lg border border-white/10">
-                    <h3 className="text-lg font-bold text-white mb-4">Paradas ({stops.length})</h3>
+                <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <h3 className="text-lg font-bold text-slate-900 mb-4">Paradas ({stops.length})</h3>
 
                     <div className="space-y-2 mb-6">
                         {stops.map((stop) => (
                             <div
                                 key={stop.id}
-                                className="bg-black/30 p-4 rounded border border-white/10 flex justify-between items-center"
+                                className="rounded-lg border border-slate-200 bg-slate-50 p-4 flex justify-between items-center"
                             >
                                 <div className="flex-1">
-                                    <div className="font-bold text-white">{stop.stop_number}. {stop.station_name}</div>
-                                    <div className="text-sm text-slate-300">
+                                    <div className="font-bold text-slate-900">{stop.stop_number}. {stop.station_name}</div>
+                                    <div className="text-sm text-slate-600">
                                         Llegada: {stop.arrival_scheduled}
                                         {stop.arrival_actual && ` (${stop.arrival_actual})`}
                                         {stop.delay_minutes ? ` +${stop.delay_minutes}m` : ""}
                                     </div>
                                     {stop.departure_scheduled && (
-                                        <div className="text-sm text-slate-300">
+                                        <div className="text-sm text-slate-600">
                                             Salida: {stop.departure_scheduled}
                                             {stop.departure_actual && ` (${stop.departure_actual})`}
                                         </div>
                                     )}
-                                    <div className="text-xs text-slate-400 mt-1">
+                                    <div className="text-xs text-slate-500 mt-1">
                                         {stop.platform && `Andén ${stop.platform}${stop.sector ? `/${stop.sector}` : ""}`}
                                     </div>
                                 </div>
@@ -363,14 +378,14 @@ export default function ServicesPanel() {
                                         <>
                                             <button
                                                 onClick={() => handleMarkArrival(stop.id)}
-                                                className="px-3 py-1 bg-green-500 text-white rounded text-sm hover:bg-green-600"
+                                                className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50"
                                             >
                                                 Llegar
                                             </button>
                                             {stop.stop_type !== "Origin" && (
                                                 <button
                                                     onClick={() => handleMarkDeparture(stop.id)}
-                                                    className="px-3 py-1 bg-orange-500 text-white rounded text-sm hover:bg-orange-600"
+                                                    className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50"
                                                 >
                                                     Salir
                                                 </button>
@@ -379,7 +394,7 @@ export default function ServicesPanel() {
                                     )}
                                     <button
                                         onClick={() => handleDeleteStop(stop.id)}
-                                        className="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600"
+                                        className="inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-100"
                                     >
                                         Borrar
                                     </button>
@@ -389,8 +404,8 @@ export default function ServicesPanel() {
                     </div>
 
                     {/* Add Stop Form */}
-                    <div className="bg-black/30 p-4 rounded border border-blue-700/50">
-                        <h4 className="font-bold text-white mb-3">Agregar Parada</h4>
+                    <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
+                        <h4 className="font-bold text-slate-900 mb-3">Agregar Parada</h4>
                         <div className="grid grid-cols-3 gap-3">
                             <input
                                 type="number"
@@ -399,7 +414,7 @@ export default function ServicesPanel() {
                                 onChange={(e) =>
                                     setNewStop({ ...newStop, station_id: Number(e.target.value) })
                                 }
-                                className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                             />
                             <select
                                 value={newStop.stop_type}
@@ -409,7 +424,7 @@ export default function ServicesPanel() {
                                         stop_type: e.target.value as EditingStop["stop_type"],
                                     })
                                 }
-                                className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                             >
                                 <option value="Origin">Origen</option>
                                 <option value="Stop">Parada</option>
@@ -426,7 +441,7 @@ export default function ServicesPanel() {
                                         arrival_scheduled: e.target.value,
                                     })
                                 }
-                                className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                             />
                             <input
                                 type="time"
@@ -438,7 +453,7 @@ export default function ServicesPanel() {
                                         departure_scheduled: e.target.value,
                                     })
                                 }
-                                className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                             />
                             <input
                                 type="text"
@@ -447,7 +462,7 @@ export default function ServicesPanel() {
                                 onChange={(e) =>
                                     setNewStop({ ...newStop, platform: e.target.value })
                                 }
-                                className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                             />
                             <input
                                 type="text"
@@ -456,14 +471,14 @@ export default function ServicesPanel() {
                                 onChange={(e) =>
                                     setNewStop({ ...newStop, sector: e.target.value })
                                 }
-                                className="px-3 py-2 bg-black/40 border border-white/10 rounded text-white"
+                                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                             />
                         </div>
                         <button
                             onClick={handleAddStop}
-                            className="mt-3 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                            className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
                         >
-                            ➕ Agregar Parada
+                            <Plus size={16} aria-hidden="true" /> Añadir parada
                         </button>
                     </div>
 
@@ -481,16 +496,16 @@ export default function ServicesPanel() {
                                     notes: selectedService.notes ?? undefined,
                                 });
                             }}
-                            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                         >
-                            ✏️ Editar
+                            <Pencil size={16} aria-hidden="true" /> Editar
                         </button>
                         {selectedService.status !== "Cancelled" && (
                             <button
                                 onClick={() => handleCancelService(selectedService.id)}
-                                className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
+                                className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100"
                             >
-                                ✗ Cancelar
+                                <XCircle size={16} aria-hidden="true" /> Cancelar servicio
                             </button>
                         )}
                     </div>

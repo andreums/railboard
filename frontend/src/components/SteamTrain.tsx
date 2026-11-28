@@ -1,7 +1,10 @@
 export default function SteamTrain() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-blue-900 via-blue-800 to-blue-900">
+    <div className="steam-train-root flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-blue-900 via-blue-800 to-blue-900" role="status">
       <style>{`
+        @media (prefers-reduced-motion: reduce) {
+          .steam-train-root * { animation: none !important; }
+        }
         @keyframes smokePuff {
           0% {
             opacity: 1;
