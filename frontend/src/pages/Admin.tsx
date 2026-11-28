@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from "react";
-import { LayoutDashboard, ShieldCheck, FileJson, Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, ClipboardList, Monitor, Building, Palette, Mic, Volume2, GitBranch, Menu, X, Info, Settings, Compass, Plus, LayoutList, MonitorSmartphone, Trash2, FileText, Pin, CheckCircle2, XCircle, RefreshCw, ExternalLink, Zap, Gauge, Sun, Moon } from "lucide-react";
+import { Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, Monitor, Palette, Mic, Volume2, GitBranch, X, Info, Settings, Compass, Plus, LayoutList, MonitorSmartphone, Trash2, FileText, Pin, CheckCircle2, XCircle, RefreshCw, ExternalLink, Zap } from "lucide-react";
 import { api, connectWS, fileUrl, type Config, type Place, type Train, type Route, type Operator, type TrainType, type Station, type DisplaySummary } from "../lib/api";
 import { fetchNetworks, fetchStations, reloadRailwayRoutes, type RailwayReloadStats } from "../services/routeApi";
 import GenerationPanel from "../components/admin/GenerationPanel";
@@ -10,29 +10,14 @@ import { LANGUAGES, type Language } from "../lib/i18n";
 import { speak, loadVoiceSettings, getVoices, defaultTemplate, getAnnouncementTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions } from "../lib/trainOptions";
+import AdminShell, { ADMIN_SECTIONS, adminRootClass, adminSectionLabel, useAdminTheme, type AdminSection } from "../components/admin/AdminShell";
 
-type TabType = "dashboard" | "station" | "displays" | "trains" | "routes" | "operators" | "types" | "styles" | "places" | "services" | "locutions" | "voice" | "validation" | "import";
-
-const THEME_KEY = "rb-admin-theme";
-
-/** Tema inicial: preferencia guardada o, si no hay, la del sistema. */
-function initialAdminDark(): boolean {
-  try {
-    const saved = window.localStorage.getItem(THEME_KEY);
-    if (saved === "dark") return true;
-    if (saved === "light") return false;
-  } catch {
-    // almacenamiento no disponible (modo privado, etc.)
-  }
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches === true;
-}
-
-const TAB_IDS: TabType[] = ["dashboard", "station", "displays", "trains", "routes", "operators", "types", "styles", "places", "services", "locutions", "voice", "validation", "import"];
+type TabType = AdminSection;
 
 /** La sección activa vive en el hash (#trains) para poder enlazarla y conservarla al recargar. */
 function tabFromHash(): TabType {
   const id = typeof window !== "undefined" ? window.location.hash.replace(/^#/, "") : "";
-  return (TAB_IDS as string[]).includes(id) ? (id as TabType) : "dashboard";
+  return (ADMIN_SECTIONS as string[]).includes(id) ? (id as TabType) : "dashboard";
 }
 
 /** Etiquetas y colores de estado: mismo significado en todo el panel. */
@@ -375,18 +360,9 @@ export default function Admin() {
   const [announcementModalScenario, setAnnouncementModalScenario] = useState<AnnouncementScenarioKey>("service_normal");
   const [announcementModalText, setAnnouncementModalText] = useState("");
   const [activeTab, setActiveTabState] = useState<TabType>(tabFromHash);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [dark, setDark] = useState<boolean>(initialAdminDark);
-  const toggleTheme = () => {
-    setDark((prev) => {
-      const next = !prev;
-      try { window.localStorage.setItem(THEME_KEY, next ? "dark" : "light"); } catch { /* sin almacenamiento */ }
-      return next;
-    });
-  };
+  const { dark, toggle: toggleTheme } = useAdminTheme();
   const setActiveTab = (tab: TabType) => {
     setActiveTabState(tab);
-    setMobileNavOpen(false);
     if (window.location.hash !== `#${tab}`) window.history.replaceState(null, "", `#${tab}`);
   };
   useEffect(() => {
@@ -394,12 +370,6 @@ export default function Admin() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  useEffect(() => {
-    if (!mobileNavOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMobileNavOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mobileNavOpen]);
   const [newPlace, setNewPlace] = useState("");
   const [autoGen, setAutoGen] = useState(false);
   const [autoInterval, setAutoInterval] = useState(5);
@@ -969,7 +939,7 @@ export default function Admin() {
 
   if (!config) {
     return (
-      <div className={`admin-root${dark ? " dark" : ""} min-h-screen bg-slate-50 flex items-center justify-center`}>
+      <div className={`${adminRootClass(dark)} min-h-screen bg-slate-50 flex items-center justify-center`}>
         <div className="text-center">
           <div className="w-10 h-10 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-600">Cargando panel...</p>
@@ -979,177 +949,37 @@ export default function Admin() {
   }
 
 
-  const sidebarGroups = [
-    {
-      label: "General",
-      items: [
-        { id: "dashboard" as TabType, label: "Panel", icon: LayoutDashboard },
-        { id: "validation" as TabType, label: "Validación", icon: ShieldCheck },
-        { id: "import" as TabType, label: "Importación de datos", icon: FileJson },
-      ],
-    },
-    {
-      label: "Infraestructura ferroviaria",
-      items: [
-        { id: "routes" as TabType, label: "Rutas", icon: RouteIcon },
-        { id: "operators" as TabType, label: "Operadores", icon: Building2 },
-        { id: "trains" as TabType, label: "Trenes", icon: TrainIcon },
-        { id: "types" as TabType, label: "Tipos de tren", icon: Tags },
-        { id: "places" as TabType, label: "Destinos", icon: MapPin },
-        { id: "services" as TabType, label: "Servicios", icon: ClipboardList },
-      ],
-    },
-    {
-      label: "Displays y señalética",
-      items: [
-        { id: "displays" as TabType, label: "Displays", icon: Monitor },
-        { id: "station" as TabType, label: "Estación actual", icon: Building },
-        { id: "styles" as TabType, label: "Estilos", icon: Palette },
-      ],
-    },
-    {
-      label: "Audio y locuciones",
-      items: [
-        { id: "voice" as TabType, label: "Voz e idiomas", icon: Mic },
-        { id: "locutions" as TabType, label: "Locuciones", icon: Volume2 },
-      ],
-    },
-  ];
-
-  const getTabLabel = (id: TabType): string => {
-    for (const group of sidebarGroups) {
-      const found = group.items.find((item) => item.id === id);
-      if (found) return found.label;
-    }
-    return "Dashboard";
-  };
-
-  const brand = (
-    <div className="flex items-center gap-3">
-      <div className="w-8 h-8 bg-blue-900 rounded-lg flex items-center justify-center font-bold text-white text-sm">
-        RB
-      </div>
-      <div>
-        <h1 className="text-base font-bold text-slate-900">RailBoard</h1>
-        <p className="text-xs text-slate-500">Administración</p>
-      </div>
-    </div>
-  );
-
-  const navList = (
-    <nav aria-label="Secciones" className="space-y-6">
-      {sidebarGroups.map((group) => (
-        <div key={group.label}>
-          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400">
-            {group.label}
-          </div>
-          <div className="space-y-0.5">
-            {group.items.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 ${
-                    active
-                      ? "bg-blue-50 text-blue-900 font-semibold"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
-                >
-                  <Icon size={17} className="shrink-0" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-    </nav>
-  );
-
   return (
-    <div className={`admin-root${dark ? " dark" : ""} min-h-screen bg-slate-50 text-slate-900 lg:grid lg:grid-cols-[260px_1fr]`}>
-      {/* Sidebar (escritorio) */}
-      <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
-        <div className="px-5 py-5 border-b border-slate-200">{brand}</div>
-        <div className="flex-1 px-3 py-4 overflow-y-auto">{navList}</div>
-      </aside>
-
-      {/* Navegación móvil: panel deslizante */}
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navegación">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setMobileNavOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl animate-drawerIn">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-              {brand}
-              <button
-                onClick={() => setMobileNavOpen(false)}
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                aria-label="Cerrar menú"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="flex-1 px-3 py-4 overflow-y-auto">{navList}</div>
-          </div>
-        </div>
-      )}
-
-      {/* Main area */}
-      <div className="flex min-w-0 flex-col">
-        {/* Topbar */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="flex items-center justify-between gap-3 px-4 md:px-6 lg:px-8 py-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                onClick={() => setMobileNavOpen(true)}
-                className="-ml-1 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
-                aria-label="Abrir menú"
-                aria-expanded={mobileNavOpen}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold text-slate-900">
-                  {getTabLabel(activeTab)}
-                </h2>
-                <p className="truncate text-sm text-slate-500">{config.station_name || "No configurada"} · {routes.length} rutas · {stations.length} estaciones</p>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <button
-                onClick={toggleTheme}
-                className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-sm hover:bg-slate-50"
-                aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-                aria-pressed={dark}
-                title={dark ? "Modo claro" : "Modo oscuro"}
-              >
-                {dark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-              </button>
-              <button
-                onClick={refresh}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white p-2 sm:px-3 sm:py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-                aria-label="Recargar datos"
-                title="Recargar datos"
-              >
-                <RefreshCw size={16} aria-hidden="true" />
-                <span className="hidden sm:inline">Recargar datos</span>
-              </button>
-              <a
-                href="/"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
-                aria-label="Ver display"
-                title="Ver display"
-              >
-                <Monitor size={16} aria-hidden="true" />
-                <span className="hidden sm:inline">Display</span>
-              </a>
-            </div>
-          </div>
-        </header>
-
+    <AdminShell
+      active={activeTab}
+      onNavigate={setActiveTab}
+      title={adminSectionLabel(activeTab)}
+      subtitle={<>{config.station_name || "No configurada"} · {routes.length} rutas · {stations.length} estaciones</>}
+      dark={dark}
+      onToggleTheme={toggleTheme}
+      actions={
+        <>
+          <button
+            onClick={refresh}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white p-2 sm:px-3 sm:py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+            aria-label="Recargar datos"
+            title="Recargar datos"
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            <span className="hidden sm:inline">Recargar datos</span>
+          </button>
+          <a
+            href="/"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+            aria-label="Ver display"
+            title="Ver display"
+          >
+            <Monitor size={16} aria-hidden="true" />
+            <span className="hidden sm:inline">Display</span>
+          </a>
+        </>
+      }
+    >
         {/* Main Content */}
         <main className="flex-1 p-4 md:p-6 lg:p-8 space-y-6">
           {/* KPI Dashboard — solo en el Panel; en el resto de secciones estorba al contenido */}
@@ -3307,19 +3137,6 @@ export default function Admin() {
         </div>
       )}
 
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(4px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .{ animation: fadeIn 0.2s ease-out; }
-        .animate-slideUp { animation: slideUp 0.3s ease-out; }
-      `}</style>
-      </div>
-    </div>
+    </AdminShell>
   );
 }

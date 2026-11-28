@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Pencil, Volume2, X, Monitor, ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { api, fileUrl, type Config, type DisplaySummary, type Operator, type Train, type TrainType } from "../lib/api";
 import { LANGUAGES, type Language } from "../lib/i18n";
@@ -6,6 +7,7 @@ import { announceTrain } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions } from "../lib/trainOptions";
 import { fetchRegions } from "../services/routeApi";
+import AdminShell, { adminRootClass, useAdminTheme } from "../components/admin/AdminShell";
 
 const defaultConfig = (stationName = ""): Config => ({
   station_name: stationName,
@@ -45,6 +47,7 @@ const formatPlatform = (train: Train) => {
 
 export default function DisplayConfigPage() {
   const { stationId } = useParams<{ stationId?: string }>();
+  const { dark, toggle: toggleTheme } = useAdminTheme();
   const [activeTab, setActiveTab] = useState<"config" | "platforms" | "style" | "trains" | "types">("config");
   const [displays, setDisplays] = useState<DisplaySummary[]>([]);
   const [globalConfig, setGlobalConfig] = useState<Config | null>(null);
@@ -288,10 +291,10 @@ export default function DisplayConfigPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950 text-white flex items-center justify-center">
+      <div className={`${adminRootClass(dark)} min-h-screen bg-slate-50 flex items-center justify-center`}>
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-slate-300">Cargando display...</p>
+          <div className="w-12 h-12 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-600">Cargando display...</p>
         </div>
       </div>
     );
@@ -299,14 +302,16 @@ export default function DisplayConfigPage() {
 
   if (error && !displays.length) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950 text-white p-6">
-        <div className="max-w-3xl mx-auto bg-white/5 border border-white/10 rounded-xl p-6">
-          <p className="text-red-300 font-semibold">{error}</p>
-          <button onClick={load} className="mt-4 px-4 py-2 rounded-lg bg-amber-500 text-black font-semibold">
+      <AdminShell active="displays" title="Displays" dark={dark} onToggleTheme={toggleTheme}>
+        <main className="flex-1 p-4 md:p-6 lg:p-8">
+        <div className="max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <p className="text-red-700 font-semibold">{error}</p>
+          <button onClick={load} className="mt-4 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
             Reintentar
           </button>
         </div>
-      </div>
+        </main>
+      </AdminShell>
     );
   }
 
@@ -332,20 +337,20 @@ export default function DisplayConfigPage() {
 
   if (displayMode === "multiple" && !displayedStation) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950 text-white p-6">
-        <div className="w-full mx-auto space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold">Displays</h1>
-              <p className="text-slate-400">Modo múltiple activo. Selecciona una estación para configurar su pantalla.</p>
-            </div>
+      <AdminShell
+        active="displays"
+        title="Displays"
+        subtitle="Modo múltiple activo. Selecciona una estación para configurar su pantalla."
+        dark={dark}
+        onToggleTheme={toggleTheme}
+      >
+        <main className="flex-1 p-4 md:p-6 lg:p-8">
+        <div className="w-full space-y-6">
+          <div className="flex items-center justify-end">
             <div className="flex gap-2">
-              <button onClick={handleAddDisplay} className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">
+              <button onClick={handleAddDisplay} className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
                 + Añadir display
               </button>
-              <Link to="/admin" className="px-4 py-2 rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
-                ← Volver al admin
-              </Link>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -353,18 +358,18 @@ export default function DisplayConfigPage() {
               <Link
                 key={display.station.id}
                 to={`/admin/displays/${display.station.id}`}
-                className="bg-white/5 border border-white/10 rounded-xl p-5 hover:border-amber-400/60 transition"
+                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-200 transition"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-xl font-bold text-white">{display.station.short || display.station.name}</h2>
-                    <p className="text-sm text-slate-400">{display.station.name}</p>
+                    <h2 className="text-xl font-bold text-slate-900">{display.station.short || display.station.name}</h2>
+                    <p className="text-sm text-slate-500">{display.station.name}</p>
                   </div>
                   {display.station.logo_url && (
                     <img src={fileUrl(display.station.logo_url)!} alt={display.station.name} className="w-10 h-10 object-contain" onError={(e) => handleImgError(e, display.station.name)} />
                   )}
                 </div>
-                <div className="mt-4 text-sm text-slate-300">
+                <div className="mt-4 text-sm text-slate-600">
                   <div>{display.trains.length} trenes</div>
                   <div className="text-slate-500">Modo: {display.config.mode || "departures"}</div>
                 </div>
@@ -372,52 +377,56 @@ export default function DisplayConfigPage() {
             ))}
           </div>
         </div>
-      </div>
+        </main>
+      </AdminShell>
     );
   }
 
   if (!displayedStation) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950 text-white p-6">
-        <div className="max-w-3xl mx-auto bg-white/5 border border-white/10 rounded-xl p-6">
-          <p className="text-slate-300">No hay displays configurados.</p>
-          <Link to="/admin" className="inline-block mt-4 px-4 py-2 rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
-            ← Volver al admin
-          </Link>
-        </div>
-      </div>
+      <AdminShell active="displays" title="Displays" dark={dark} onToggleTheme={toggleTheme}>
+        <main className="flex-1 p-4 md:p-6 lg:p-8">
+          <div className="max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <p className="text-slate-600">No hay displays configurados.</p>
+            <a href="/admin#displays" className="mt-4 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+              Ir a Displays
+            </a>
+          </div>
+        </main>
+      </AdminShell>
     );
   }
 
   return (
-    <div className="h-screen overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950 text-white">
-      <header className="border-b border-white/10 bg-black/40 backdrop-blur-xl sticky top-0 z-40">
-        <div className="w-full px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3">
-              {displayedStation.logo_url && (
-                <img src={fileUrl(displayedStation.logo_url)!} alt={displayedStation.name} className="w-10 h-10 object-contain" onError={(e) => handleImgError(e, displayedStation.name)} />
-              )}
-              <div>
-                <h1 className="text-2xl font-bold">{displayName}</h1>
-                <p className="text-xs text-slate-400">ID {displayedStation.id}</p>
-              </div>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Link to="/admin/displays" className="px-4 py-2 rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
-              ← Lista de displays
-            </Link>
-            <Link to="/admin" className="px-4 py-2 rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
-              Admin
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="h-[calc(100vh-81px)] w-full px-4 sm:px-6 py-4 space-y-4 overflow-hidden flex flex-col">
-        <div className="rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-sm">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+    <AdminShell
+      active="displays"
+      title={
+        <span className="inline-flex items-center gap-2">
+          {displayedStation.logo_url && (
+            <img src={fileUrl(displayedStation.logo_url)!} alt="" className="h-6 w-auto max-w-[5rem] object-contain" onError={(e) => handleImgError(e, displayedStation.name)} />
+          )}
+          {displayName}
+        </span>
+      }
+      subtitle={`Configuración de display · ID ${displayedStation.id}`}
+      dark={dark}
+      onToggleTheme={toggleTheme}
+      actions={
+        <>
+          <Link to="/admin/displays" className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white p-2 sm:px-3 sm:py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50" aria-label="Lista de displays" title="Lista de displays">
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span className="hidden sm:inline">Displays</span>
+          </Link>
+          <Link to={`/display/${displayedStation.id}`} target="_blank" className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800" aria-label="Ver display" title="Ver display">
+            <Monitor size={16} aria-hidden="true" />
+            <span className="hidden sm:inline">Ver display</span>
+          </Link>
+        </>
+      }
+    >
+      <main className="flex-1 p-4 md:p-6 lg:p-8 space-y-6">
+        <div className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-2" role="tablist" aria-label="Secciones del display">
             {[
               { id: "config", label: "Configuración" },
               { id: "platforms", label: "Vías y sectores" },
@@ -427,11 +436,13 @@ export default function DisplayConfigPage() {
             ].map((tab) => (
               <button
                 key={tab.id}
+                role="tab"
+                aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
                   activeTab === tab.id
-                    ? "bg-amber-500 text-black"
-                    : "bg-transparent text-slate-300 hover:bg-white/10"
+                    ? "bg-blue-900 text-white"
+                    : "bg-transparent text-slate-600 hover:bg-slate-100"
                 }`}
               >
                 {tab.label}
@@ -440,15 +451,15 @@ export default function DisplayConfigPage() {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-hidden">
+        <div>
           {activeTab === "config" && (
-            <section className="space-y-4 h-full overflow-y-auto pr-1">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-            <div className="flex items-center justify-between gap-4 mb-4">
-              <div>
-                <h2 className="text-lg sm:text-xl font-bold">Configuración del display</h2>
-                <p className="text-sm text-slate-400">La configuración se guarda de forma independiente para esta estación.</p>
-                <p className="text-xs text-amber-300 mt-1">
+            <section className="space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+              <div className="min-w-0">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">Configuración del display</h2>
+                <p className="text-sm text-slate-500">La configuración se guarda de forma independiente para esta estación.</p>
+                <p className="text-xs text-slate-500 mt-1">
                   Modo global: {displayMode === "single" ? "solo un display" : "múltiples displays"}
                 </p>
               </div>
@@ -456,14 +467,14 @@ export default function DisplayConfigPage() {
                 <Link
                   to={`/display/${displayedStation.id}`}
                   target="_blank"
-                  className="px-4 py-2 rounded-lg border border-white/10 text-slate-300 hover:bg-white/10"
+                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
                 >
                   Ver display
                 </Link>
                 <button
                   onClick={save}
                   disabled={saving || busy}
-                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold disabled:opacity-60"
+                  className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
                 >
                   {saving ? "Guardando..." : "Guardar"}
                 </button>
@@ -472,25 +483,25 @@ export default function DisplayConfigPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Nombre de la estación</label>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Nombre de la estación</label>
                 <input
-                  className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                   value={stationNameDraft}
                   onChange={(e) => setStationNameDraft(e.target.value)}
                 />
-                <p className="mt-1 text-[11px] text-slate-400">Este es el unico nombre del display y se sincroniza con la base de datos.</p>
+                <p className="mt-1 text-[11px] text-slate-500">Este es el unico nombre del display y se sincroniza con la base de datos.</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Modo</label>
-                <select className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={displayedConfig?.mode || "departures"} onChange={(e) => update({ mode: e.target.value as Config["mode"] })}>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Modo</label>
+                <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.mode || "departures"} onChange={(e) => update({ mode: e.target.value as Config["mode"] })}>
                   <option value="departures">Salidas</option>
                   <option value="arrivals">Llegadas</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Región / ciudad</label>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Región / ciudad</label>
                 <select
-                  className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                   value={displayedConfig?.routeRegion || ""}
                   onChange={(e) => update({ routeRegion: e.target.value })}
                 >
@@ -503,10 +514,10 @@ export default function DisplayConfigPage() {
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Idiomas</label>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Idiomas</label>
                 <div className="flex flex-wrap gap-2 mb-3">
                   {displayedLanguages.map((language) => (
-                    <span key={language} className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-300/30 px-3 py-1 text-xs font-semibold text-amber-200">
+                    <span key={language} className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-xs font-semibold text-blue-900">
                       {LANGUAGES[language]}
                     </span>
                   ))}
@@ -518,7 +529,7 @@ export default function DisplayConfigPage() {
                     return (
                       <label
                         key={code}
-                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer transition ${active ? "border-amber-400/60 bg-amber-400/10 text-white" : "border-white/10 bg-black/30 text-slate-300 hover:bg-white/5"}`}
+                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer transition ${active ? "border-blue-200 bg-blue-50 text-blue-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
                       >
                         <input
                           type="checkbox"
@@ -530,11 +541,11 @@ export default function DisplayConfigPage() {
                     );
                   })}
                 </div>
-                <p className="text-xs text-slate-400 mt-2">El primer idioma es el principal. Los anuncios y las voces pueden usar cualquiera de los idiomas seleccionados.</p>
+                <p className="text-xs text-slate-500 mt-2">El primer idioma es el principal. Los anuncios y las voces pueden usar cualquiera de los idiomas seleccionados.</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Logo URL</label>
-                <input className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={displayedConfig?.logo_url || ""} onChange={(e) => update({ logo_url: e.target.value })} />
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Logo URL</label>
+                <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.logo_url || ""} onChange={(e) => update({ logo_url: e.target.value })} />
               </div>
             </div>
           </div>
@@ -542,27 +553,27 @@ export default function DisplayConfigPage() {
           )}
 
           {activeTab === "platforms" && (
-            <section className="space-y-4 h-full overflow-y-auto pr-1">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-            <h3 className="text-lg font-bold mb-4">Vías y sectores</h3>
+            <section className="space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-900 mb-4">Vías y sectores</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Vía mínima</label>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Vía mínima</label>
                 <input
-                  className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                   value={displayedConfig?.platformMin || "1"}
                   onChange={(e) => update({ platformMin: e.target.value })}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Vía máxima</label>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Vía máxima</label>
                 <input
-                  className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                   value={displayedConfig?.platformMax || "8"}
                   onChange={(e) => update({ platformMax: e.target.value })}
                 />
               </div>
-              <label className="flex items-center gap-2 text-sm text-slate-200 sm:col-span-2">
+              <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
                 <input
                   type="checkbox"
                   checked={displayedConfig?.platformAllowEmpty !== false}
@@ -571,22 +582,22 @@ export default function DisplayConfigPage() {
                 Permitir sin vía
               </label>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Sector mínimo</label>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Sector mínimo</label>
                 <input
-                  className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                   value={displayedConfig?.sectorMin || "A"}
                   onChange={(e) => update({ sectorMin: e.target.value })}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Sector máximo</label>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Sector máximo</label>
                 <input
-                  className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                   value={displayedConfig?.sectorMax || "D"}
                   onChange={(e) => update({ sectorMax: e.target.value })}
                 />
               </div>
-              <label className="flex items-center gap-2 text-sm text-slate-200 sm:col-span-2">
+              <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
                 <input
                   type="checkbox"
                   checked={displayedConfig?.sectorAllowEmpty !== false}
@@ -594,7 +605,7 @@ export default function DisplayConfigPage() {
                 />
                 Permitir sin sector
               </label>
-              <label className="flex items-center gap-3 text-slate-100 cursor-pointer">
+              <label className="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={displayedConfig?.showDestinationIcon !== false}
@@ -608,52 +619,52 @@ export default function DisplayConfigPage() {
           )}
 
           {activeTab === "style" && (
-            <section className="space-y-4 h-full overflow-y-auto pr-1">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-            <h3 className="text-lg font-bold mb-4">Estilo y reloj</h3>
+            <section className="space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-900 mb-4">Estilo y reloj</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Fondo</label>
-                <input type="color" className="w-full bg-black/40 rounded-lg px-2 py-1 h-10" value={displayedConfig?.bgColor || "#050a14"} onChange={(e) => update({ bgColor: e.target.value })} />
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Fondo</label>
+                <input type="color" className="w-full h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-1 py-1" value={displayedConfig?.bgColor || "#050a14"} onChange={(e) => update({ bgColor: e.target.value })} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Cabecera</label>
-                <input type="color" className="w-full bg-black/40 rounded-lg px-2 py-1 h-10" value={displayedConfig?.headerBgColor || "#BFEFD5"} onChange={(e) => update({ headerBgColor: e.target.value })} />
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Cabecera</label>
+                <input type="color" className="w-full h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-1 py-1" value={displayedConfig?.headerBgColor || "#BFEFD5"} onChange={(e) => update({ headerBgColor: e.target.value })} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Texto cabecera</label>
-                <input type="color" className="w-full bg-black/40 rounded-lg px-2 py-1 h-10" value={displayedConfig?.headerTextColor || "#102341"} onChange={(e) => update({ headerTextColor: e.target.value })} />
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Texto cabecera</label>
+                <input type="color" className="w-full h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-1 py-1" value={displayedConfig?.headerTextColor || "#102341"} onChange={(e) => update({ headerTextColor: e.target.value })} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Fila principal</label>
-                <input type="color" className="w-full bg-black/40 rounded-lg px-2 py-1 h-10" value={displayedConfig?.rowBgColor || "#1A3254"} onChange={(e) => update({ rowBgColor: e.target.value })} />
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Fila principal</label>
+                <input type="color" className="w-full h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-1 py-1" value={displayedConfig?.rowBgColor || "#1A3254"} onChange={(e) => update({ rowBgColor: e.target.value })} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Fila alterna</label>
-                <input type="color" className="w-full bg-black/40 rounded-lg px-2 py-1 h-10" value={displayedConfig?.altBgColor || "#102341"} onChange={(e) => update({ altBgColor: e.target.value })} />
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Fila alterna</label>
+                <input type="color" className="w-full h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-1 py-1" value={displayedConfig?.altBgColor || "#102341"} onChange={(e) => update({ altBgColor: e.target.value })} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Reloj</label>
-                <select className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={displayedConfig?.clockMode || "real"} onChange={(e) => update({ clockMode: e.target.value as Config["clockMode"] })}>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Reloj</label>
+                <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.clockMode || "real"} onChange={(e) => update({ clockMode: e.target.value as Config["clockMode"] })}>
                   <option value="real">Sistema</option>
                   <option value="fake">Ficticio</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Hora ficticia</label>
-                <input type="time" step="1" className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={displayedConfig?.clockFakeTime || "12:00:00"} onChange={(e) => update({ clockFakeTime: e.target.value })} disabled={(displayedConfig?.clockMode || "real") !== "fake"} />
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Hora ficticia</label>
+                <input type="time" step="1" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.clockFakeTime || "12:00:00"} onChange={(e) => update({ clockFakeTime: e.target.value })} disabled={(displayedConfig?.clockMode || "real") !== "fake"} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Avance</label>
-                <select className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={displayedConfig?.clockFakeStepSeconds || "1"} onChange={(e) => update({ clockFakeStepSeconds: e.target.value })} disabled={(displayedConfig?.clockMode || "real") !== "fake"}>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Avance</label>
+                <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.clockFakeStepSeconds || "1"} onChange={(e) => update({ clockFakeStepSeconds: e.target.value })} disabled={(displayedConfig?.clockMode || "real") !== "fake"}>
                   {["1", "2", "5", "10", "15"].map((seconds) => (
                     <option key={seconds} value={seconds}>{seconds}s / segundo</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Pie</label>
-                <input className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={displayedConfig?.footerText || ""} onChange={(e) => update({ footerText: e.target.value })} />
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Pie</label>
+                <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.footerText || ""} onChange={(e) => update({ footerText: e.target.value })} />
               </div>
             </div>
           </div>
@@ -661,36 +672,36 @@ export default function DisplayConfigPage() {
           )}
 
           {activeTab === "trains" && (
-            <section className="space-y-4 h-full overflow-hidden">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-5 h-full flex flex-col min-h-0">
-            <div className="flex items-center justify-between gap-3 mb-4">
+            <section className="space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-lg font-bold">Trenes del display</h3>
-                <p className="text-sm text-slate-400">{trains.length} trenes asociados</p>
+                <h3 className="text-lg font-bold text-slate-900">Trenes del display</h3>
+                <p className="text-sm text-slate-500">{trains.length} trenes asociados</p>
               </div>
               <div className="flex flex-wrap gap-2 justify-end">
-                <button onClick={() => openTrainEditor()} disabled={busy || trainSaving} className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold disabled:opacity-60">
+                <button onClick={() => openTrainEditor()} disabled={busy || trainSaving} className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
                   Añadir tren
                 </button>
-                <button onClick={generateTrain} disabled={busy} className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold disabled:opacity-60">
+                <button onClick={generateTrain} disabled={busy} className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
                   Generar
                 </button>
-                <button onClick={exportTrains} disabled={busy} className="px-4 py-2 rounded-lg border border-white/10 text-slate-200 hover:bg-white/10 font-semibold disabled:opacity-60">
+                <button onClick={exportTrains} disabled={busy} className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
                   Exportar trenes
                 </button>
-                <button onClick={clearTrains} disabled={busy} className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold disabled:opacity-60">
+                <button onClick={clearTrains} disabled={busy} className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100 disabled:opacity-60">
                   Vaciar
                 </button>
               </div>
             </div>
 
             {trains.length === 0 ? (
-              <div className="text-slate-400 text-sm py-4">No hay trenes para este display.</div>
+              <div className="text-slate-500 text-sm py-4">No hay trenes para este display.</div>
             ) : (
-              <div className="overflow-auto rounded-xl border border-white/10 flex-1 min-h-0">
+              <div className="overflow-auto rounded-xl border border-slate-200 bg-white max-h-[70vh]">
                 <table className="w-full text-[13px]">
-                  <thead className="bg-black/30 border-b border-white/10 sticky top-0 z-10">
-                    <tr className="text-xs uppercase tracking-wide text-slate-400">
+                  <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+                    <tr className="text-xs uppercase tracking-wide text-slate-500">
                       <th className="text-left py-2 px-3">Hora</th>
                       <th className="text-left py-2 px-3">Número</th>
                       <th className="text-left py-2 px-3">Tipo</th>
@@ -700,18 +711,18 @@ export default function DisplayConfigPage() {
                       <th className="text-center py-2 px-3">Acciones</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5 text-sm">
+                  <tbody className="divide-y divide-slate-100 text-sm">
                     {trains.map((train) => (
-                      <tr key={train.id} className="hover:bg-white/5 transition">
-                        <td className="py-2 px-3 whitespace-nowrap font-mono text-slate-200">
+                      <tr key={train.id} className="hover:bg-slate-50 transition">
+                        <td className="py-2 px-3 whitespace-nowrap font-mono text-slate-700">
                           <div className="flex flex-col gap-0.5">
                             <div className="font-semibold text-xs">{train.scheduled_time}</div>
                             {train.expected_time !== train.scheduled_time && (
-                              <div className="text-xs text-green-300">Est. {train.expected_time}</div>
+                              <div className="text-xs text-teal-700">Est. {train.expected_time}</div>
                             )}
                           </div>
                         </td>
-                        <td className="py-2 px-3 font-mono text-amber-300 font-semibold whitespace-nowrap">
+                        <td className="py-2 px-3 font-mono text-blue-900 font-semibold whitespace-nowrap">
                           {train.number}
                         </td>
                         <td className="py-2 px-3 whitespace-nowrap">
@@ -727,14 +738,14 @@ export default function DisplayConfigPage() {
                                 {train.type_code || "—"}
                               </span>
                             ) : (
-                              <span className="text-white text-xs">{train.type_code || "—"}</span>
+                              <span className="text-slate-900 text-xs">{train.type_code || "—"}</span>
                             )}
                           </div>
                         </td>
-                        <td className="py-2 px-3 text-slate-200 whitespace-nowrap truncate max-w-[8rem]">
+                        <td className="py-2 px-3 text-slate-600 whitespace-nowrap truncate max-w-[8rem]">
                           {train.operator_name || "—"}
                         </td>
-                        <td className="py-2 px-3 text-white">
+                        <td className="py-2 px-3 text-slate-900">
                           <div className="flex items-center gap-1.5 truncate">
                             {train.type_destination_icon && (
                               <img src={fileUrl(train.type_destination_icon) || ""} alt="" style={{ height: "1em", width: "auto", flexShrink: 0, objectFit: "contain" }} onError={(e) => handleImgError(e, train.destination || "Destino")} />
@@ -744,11 +755,11 @@ export default function DisplayConfigPage() {
                         </td>
                         <td className="py-2 px-3 whitespace-nowrap">
                           <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
-                            train.status === "Departed" ? "bg-green-900/50 text-green-200" :
-                            train.status === "Boarding" ? "bg-amber-900/50 text-amber-200" :
-                            train.status === "Delayed" ? "bg-red-900/50 text-red-200" :
-                            train.status === "Cancelled" ? "bg-gray-900/50 text-gray-200" :
-                            "bg-blue-900/50 text-blue-200"
+                            train.status === "Departed" ? "bg-slate-100 text-slate-500" :
+                            train.status === "Boarding" ? "bg-teal-50 text-teal-800" :
+                            train.status === "Delayed" ? "bg-amber-100 text-amber-800" :
+                            train.status === "Cancelled" ? "bg-red-100 text-red-800" :
+                            "bg-blue-50 text-blue-900"
                           }`}>
                             {formatPlatform(train)}
                           </span>
@@ -758,25 +769,28 @@ export default function DisplayConfigPage() {
                             <button
                               onClick={() => openTrainEditor(train)}
                               disabled={busy || trainSaving}
-                              className="px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black text-xs font-semibold disabled:opacity-60"
+                              className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                               title="Editar"
+                              aria-label={`Editar tren ${train.number}`}
                             >
-                              ✏️
+                              <Pencil size={14} aria-hidden="true" />
                             </button>
                             <button
                               onClick={() => announceRow(train)}
                               disabled={announcingId === train.id}
-                              className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-60"
+                              className="rounded-md border border-slate-200 bg-white p-1.5 text-blue-900 hover:bg-blue-50 disabled:opacity-60"
                               title="Anunciar"
+                              aria-label={`Anunciar tren ${train.number}`}
                             >
-                              🔊
+                              <Volume2 size={14} aria-hidden="true" />
                             </button>
                             <button
                               onClick={() => deleteTrain(train.id)}
-                              className="px-2 py-1 rounded bg-red-900/50 hover:bg-red-900 text-red-200 text-xs font-semibold"
+                              className="rounded-md border border-red-200 bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
                               title="Eliminar"
+                              aria-label={`Eliminar tren ${train.number}`}
                             >
-                              ✕
+                              <X size={14} aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -791,17 +805,17 @@ export default function DisplayConfigPage() {
           )}
 
           {activeTab === "types" && (
-            <section className="space-y-4 h-full overflow-hidden">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-5 h-full flex flex-col">
+            <section className="space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col">
                 <div className="mb-4">
-                  <h3 className="text-lg font-bold">Tipos de tren</h3>
-                  <p className="text-sm text-slate-400">Edita icono para destino por tipo de tren</p>
+                  <h3 className="text-lg font-bold text-slate-900">Tipos de tren</h3>
+                  <p className="text-sm text-slate-500">Edita icono para destino por tipo de tren</p>
                 </div>
 
-                <div className="overflow-auto rounded-lg border border-white/10 flex-1 min-h-0">
+                <div className="overflow-auto rounded-lg border border-slate-200 max-h-[70vh]">
                   <div className="grid gap-3 p-4">
                     {trainTypes.map((type) => (
-                      <div key={type.id} className="border border-white/10 rounded-lg p-4 bg-black/20 flex items-center gap-4">
+                      <div key={type.id} className="border border-slate-200 rounded-lg p-4 bg-slate-50 flex items-center gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-2">
                             {type.color && (
@@ -812,10 +826,10 @@ export default function DisplayConfigPage() {
                                 {type.code}
                               </span>
                             )}
-                            <span className="font-semibold text-white">{type.name}</span>
+                            <span className="font-semibold text-slate-900">{type.name}</span>
                           </div>
                           {type.destination_icon_url && (
-                            <div className="text-xs text-slate-400 mb-2">Icono: {type.destination_icon_url}</div>
+                            <div className="text-xs text-slate-500 mb-2">Icono: {type.destination_icon_url}</div>
                           )}
                         </div>
                         <button
@@ -836,7 +850,7 @@ export default function DisplayConfigPage() {
                             };
                             input.click();
                           }}
-                          className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm whitespace-nowrap"
+                          className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap"
                         >
                           {type.destination_icon_url ? "Cambiar" : "Agregar"} icono
                         </button>
@@ -851,31 +865,31 @@ export default function DisplayConfigPage() {
       </main>
 
       {editingTrain && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => !trainSaving && setEditingTrain(null)}>
-          <div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/95 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/10 bg-white/5">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => !trainSaving && setEditingTrain(null)}>
+          <div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
               <div>
-                <h3 className="text-xl font-bold">{editingTrain.id ? "Editar tren" : "Añadir tren"}</h3>
-                <p className="text-xs text-slate-400">{displayedStation.short || displayedStation.name}</p>
+                <h3 className="text-xl font-bold text-slate-900">{editingTrain.id ? "Editar tren" : "Añadir tren"}</h3>
+                <p className="text-xs text-slate-500">{displayedStation.short || displayedStation.name}</p>
               </div>
               <button
                 onClick={() => setEditingTrain(null)}
-                className="w-9 h-9 rounded-full border border-white/10 text-slate-300 hover:bg-white/10"
+                className="w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 flex items-center justify-center"
                 aria-label="Cerrar"
               >
-                ✕
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
 
             <div className="p-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <label className="block">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Número</div>
-                  <input className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.number || ""} onChange={(e) => setEditingTrain({ ...editingTrain, number: e.target.value })} />
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Número</div>
+                  <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.number || ""} onChange={(e) => setEditingTrain({ ...editingTrain, number: e.target.value })} />
                 </label>
                 <label className="block">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Estado</div>
-                  <select className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.status || "Scheduled"} onChange={(e) => setEditingTrain({ ...editingTrain, status: e.target.value as Train["status"] })}>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Estado</div>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.status || "Scheduled"} onChange={(e) => setEditingTrain({ ...editingTrain, status: e.target.value as Train["status"] })}>
                     <option value="Scheduled">Programado</option>
                     <option value="Boarding">Embarque</option>
                     <option value="Delayed">Retrasado</option>
@@ -885,8 +899,8 @@ export default function DisplayConfigPage() {
                   </select>
                 </label>
                 <label className="block">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Operador</div>
-                  <select className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.operator_id ?? ""} onChange={(e) => setEditingTrain({ ...editingTrain, operator_id: e.target.value ? Number(e.target.value) : null })}>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Operador</div>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.operator_id ?? ""} onChange={(e) => setEditingTrain({ ...editingTrain, operator_id: e.target.value ? Number(e.target.value) : null })}>
                     <option value="">—</option>
                     {operators.map((op) => (
                       <option key={op.id} value={op.id}>{op.name}</option>
@@ -894,8 +908,8 @@ export default function DisplayConfigPage() {
                   </select>
                 </label>
                 <label className="block">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Tipo</div>
-                  <select className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.train_type_id ?? ""} onChange={(e) => setEditingTrain({ ...editingTrain, train_type_id: e.target.value ? Number(e.target.value) : null })}>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Tipo</div>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.train_type_id ?? ""} onChange={(e) => setEditingTrain({ ...editingTrain, train_type_id: e.target.value ? Number(e.target.value) : null })}>
                     <option value="">—</option>
                     {trainTypes.map((type) => (
                       <option key={type.id} value={type.id}>{type.code} — {type.name}</option>
@@ -903,20 +917,20 @@ export default function DisplayConfigPage() {
                   </select>
                 </label>
                 <label className="block md:col-span-2">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Origen</div>
-                  <input className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.origin || ""} onChange={(e) => setEditingTrain({ ...editingTrain, origin: e.target.value })} />
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Origen</div>
+                  <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.origin || ""} onChange={(e) => setEditingTrain({ ...editingTrain, origin: e.target.value })} />
                 </label>
                 <label className="block md:col-span-2">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Destino</div>
-                  <input className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.destination || ""} onChange={(e) => setEditingTrain({ ...editingTrain, destination: e.target.value })} />
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Destino</div>
+                  <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.destination || ""} onChange={(e) => setEditingTrain({ ...editingTrain, destination: e.target.value })} />
                 </label>
                 <label className="block md:col-span-2">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Imagen personalizada destino</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Imagen personalizada destino</div>
                   <input
                     type="file"
                     accept="image/*"
                     id={`train-icon-${editingTrain.id || 'new'}`}
-                    className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-400 focus:outline-none"
+                    className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
@@ -926,14 +940,14 @@ export default function DisplayConfigPage() {
                     }}
                   />
                   {editingTrain.custom_icon_url && (
-                    <div className="mt-2 text-xs text-slate-400">
+                    <div className="mt-2 text-xs text-slate-500">
                       Imagen actual: {editingTrain.custom_icon_url}
                     </div>
                   )}
                 </label>
                 <label className="block md:col-span-2">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Mostrar</div>
-                  <select className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={trainIconMode} onChange={(e) => setTrainIconMode(e.target.value as typeof trainIconMode)}>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Mostrar</div>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={trainIconMode} onChange={(e) => setTrainIconMode(e.target.value as typeof trainIconMode)}>
                     <option value="none">No mostrar imagen</option>
                     <option value="custom">Imagen personalizada</option>
                     <option value="destination">Icono de destino (tipo tren)</option>
@@ -942,16 +956,16 @@ export default function DisplayConfigPage() {
                   </select>
                 </label>
                 <label className="block">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Hora programada</div>
-                  <input type="time" className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.scheduled_time || "12:00"} onChange={(e) => setEditingTrain({ ...editingTrain, scheduled_time: e.target.value })} />
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Hora programada</div>
+                  <input type="time" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.scheduled_time || "12:00"} onChange={(e) => setEditingTrain({ ...editingTrain, scheduled_time: e.target.value })} />
                 </label>
                 <label className="block">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Hora estimada</div>
-                  <input type="time" className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.expected_time || "12:00"} onChange={(e) => setEditingTrain({ ...editingTrain, expected_time: e.target.value })} />
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Hora estimada</div>
+                  <input type="time" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.expected_time || "12:00"} onChange={(e) => setEditingTrain({ ...editingTrain, expected_time: e.target.value })} />
                 </label>
                 <label className="block">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Vía</div>
-                  <select className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.platform && editingTrain.platform !== "-" ? editingTrain.platform : ""} onChange={(e) => setEditingTrain({ ...editingTrain, platform: e.target.value })}>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Vía</div>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.platform && editingTrain.platform !== "-" ? editingTrain.platform : ""} onChange={(e) => setEditingTrain({ ...editingTrain, platform: e.target.value })}>
                     {modalPlatformOptions.map((platform) => (
                       <option key={platform || "empty"} value={platform}>
                         {platform ? `Vía ${platform}` : "— Sin vía —"}
@@ -960,8 +974,8 @@ export default function DisplayConfigPage() {
                   </select>
                 </label>
                 <label className="block">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Sector</div>
-                  <select className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white" value={editingTrain.sector && editingTrain.sector !== "-" ? editingTrain.sector : ""} onChange={(e) => setEditingTrain({ ...editingTrain, sector: e.target.value })}>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Sector</div>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.sector && editingTrain.sector !== "-" ? editingTrain.sector : ""} onChange={(e) => setEditingTrain({ ...editingTrain, sector: e.target.value })}>
                     {modalSectorOptions.map((sector) => (
                       <option key={sector || "empty"} value={sector}>
                         {sector ? `Sector ${sector}` : "— Sin sector —"}
@@ -970,13 +984,13 @@ export default function DisplayConfigPage() {
                   </select>
                 </label>
                 <label className="block md:col-span-2">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Observaciones</div>
-                  <textarea className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white min-h-24 resize-y" value={editingTrain.observations || ""} onChange={(e) => setEditingTrain({ ...editingTrain, observations: e.target.value })} />
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Observaciones</div>
+                  <textarea className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 min-h-24 resize-y" value={editingTrain.observations || ""} onChange={(e) => setEditingTrain({ ...editingTrain, observations: e.target.value })} />
                 </label>
                 <label className="block md:col-span-2">
-                  <div className="text-xs uppercase tracking-wide text-slate-400 mb-1">Paradas intermedias</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Paradas intermedias</div>
                   <textarea
-                    className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white min-h-24 resize-y"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 min-h-24 resize-y"
                     placeholder="Una parada por línea. Usa ';' para separar en la misma línea."
                     value={editingStopsText}
                     onChange={(e) => setEditingStopsText(e.target.value)}
@@ -985,10 +999,10 @@ export default function DisplayConfigPage() {
               </div>
 
               <div className="flex items-center justify-end gap-2 mt-5">
-                <button onClick={() => setEditingTrain(null)} disabled={trainSaving} className="px-4 py-2 rounded-lg border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-60">
+                <button onClick={() => setEditingTrain(null)} disabled={trainSaving} className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
                   Cancelar
                 </button>
-                <button onClick={saveTrain} disabled={trainSaving} className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold disabled:opacity-60">
+                <button onClick={saveTrain} disabled={trainSaving} className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
                   {trainSaving ? "Guardando..." : "Guardar tren"}
                 </button>
               </div>
@@ -996,6 +1010,6 @@ export default function DisplayConfigPage() {
           </div>
         </div>
       )}
-    </div>
+    </AdminShell>
   );
 }
