@@ -12,6 +12,7 @@
  *   npm run seed:tarragona
  */
 import { db, operators, trainTypes, stations, createTrain, setConfig } from "./db.js";
+import { writeOperatorLogo } from "./services/operatorLogos.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -56,7 +57,7 @@ if (first) stations.update(first.id, { name: STATION, short: STATION });
 else stations.create({ name: STATION, short: STATION });
 const stationId = stations.list()[0].id;
 
-operators.create({ name: "Renfe", logo_url: null });
+operators.create({ name: "Renfe", logo_url: writeOperatorLogo("Renfe") });
 const renfeId = operators.list().find((o) => o.name === "Renfe").id;
 
 // Líneas de Regional Exprés + Regional sin línea

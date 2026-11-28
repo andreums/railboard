@@ -3,6 +3,8 @@ import basicAuth from "express-basic-auth";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
+import { nextTrainNumber } from "./services/trainNumbers.js";
+import { ensureOperatorLogos, writeOperatorLogo } from "./services/operatorLogos.js";
 import { fileTypeFromBuffer } from "file-type";
 import fs from "fs/promises";
 import {
@@ -133,10 +135,14 @@ function ensureLearnedRailData() {
     }
   }
 
+  ensureOperatorLogos();
+
   const knownTypes = trainTypes.list().map((t) => t.code);
   for (const route of railRoutes) {
-    if (!knownTypes.includes(route.code)) {
-      trainTypes.create({ code: route.code, name: route.name, color: route.color });
+    const code = routeTypeCode(route);
+    if (!knownTypes.includes(code)) {
+      trainTypes.create({ code, name: route.name, color: route.color });
+      knownTypes.push(code);
     }
   }
 
@@ -214,6 +220,9 @@ const getRouteRegion = (route) => {
   if (haystack.includes("galicia") || haystack.includes("ferrol")) return "Galicia";
   return route.network;
 };
+
+/** Código de tipo de tren de una ruta: `typeCode` si existe (ramales que comparten tipo), si no su `code`. */
+const routeTypeCode = (route) => route?.typeCode || route?.code;
 
 function orderedIntermediateStops(stations, fromIndex, toIndex) {
   if (fromIndex === toIndex) return [];
@@ -884,7 +893,7 @@ r.delete("/trains/:id", adminAuth, (req, res) => {
 // ----- operators -----
 r.get("/operators", (_req, res) => res.json(operators.list()));
 r.post("/operators", adminAuth, upload.single("logo"), validateImageContent, (req, res) => {
-  const logo_url = req.file ? `/uploads/${req.file.filename}` : null;
+  const logo_url = req.file ? `/uploads/${req.file.filename}` : writeOperatorLogo(req.body.name);
   operators.create({ name: req.body.name, logo_url });
   ping();
   res.status(201).json(operators.list());
@@ -1194,7 +1203,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   const existing = listTrains().filter((t) => !["Departed", "Arrived"].includes(t.status));
   const routeCounts = new Map();
   for (const train of existing) routeCounts.set(train.type_code, (routeCounts.get(train.type_code) || 0) + 1);
-  const pool = routePool.map((r) => ({ route: r, count: routeCounts.get(r.code) || 0 }));
+  const pool = routePool.map((r) => ({ route: r, count: routeCounts.get(routeTypeCode(r)) || 0 }));
   const weights = pool.map((p) => 1 / (1 + p.count));
   const totalWeight = weights.reduce((s, w) => s + w, 0);
   let pick = Math.random() * totalWeight;
@@ -1208,18 +1217,26 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   const currentIndex = routeStationIndex >= 0 ? routeStationIndex : 0;
   const direction = currentIndex === 0 ? 1 : currentIndex === route.stations.length - 1 ? -1 : randomItem([-1, 1]);
   const terminalIndex = direction === 1 ? route.stations.length - 1 : 0;
-  const xativaIndex = route.stations.indexOf("Xàtiva");
-  const endIndex = route.code === "C-2" && direction === 1 && currentIndex < xativaIndex && Math.random() < 0.55
-    ? xativaIndex
+  // Terminales intermedios (route.turnbacks): algunos trenes acaban antes del
+  // final de línea, p. ej. R15 en Reus o R16 en Tortosa. La C-2 conserva su
+  // regla histórica de Xàtiva.
+  const turnbackNames = route.code === "C-2" ? ["Xàtiva"] : (route.turnbacks || []);
+  const turnbackIndexes = turnbackNames
+    .map((name) => route.stations.indexOf(name))
+    .filter((i) => i >= 0 && (direction === 1 ? i > currentIndex && i < terminalIndex : i < currentIndex && i > terminalIndex));
+  const turnbackChance = route.code === "C-2" ? (direction === 1 ? 0.55 : 0) : 0.45;
+  const endIndex = turnbackIndexes.length && Math.random() < turnbackChance
+    ? randomItem(turnbackIndexes)
     : terminalIndex;
   const [fromIndex, toIndex] = mode === "arrivals" ? [endIndex, currentIndex] : [currentIndex, endIndex];
   const routeStops = orderedIntermediateStops(route.stations, fromIndex, toIndex);
   const op = opList.find((o) => o.name === (route.operator || "Renfe"))
     || opList.find((o) => o.name === "Renfe")
     || randomItem(opList);
-  const type = typeList.find((t) => t.code === route.code) || randomItem(typeList);
+  const typeCode = routeTypeCode(route);
+  const type = typeList.find((t) => t.code === typeCode) || randomItem(typeList);
   const sameLineUpcoming = existing
-    .filter((t) => t.type_code === route.code)
+    .filter((t) => t.type_code === typeCode)
     .map((t) => minutesUntilHHMM(t.scheduled_time, clockBase))
     .filter((offset) => offset > -5)
     .sort((a, b) => a - b);
@@ -1227,7 +1244,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   const scheduledOffset = Math.random() < 0.14
     ? -randomInt(2, 25)
     : Math.min(240, Math.max(3, lastOffset + route.headwayMin + randomInt(-3, 4)));
-  const profile = profileForType(route.code);
+  const profile = profileForType(typeCode);
   const rawStatus = statusForOffset(scheduledOffset, profile, mode);
   const expectedOffset = rawStatus === "Delayed"
     ? scheduledOffset + randomInt(profile.delayMin, profile.delayMax)
@@ -1235,15 +1252,11 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
       ? Math.max(1, scheduledOffset - randomInt(1, Math.min(7, profile.delayMax)))
       : scheduledOffset;
   const status = rawStatus === "Advanced" ? "Scheduled" : rawStatus;
-  const maxStopLimit = Math.min(9, routeStops.length);
-  const stopLimit = route.code === "C-3"
-    ? routeStops.length
-    : maxStopLimit > 0
-      ? randomInt(Math.min(4, maxStopLimit), maxStopLimit)
-      : 0;
-  const stops = routeStops.slice(0, stopLimit);
-  const usedNumbers = new Set(existing.map((t) => t.number));
-  const availableNumbers = route.numbers.filter((number) => !usedNumbers.has(number));
+  // Todas las paradas hasta el destino, como en los paneles reales (la pantalla
+  // las desplaza si no caben). Antes se recortaban al azar a 4–9.
+  const stops = routeStops;
+  // Todos los trenes (también los ya salidos) para no repetir número en el día
+  const usedNumbers = new Set(listTrains().map((t) => t.number));
   const observations = pickObservation({
     language: pickDisplayLanguage(stationConfig || config),
     status,
@@ -1251,7 +1264,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   });
 
   const train = createTrain({
-    number: availableNumbers.length ? randomItem(availableNumbers) : randomItem(route.numbers),
+    number: nextTrainNumber(route.numbers, usedNumbers),
     operator_id: op.id,
     train_type_id: type.id,
     origin: route.stations[fromIndex],
@@ -1306,18 +1319,12 @@ r.post("/trains/from-route/:code", adminAuth, (req, res) => {
   const terminalIndex = direction === 1 ? route.stations.length - 1 : 0;
   const [fromIndex, toIndex] = mode === "arrivals" ? [terminalIndex, currentIndex] : [currentIndex, terminalIndex];
 
-  const orderedIntermediateStops = (stations, from, to) => {
-    const [start, end] = from <= to ? [from, to] : [to, from];
-    return stations.slice(start + 1, end);
-  };
-
   const routeStops = orderedIntermediateStops(route.stations, fromIndex, toIndex);
   const op = opList[0];
-  const type = typeList.find(t => t.code === route.code) || randomItem(typeList);
+  const type = typeList.find(t => t.code === routeTypeCode(route)) || randomItem(typeList);
 
   const existing = listTrains();
   const usedNumbers = new Set(existing.map(t => t.number));
-  const availableNumbers = route.numbers.filter(number => !usedNumbers.has(number));
 
   const hhmmNow = () => {
     const now = new Date();
@@ -1329,7 +1336,7 @@ r.post("/trains/from-route/:code", adminAuth, (req, res) => {
   const stops = routeStops.slice(0, stopLimit);
 
   const train = createTrain({
-    number: availableNumbers.length ? randomItem(availableNumbers) : randomItem(route.numbers),
+    number: nextTrainNumber(route.numbers, usedNumbers),
     operator_id: op.id,
     train_type_id: type.id,
     origin: route.stations[fromIndex],

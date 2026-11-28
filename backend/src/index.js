@@ -13,6 +13,7 @@ import { db } from "./db.js";
 import { runMigrations } from "./migrations.js";
 import { logRouteStats } from "./services/routeService.js";
 import { startAutoDepart } from "./services/autoDepart.js";
+import { ensureOperatorLogos } from "./services/operatorLogos.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -87,6 +88,9 @@ attachWebSocket(server);
 
 // Run database migrations before starting the server
 runMigrations(db);
+// Todo operador tiene logo: genera uno propio para los que no lo tengan
+const operatorLogosFilled = ensureOperatorLogos();
+if (operatorLogosFilled) console.log(`[operators] ${operatorLogosFilled} logo(s) generado(s)`);
 
 server.listen(PORT, () => {
   logRouteStats();

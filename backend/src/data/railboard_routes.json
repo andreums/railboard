@@ -576,8 +576,11 @@
                 "10"
             ],
             "numbers": [
+                "18120",
                 "18121",
-                "18123"
+                "18122",
+                "18123",
+                "18135"
             ],
             "stations": [
                 "Barcelona Estació de França",
@@ -585,15 +588,22 @@
                 "Barcelona Sants",
                 "Vilanova i la Geltrú",
                 "Sant Vicenç de Calders",
+                "Torredembarra",
+                "Altafulla-Tamarit",
                 "Tarragona",
+                "Vila-seca",
                 "Cambrils",
                 "L'Hospitalet de l'Infant",
                 "L'Ametlla de Mar",
-                "L'Ampolla-El Perelló-Deltebre",
+                "L'Ampolla-Perelló-Deltebre",
+                "Camarles-Deltebre",
                 "L'Aldea-Amposta-Tortosa",
-                "Camp-redó",
+                "Campredó",
                 "Tortosa",
                 "Ulldecona-Alcanar-La Sénia"
+            ],
+            "turnbacks": [
+                "Tortosa"
             ]
         },
         {
@@ -1974,6 +1984,257 @@
                 "Tarragona",
                 "Reus",
                 "Lleida Pirineus",
+                "Zaragoza Delicias"
+            ]
+        },
+        {
+            "code": "R14",
+            "name": "R14 Regional Exprés",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#7B5EA7",
+            "headwayMin": 120,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "15051",
+                "15053"
+            ],
+            "stations": [
+                "Tarragona",
+                "Vila-seca",
+                "Reus",
+                "La Selva del Camp",
+                "Alcover",
+                "La Plana-Picamoixons",
+                "La Riba",
+                "Vilaverd",
+                "Montblanc",
+                "L'Espluga de Francolí",
+                "Vimbodí i Poblet",
+                "Vinaixa",
+                "La Floresta",
+                "Les Borges Blanques",
+                "Juneda",
+                "Puigverd de Lleida-Artesa de Lleida",
+                "Lleida Pirineus"
+            ]
+        },
+        {
+            "code": "R15",
+            "name": "R15 Regional Exprés",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#9A8A6E",
+            "headwayMin": 30,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "15000",
+                "15003",
+                "15005",
+                "15006",
+                "15019",
+                "15021",
+                "15023",
+                "15024",
+                "15030",
+                "15031",
+                "15034",
+                "15036"
+            ],
+            "stations": [
+                "Barcelona Estació de França",
+                "Barcelona Passeig de Gràcia",
+                "Barcelona Sants",
+                "Vilanova i la Geltrú",
+                "Sant Vicenç de Calders",
+                "Torredembarra",
+                "Altafulla-Tamarit",
+                "Tarragona",
+                "Vila-seca",
+                "Reus",
+                "Les Borges del Camp",
+                "Riudecanyes-Botarell",
+                "Duesaigües-L'Argentera",
+                "Pradell",
+                "Marçà-Falset",
+                "Capçanes",
+                "Móra la Nova"
+            ],
+            "turnbacks": [
+                "Reus"
+            ]
+        },
+        {
+            "code": "R17",
+            "name": "R17 Regional Exprés",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#F08A24",
+            "headwayMin": 60,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "15060",
+                "15061",
+                "15063",
+                "15064"
+            ],
+            "stations": [
+                "Barcelona Estació de França",
+                "Barcelona Passeig de Gràcia",
+                "Barcelona Sants",
+                "Vilanova i la Geltrú",
+                "Sant Vicenç de Calders",
+                "Torredembarra",
+                "Altafulla-Tamarit",
+                "Tarragona",
+                "Salou-Port Aventura"
+            ]
+        },
+        {
+            "code": "RT1",
+            "name": "RT1 Regional Camp de Tarragona",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#1F9E9A",
+            "headwayMin": 90,
+            "platforms": [
+                "3",
+                "4"
+            ],
+            "numbers": [
+                "15201",
+                "15203"
+            ],
+            "stations": [
+                "Tarragona",
+                "Vila-seca",
+                "Reus",
+                "La Selva del Camp",
+                "Alcover",
+                "La Plana-Picamoixons"
+            ]
+        },
+        {
+            "code": "RT2",
+            "name": "RT2 Regional Camp de Tarragona",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#D6337A",
+            "headwayMin": 45,
+            "platforms": [
+                "3",
+                "4"
+            ],
+            "numbers": [
+                "15211",
+                "15213"
+            ],
+            "stations": [
+                "Tarragona",
+                "Salou-Port Aventura"
+            ]
+        },
+        {
+            "code": "REG-VLC",
+            "typeCode": "REG",
+            "name": "Regional Barcelona – València",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#8B5FA8",
+            "headwayMin": 120,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "18084",
+                "18093",
+                "18096"
+            ],
+            "stations": [
+                "Barcelona Estació de França",
+                "Barcelona Passeig de Gràcia",
+                "Barcelona Sants",
+                "Vilanova i la Geltrú",
+                "Sant Vicenç de Calders",
+                "Torredembarra",
+                "Altafulla-Tamarit",
+                "Tarragona",
+                "Vila-seca",
+                "Cambrils",
+                "L'Hospitalet de l'Infant",
+                "L'Ametlla de Mar",
+                "L'Ampolla-Perelló-Deltebre",
+                "L'Aldea-Amposta-Tortosa",
+                "Tortosa",
+                "Ulldecona-Alcanar-La Sénia",
+                "Vinaròs",
+                "Benicarló-Peñíscola",
+                "Alcalà de Xivert",
+                "Torreblanca",
+                "Orpesa",
+                "Benicàssim",
+                "Castelló de la Plana",
+                "Vila-real",
+                "Nules-Villavieja",
+                "Sagunt",
+                "València Cabanyal",
+                "València Estació del Nord"
+            ]
+        },
+        {
+            "code": "REG-ZGZ",
+            "typeCode": "REG",
+            "name": "Regional Barcelona – Zaragoza (por Caspe)",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#8B5FA8",
+            "headwayMin": 180,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "15032",
+                "17501"
+            ],
+            "stations": [
+                "Barcelona Estació de França",
+                "Barcelona Passeig de Gràcia",
+                "Barcelona Sants",
+                "Vilanova i la Geltrú",
+                "Sant Vicenç de Calders",
+                "Torredembarra",
+                "Altafulla-Tamarit",
+                "Tarragona",
+                "Vila-seca",
+                "Reus",
+                "Les Borges del Camp",
+                "Marçà-Falset",
+                "Capçanes",
+                "Móra la Nova",
+                "Ascó",
+                "Flix",
+                "Riba-roja d'Ebre",
+                "Faió-La Pobla de Massaluca",
+                "Nonaspe",
+                "Caspe",
+                "Samper",
+                "La Puebla de Híjar",
+                "La Zaida-Sástago",
+                "Quinto",
+                "Zaragoza Miraflores",
+                "Zaragoza Goya",
+                "Zaragoza Portillo",
                 "Zaragoza Delicias"
             ]
         }

@@ -85,6 +85,9 @@ function mapRoute(route) {
     numbers: safeArray(route.numbers),
     stations: safeArray(route.stations),
     ...(route.notes ? { notes: route.notes } : {}),
+    // Opcionales: tipo de tren compartido entre ramales y terminales intermedios
+    ...(typeof route.typeCode === "string" && route.typeCode ? { typeCode: route.typeCode } : {}),
+    ...(Array.isArray(route.turnbacks) && route.turnbacks.length ? { turnbacks: safeArray(route.turnbacks) } : {}),
   };
 }
 

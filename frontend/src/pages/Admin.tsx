@@ -2236,7 +2236,7 @@ export default function Admin() {
                       <div key={op.id} className="border border-slate-200 rounded-lg p-4 flex items-center justify-between bg-white">
                         <div className="flex items-center gap-3">
                           {op.logo_url && (
-                            <img src={fileUrl(op.logo_url)!} alt={op.name} className="w-8 h-8 object-contain" onError={(e) => handleImgError(e, op.name)} />
+                            <img src={fileUrl(op.logo_url)!} alt={op.name} className="h-8 w-auto max-w-[7rem] rounded object-contain" onError={(e) => handleImgError(e, op.name)} />
                           )}
                           <span className="text-slate-900 font-semibold">{op.name}</span>
                         </div>
@@ -3128,7 +3128,7 @@ export default function Admin() {
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Logo</label>
                 {editingOperator.logo_url && (
                   <div className="mb-2">
-                    <img src={fileUrl(editingOperator.logo_url)!} alt="Logo" className="w-16 h-16 object-contain" onError={(e) => handleImgError(e, editingOperator.name)} />
+                    <img src={fileUrl(editingOperator.logo_url)!} alt="Logo" className="h-12 w-auto max-w-[10rem] rounded object-contain" onError={(e) => handleImgError(e, editingOperator.name)} />
                   </div>
                 )}
                 <input
