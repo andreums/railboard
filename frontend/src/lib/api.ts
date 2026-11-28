@@ -3,12 +3,55 @@ import type { Language } from "./i18n";
 
 export const API_URL = (import.meta as any).env.VITE_API_URL ?? "http://localhost:4000";
 
-let _auth: string | null = null;
-function authHeaders(): Record<string, string> {
-  if (!_auth) {
-    _auth = btoa("admin:railboard");
+// ── Autenticación del panel ────────────────────────────────────────────────
+// La contraseña NUNCA va en el código: el panel la pide al entrar y la guarda
+// solo durante la sesión de la pestaña (sessionStorage).
+const AUTH_KEY = "rb-admin-auth";
+export const AUTH_REQUIRED_EVENT = "rb:auth-required";
+
+const toBase64 = (text: string) => {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  bytes.forEach((b) => { binary += String.fromCharCode(b); });
+  return btoa(binary);
+};
+
+export const adminSession = {
+  token(): string | null {
+    try { return window.sessionStorage.getItem(AUTH_KEY); } catch { return null; }
+  },
+  save(password: string) {
+    try { window.sessionStorage.setItem(AUTH_KEY, toBase64(`admin:${password}`)); } catch { /* sin almacenamiento */ }
+  },
+  clear() {
+    try { window.sessionStorage.removeItem(AUTH_KEY); } catch { /* sin almacenamiento */ }
+  },
+};
+
+/** Cabeceras para el API de administración (credenciales + marca anti-CSRF). */
+export function authHeaders(): Record<string, string> {
+  const token = adminSession.token();
+  return {
+    "X-Requested-With": "railboard",
+    ...(token ? { Authorization: `Basic ${token}` } : {}),
+  };
+}
+
+/** Si el servidor rechaza las credenciales, se borran y se avisa al panel para pedirlas. */
+function handleUnauthorized(response: Response) {
+  if (response.status === 401) {
+    adminSession.clear();
+    window.dispatchEvent(new Event(AUTH_REQUIRED_EVENT));
   }
-  return { Authorization: `Basic ${_auth}` };
+  return response;
+}
+
+/** Comprueba una contraseña contra el servidor sin guardarla. */
+export async function verifyAdminPassword(password: string): Promise<boolean> {
+  const response = await fetch(`${API_URL}/admin/auth/check`, {
+    headers: { Authorization: `Basic ${toBase64(`admin:${password}`)}`, "X-Requested-With": "railboard" },
+  });
+  return response.ok;
 }
 
 export type Train = {
@@ -160,7 +203,7 @@ const json = (path: string, init?: RequestInit) =>
   fetch(`${API_URL}/admin${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...authHeaders(), ...(init?.headers as Record<string, string> || {}) },
-  }).then(async (r) => {
+  }).then(handleUnauthorized).then(async (r) => {
     if (r.ok) return r.status === 204 ? null : r.json();
     // try to parse JSON error body, fall back to text
     let body: any;
@@ -179,7 +222,7 @@ const authFetch = (path: string, init?: RequestInit) =>
   fetch(`${API_URL}/admin${path}`, {
     ...init,
     headers: { ...authHeaders(), ...(init?.headers as Record<string, string> || {}) },
-  });
+  }).then(handleUnauthorized);
 
 async function downloadBlob(path: string, filename: string, init?: RequestInit) {
   const response = await authFetch(path, init);

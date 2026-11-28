@@ -1,4 +1,4 @@
-const CACHE = "railboard-v2";
+const CACHE = "railboard-v3";
 // Cache-first solo para recursos inmutables: build con hash (/assets/…) y fuentes.
 // El resto (CSS/JS sin hash, imágenes subidas, HTML) va por red primero para
 // no servir nunca versiones antiguas.
@@ -28,6 +28,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (url.origin !== self.location.origin) return;
+  // Solo lecturas: las escrituras van siempre a la red sin pasar por la caché.
+  if (request.method !== "GET") return;
+  // Nunca guardar respuestas autenticadas ni del panel de administración.
+  if (request.headers.has("Authorization") || url.pathname.startsWith("/admin/")) return;
 
   if (IMMUTABLE_ASSETS.test(url.pathname)) {
     event.respondWith(cacheFirst(request));
@@ -65,7 +69,7 @@ async function cacheFirst(request) {
 async function networkFirst(request) {
   try {
     const response = await fetch(request);
-    if (response.ok || response.type === "opaqueredirect") {
+    if (request.method === "GET" && (response.ok || response.type === "opaqueredirect")) {
       const cache = await caches.open(CACHE);
       cache.put(request, response.clone());
     }

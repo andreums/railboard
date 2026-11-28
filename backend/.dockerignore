@@ -7,3 +7,12 @@ dist
 .gitignore
 docker
 *.md
+# Datos locales: nunca dentro de la imagen
+*.db
+*.db-shm
+*.db-wal
+data.db*
+uploads/*
+backups/
+*.pid
+coverage

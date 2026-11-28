@@ -24,11 +24,13 @@ import { getAllRoutes, getAvailableRegions, reloadRoutesDataset } from "./servic
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// En producción index.js exige un ADMIN_PASSWORD propio (no arranca con el de ejemplo).
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "railboard";
 
 const adminAuth = basicAuth({
   users: { admin: ADMIN_PASSWORD },
-  challenge: true,
+  // Sin diálogo nativo del navegador: el panel muestra su propio formulario de acceso.
+  challenge: false,
   realm: "Railboard Admin",
 });
 
@@ -40,10 +42,25 @@ const storage = multer.diskStorage({
   },
 });
 
-const ALLOWED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"]);
+// SVG no se admite en subidas: puede contener scripts y se serviría desde el mismo origen.
+const ALLOWED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 const ALLOWED_AUDIO_TYPES = new Set(["audio/ogg", "audio/opus", "audio/mpeg"]);
-const VALID_IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"];
+const VALID_IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
 const VALID_AUDIO_EXTENSIONS = [".ogg", ".opus", ".mp3"];
+
+/**
+ * URL de imagen/audio enviada en el cuerpo: solo archivos propios (/uploads/…)
+ * o direcciones http(s). Devuelve undefined si no se envió (no cambia nada),
+ * null si viene vacía o con un esquema no permitido (javascript:, data:…).
+ */
+function safeAssetUrl(value) {
+  if (value === undefined) return undefined;
+  const v = String(value ?? "").trim();
+  if (!v) return null;
+  if (/^\/uploads\/[\w.-]+$/.test(v)) return v;
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(v)) return v;
+  return null;
+}
 
 function basicFileFilter(allowedMimes, allowedExts, errorMessage) {
   return (_req, file, cb) => {
@@ -62,7 +79,11 @@ async function validateFileType(filePath, allowedTypes) {
   try {
     const buffer = await fs.readFile(filePath, { flag: "r" });
     const type = await fileTypeFromBuffer(buffer);
-    if (!type || !allowedTypes.has(type.mime)) {
+    // El contenido real debe coincidir con la extensión guardada (p. ej. un PNG
+    // llamado .gif se serviría con un tipo distinto del real).
+    const ext = path.extname(filePath).slice(1).toLowerCase();
+    const sameExt = type && (ext === type.ext || (["jpg", "jpeg"].includes(ext) && ["jpg", "jpeg"].includes(type.ext)) || (ext === "opus" && type.ext === "ogg"));
+    if (!type || !allowedTypes.has(type.mime) || !sameExt) {
       await fs.unlink(filePath).catch(() => {});
       return false;
     }
@@ -305,10 +326,35 @@ const pickDisplayLanguage = (config) => {
 
 const randomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+// ----- auth -----
+/** Comprueba credenciales del panel (lo usa el formulario de acceso). */
+r.get("/auth/check", adminAuth, (_req, res) => res.json({ ok: true }));
+
 // ----- config -----
 r.get("/config", (_req, res) => res.json(getConfig()));
+/**
+ * Saneado de parches de configuración: claves con nombre válido, número y
+ * tamaño acotados, y URL de logo restringida (ver safeAssetUrl).
+ */
+function sanitizeConfigPatch(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const entries = Object.entries(body);
+  if (entries.length > 200) return null;
+  const out = {};
+  for (const [key, value] of entries) {
+    if (!/^[A-Za-z_][\w-]{0,63}$/.test(key)) return null;
+    const size = typeof value === "string" ? value.length : JSON.stringify(value ?? "").length;
+    if (size > 50_000) return null;
+    out[key] = value;
+  }
+  if ("logo_url" in out) out.logo_url = safeAssetUrl(out.logo_url) ?? "";
+  return out;
+}
+
 r.put("/config", adminAuth, (req, res) => {
-  setConfig(req.body || {});
+  const patch = sanitizeConfigPatch(req.body || {});
+  if (!patch) return res.status(400).json({ error: "Configuración no válida" });
+  setConfig(patch);
   ping();
   res.json(getConfig());
 });
@@ -331,7 +377,9 @@ r.get("/stations/:id/config", (req, res) => {
 });
 
 r.put("/stations/:id/config", adminAuth, (req, res) => {
-  const config = setStationDisplayConfig(Number(req.params.id), req.body || {});
+  const patch = sanitizeConfigPatch(req.body || {});
+  if (!patch) return res.status(400).json({ error: "Configuración no válida" });
+  const config = setStationDisplayConfig(Number(req.params.id), patch);
   if (!config) return res.status(404).json({ error: "Station not found" });
   ping();
   res.json(config);
@@ -357,22 +405,24 @@ r.delete("/trains", adminAuth, (req, res) => {
   res.status(204).end();
 });
 
-function reorderTrains(ids) {
+const reorderTrains = db.transaction((ids) => {
   const stmt = db.prepare("UPDATE trains SET sort_order = ? WHERE id = ?");
   ids.forEach((id, idx) => stmt.run(idx, id));
-}
+});
 
 r.put("/trains/reorder", adminAuth, (req, res) => {
-  reorderTrains(req.body.ids);
+  const ids = req.body?.ids;
+  if (!Array.isArray(ids) || ids.length > 5000 || !ids.every((id) => Number.isInteger(Number(id)))) {
+    return res.status(400).json({ error: "Lista de trenes no válida" });
+  }
+  reorderTrains(ids.map(Number));
   ping();
   res.json(listTrains());
 });
 
 r.post("/trains", adminAuth, upload.single("custom_icon"), validateImageContent, (req, res) => {
   const body = req.body;
-  if (req.file) {
-    body.custom_icon_url = `/uploads/${req.file.filename}`;
-  }
+  body.custom_icon_url = req.file ? `/uploads/${req.file.filename}` : safeAssetUrl(body.custom_icon_url);
   const t = createTrain(body);
   ping();
   res.status(201).json(t);
@@ -381,8 +431,8 @@ r.put("/trains/:id", adminAuth, upload.single("custom_icon"), validateImageConte
   const body = req.body;
   if (req.file) {
     body.custom_icon_url = `/uploads/${req.file.filename}`;
-  } else if (body.custom_icon_url === "") {
-    body.custom_icon_url = null;
+  } else if ("custom_icon_url" in body) {
+    body.custom_icon_url = safeAssetUrl(body.custom_icon_url);
   }
   const t = updateTrain(Number(req.params.id), body);
   if (!t) return res.status(404).end();
@@ -431,7 +481,7 @@ r.post("/operators", adminAuth, upload.single("logo"), validateImageContent, (re
 });
 r.put("/operators/:id", adminAuth, upload.single("logo"), validateImageContent, (req, res) => {
   const id = Number(req.params.id);
-  const logo_url = req.file ? `/uploads/${req.file.filename}` : req.body.logo_url;
+  const logo_url = req.file ? `/uploads/${req.file.filename}` : safeAssetUrl(req.body.logo_url);
   operators.update(id, { name: req.body.name, logo_url });
   ping();
   res.json(operators.list());
@@ -525,8 +575,8 @@ r.post("/train-types", adminAuth, uploadFields, validateImageContent, (req, res)
 });
 r.put("/train-types/:id", adminAuth, uploadFields, validateImageContent, (req, res) => {
   const id = Number(req.params.id);
-  const logo_url = req.files?.logo?.[0] ? `/uploads/${req.files.logo[0].filename}` : req.body.logo_url;
-  const destination_icon_url = req.files?.destination_icon?.[0] ? `/uploads/${req.files.destination_icon[0].filename}` : req.body.destination_icon_url;
+  const logo_url = req.files?.logo?.[0] ? `/uploads/${req.files.logo[0].filename}` : safeAssetUrl(req.body.logo_url);
+  const destination_icon_url = req.files?.destination_icon?.[0] ? `/uploads/${req.files.destination_icon[0].filename}` : safeAssetUrl(req.body.destination_icon_url);
   trainTypes.update(id, {
     code: req.body.code,
     name: req.body.name,
@@ -565,7 +615,7 @@ r.post("/places", adminAuth, upload.single("logo"), validateImageContent, (req, 
 });
 r.put("/places/:id", adminAuth, upload.single("logo"), validateImageContent, (req, res) => {
   const id = Number(req.params.id);
-  const logo_url = req.file ? `/uploads/${req.file.filename}` : req.body.logo_url;
+  const logo_url = req.file ? `/uploads/${req.file.filename}` : safeAssetUrl(req.body.logo_url);
   places.update(id, { name: req.body.name, logo_url });
   ping();
   res.json(places.list());

@@ -10,7 +10,6 @@ import {
   searchStation,
   getAvailableNetworks,
   getAvailableOperators,
-  reloadRoutesDataset,
 } from "./services/routeService.js";
 
 const r = Router();
@@ -201,9 +200,5 @@ r.get("/stations/:stationId/config", (req, res) => {
   res.json(config);
 });
 
-r.post("/admin/routes/reload", (_req, res) => {
-  const stats = reloadRoutesDataset();
-  return res.json(stats);
-});
-
+// La recarga del dataset solo existe en /admin/routes/reload (protegida).
 export default r;

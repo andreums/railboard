@@ -1,4 +1,4 @@
-import { API_URL } from "../lib/api";
+import { API_URL, authHeaders } from "../lib/api";
 import type { RailRoute } from "../types/railRoute";
 
 export type RailwayReloadStats = {
@@ -48,16 +48,10 @@ export function fetchOperators(): Promise<string[]> {
 }
 
 export async function reloadRailwayRoutes(): Promise<RailwayReloadStats> {
-  let response = await fetch(`${API_URL}/api/admin/routes/reload`, {
+  const response = await fetch(`${API_URL}/admin/routes/reload`, {
     method: "POST",
+    headers: authHeaders(),
   });
-  if (response.status === 404) {
-    const auth = btoa("admin:railboard");
-    response = await fetch(`${API_URL}/admin/routes/reload`, {
-      method: "POST",
-      headers: { Authorization: `Basic ${auth}` },
-    });
-  }
   if (!response.ok) {
     throw new Error("No se pudo recargar el dataset ferroviario");
   }

@@ -1,0 +1,17 @@
+# Contexto de build del frontend (docker-compose usa la raíz del repo).
+.git
+**/node_modules
+**/dist
+backend
+docs
+backups
+tools
+scripts
+**/*.log
+**/*.pid
+**/*.db
+**/*.db-shm
+**/*.db-wal
+.env
+.env.*
+capturaadif.png

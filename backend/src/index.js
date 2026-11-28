@@ -17,9 +17,24 @@ import { ensureOperatorLogos } from "./services/operatorLogos.js";
 import { ensureTypeIcons } from "./services/typeIcons.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// En producción no se arranca con la contraseña de ejemplo: cualquiera que
+// conozca el repositorio podría administrar el panel.
+if (process.env.NODE_ENV === "production" && (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD === "railboard")) {
+  console.error("ADMIN_PASSWORD no definido o con el valor de ejemplo. Define una contraseña propia para producción.");
+  process.exit(1);
+}
+
 const app = express();
 
 app.set("etag", false);
+// Detrás de nginx (Docker) la IP real llega en X-Forwarded-For; sin esto todos
+// los clientes compartirían el mismo límite de peticiones. Solo se activa si se
+// indica, para que nadie pueda falsear la cabecera cuando no hay proxy.
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isFinite(hops) ? hops : process.env.TRUST_PROXY);
+}
 
 app.use((req, _res, next) => {
   req.id = crypto.randomUUID();
@@ -53,6 +68,17 @@ const generalLimiter = rateLimit({
 });
 app.use("/admin", generalLimiter);
 
+// API pública (pantallas): límite amplio, suficiente para muchas pantallas
+// sondeando cada pocos segundos, pero corta inundaciones de peticiones.
+const apiLimiter = rateLimit({
+  windowMs: rateLimitWindowMs,
+  max: process.env.API_RATE_LIMIT_MAX ? Number(process.env.API_RATE_LIMIT_MAX) : 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Demasiadas peticiones. Intenta de nuevo en un minuto." },
+});
+app.use("/api", apiLimiter);
+
 const writeLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 30,
@@ -66,6 +92,11 @@ app.use("/uploads", express.static(path.resolve(__dirname, "../uploads")));
 app.use(express.static(path.resolve(__dirname, "../public")));
 app.use("/admin", (req, res, next) => {
   if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+    // Protección CSRF: un formulario de otra web no puede añadir cabeceras
+    // propias sin una petición previa (preflight) que CORS rechaza.
+    if (!req.get("X-Requested-With")) {
+      return res.status(403).json({ error: "Petición no permitida" });
+    }
     return writeLimiter(req, res, next);
   }
   next();

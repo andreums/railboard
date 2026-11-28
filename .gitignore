@@ -9,3 +9,10 @@ backend/uploads/*
 .DS_Store
 *.log
 *.pid
+
+# Bases de datos locales y copias de trabajo
+*.db
+*.db-shm
+*.db-wal
+*.bak
+backups/

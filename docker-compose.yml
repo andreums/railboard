@@ -8,7 +8,9 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=4000
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-railboard}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Define ADMIN_PASSWORD en .env (ver .env.docker)}
+      # nginx delante: la IP real del cliente llega en X-Forwarded-For
+      - TRUST_PROXY=1
       - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost}
       - DB_PATH=/app/data/data.db
       - RATE_LIMIT_MAX=120

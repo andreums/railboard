@@ -422,7 +422,9 @@ docker compose logs backend | grep -i "websocket\|ws"
 | `PORT` | `4000` | Puerto del backend (docker) |
 | `DB_PATH` | `/app/data/data.db` | Ruta absoluta a la base de datos SQLite |
 | `CORS_ORIGIN` | `http://localhost` | Origen permitido para CORS |
-| `ADMIN_PASSWORD` | `railboard` | Contraseña de admin (⚠️ cambiar en producción) |
+| `ADMIN_PASSWORD` | `railboard` solo en desarrollo | Contraseña del panel. **Obligatoria en producción**: el backend no arranca si falta o vale `railboard` |
+| `TRUST_PROXY` | — | Saltos de proxy de confianza (p. ej. `1` detrás de nginx) para que el límite de peticiones use la IP real |
+| `API_RATE_LIMIT_MAX` | `600` | Peticiones por minuto e IP al API público `/api` |
 | `NODE_ENV` | (vacío) | `production` activa optimizaciones |
 | `RATE_LIMIT_MAX` | `120` | Máximo de peticiones por minuto |
 | `VITE_API_URL` | (vacío) | URL de la API para el frontend |

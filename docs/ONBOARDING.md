@@ -61,7 +61,7 @@ CORS_ORIGIN=http://localhost
 HOST_PORT=80
 ```
 
-> **IMPORTANTE:** La contraseña por defecto es `railboard`. **No la dejes** en producción o en redes públicas.
+> **IMPORTANTE:** en desarrollo la contraseña es `railboard`. En producción `ADMIN_PASSWORD` es **obligatoria** (el backend no arranca con el valor de ejemplo). El panel la pide al entrar en `/admin`; ya no va incluida en el código del frontend.
 
 ### Paso 3: Iniciar los contenedores
 
@@ -352,7 +352,7 @@ cd frontend && npm run preview     # Preview de la build
 | Error de conexión WebSocket | Backend no accesible | Comprobar que `docker compose ps` muestra `railboard-backend` como `healthy` |
 | Error 502 de Nginx | Backend no preparado cuando Nginx intenta conectar | Esperar 10s y refrescar; comprobar `docker compose logs backend` |
 | `Port 80 already in use` | Otro servicio en el puerto 80 | Cambiar `HOST_PORT=8080` en `.env` y acceder a `http://localhost:8080` |
-| Login admin no funciona | Contraseña incorrecta | Comprobar `ADMIN_PASSWORD` en el `.env`; si está vacío, se usa `railboard` por defecto |
+| Login admin no funciona | Contraseña incorrecta | Comprobar `ADMIN_PASSWORD` en el `.env` (en desarrollo, si está vacío, se usa `railboard`) |
 | `npm install` falla con `gyp ERR!` | Faltan build tools (macOS Xcode CLI, Linux build-essential) | Instalar Xcode CLI: `xcode-select --install`; o `apt install build-essential python3` en Linux |
 | Error `VITE_API_URL` no definido | Falta `.env` en el frontend | Crear `frontend/.env` con `VITE_API_URL=http://localhost:4000` |
 | El Service Worker no se actualiza | Caché del navegador | Abrir DevTools → Application → Clear storage, o hacer hard refresh (Cmd+Shift+R) |

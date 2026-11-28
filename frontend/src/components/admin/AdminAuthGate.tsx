@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Lock } from "lucide-react";
+import { AUTH_REQUIRED_EVENT, adminSession, verifyAdminPassword } from "../../lib/api";
+import { adminRootClass, useAdminTheme } from "./AdminShell";
+
+/**
+ * Acceso al panel de administración. Muestra un formulario de contraseña si no
+ * hay sesión o si el servidor rechaza las credenciales (401). Tras entrar, el
+ * contenido se vuelve a montar para cargar los datos con la sesión nueva.
+ */
+export default function AdminAuthGate({ children }: { children: ReactNode }) {
+  const { dark } = useAdminTheme();
+  const [authed, setAuthed] = useState<boolean>(() => Boolean(adminSession.token()));
+  const [session, setSession] = useState(0);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onAuthRequired = () => setAuthed(false);
+    window.addEventListener(AUTH_REQUIRED_EVENT, onAuthRequired);
+    return () => window.removeEventListener(AUTH_REQUIRED_EVENT, onAuthRequired);
+  }, []);
+
+  useEffect(() => {
+    if (!authed) inputRef.current?.focus();
+  }, [authed]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!password) {
+      setError("Introduce la contraseña.");
+      return;
+    }
+    setChecking(true);
+    setError(null);
+    try {
+      if (await verifyAdminPassword(password)) {
+        adminSession.save(password);
+        setPassword("");
+        setSession((n) => n + 1);
+        setAuthed(true);
+      } else {
+        setError("Contraseña incorrecta.");
+      }
+    } catch {
+      setError("No se pudo conectar con el servidor. Inténtalo de nuevo.");
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  if (authed) return <div key={session} className="contents">{children}</div>;
+
+  return (
+    <div className={`${adminRootClass(dark)} min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4`}>
+      <form
+        onSubmit={submit}
+        className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        aria-labelledby="admin-login-title"
+      >
+        <div className="mb-5 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-900 text-white">
+            <Lock size={18} aria-hidden="true" />
+          </div>
+          <div>
+            <h1 id="admin-login-title" className="text-lg font-bold text-slate-900">RailBoard · Administración</h1>
+            <p className="text-sm text-slate-500">Introduce la contraseña del panel.</p>
+          </div>
+        </div>
+
+        <label htmlFor="admin-password" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Contraseña
+        </label>
+        <input
+          ref={inputRef}
+          id="admin-password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "admin-login-error" : undefined}
+          className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none ${
+            error ? "border-red-300 focus:border-red-500" : "border-slate-200 focus:border-blue-900"
+          }`}
+        />
+        {error && (
+          <p id="admin-login-error" role="alert" className="mt-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={checking}
+          className="mt-5 inline-flex w-full items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
+        >
+          {checking ? "Comprobando…" : "Entrar"}
+        </button>
+      </form>
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Display from "./pages/Display";
 import Admin from "./pages/Admin";
 import DisplayConfigPage from "./pages/DisplayConfig";
+import AdminAuthGate from "./components/admin/AdminAuthGate";
 import "./styles/index.css";
 import "./styles/board-animations.css";
 import "./styles/admin-theme.css";
@@ -29,9 +30,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/" element={<Display />} />
         <Route path="/display/:stationId" element={<Display />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="/admin/displays" element={<DisplayConfigPage />} />
-        <Route path="/admin/displays/:stationId" element={<DisplayConfigPage />} />
+        <Route path="/admin" element={<AdminAuthGate><Admin /></AdminAuthGate>} />
+        <Route path="/admin/displays" element={<AdminAuthGate><DisplayConfigPage /></AdminAuthGate>} />
+        <Route path="/admin/displays/:stationId" element={<AdminAuthGate><DisplayConfigPage /></AdminAuthGate>} />
         {/* Páginas antiguas: su contenido vive ahora en /admin */}
         <Route path="/trains" element={<Navigate to={{ pathname: "/admin", hash: "#trains" }} replace />} />
         <Route path="/train-settings" element={<Navigate to={{ pathname: "/admin", hash: "#types" }} replace />} />
