@@ -7,6 +7,7 @@ import DisplayConfigPage from "./pages/DisplayConfig";
 import Trains from "./pages/Trains";
 import TrainSettings from "./pages/TrainSettings";
 import "./styles/index.css";
+import "./styles/board-animations.css";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

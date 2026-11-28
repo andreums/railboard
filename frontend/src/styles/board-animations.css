@@ -1,0 +1,114 @@
+/*
+ * Railboard — efectos de panel de estación.
+ * Implementación propia (inspirada en el comportamiento típico de los paneles
+ * de información ferroviaria: parpadeo sincronizado, flap vertical y marquee
+ * con pausa + fundido). Sin código ni recursos de terceros.
+ */
+
+/* ── Parpadeo sincronizado ──────────────────────────────────────────────
+ * Todas las instancias comparten fase: el componente fija
+ * --rb-blink-delay a un valor negativo calculado contra un reloj global
+ * (ver lib/boardSync.ts), así filas montadas en momentos distintos
+ * parpadean a la vez. */
+@keyframes rb-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.15; }
+}
+
+.rb-blink {
+  animation: rb-blink var(--rb-blink-period, 1000ms) ease-in-out infinite;
+  animation-delay: var(--rb-blink-delay, 0ms);
+}
+
+/* ── Flap vertical (cambio de contenido) ───────────────────────────────
+ * Sale girando hacia abajo (0 → 90°) y entra desde arriba (-90° → 0). */
+.rb-flap {
+  display: inline-block;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+@keyframes rb-flap-out {
+  from { transform: perspective(400px) rotateX(0deg);  }
+  to   { transform: perspective(400px) rotateX(90deg); }
+}
+
+@keyframes rb-flap-in {
+  from { transform: perspective(400px) rotateX(-90deg); }
+  to   { transform: perspective(400px) rotateX(0deg);   }
+}
+
+.rb-flap--out {
+  animation: rb-flap-out var(--rb-flap-half, 280ms) cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+.rb-flap--in {
+  animation: rb-flap-in var(--rb-flap-half, 280ms) cubic-bezier(0, 0.55, 0.45, 1) forwards;
+}
+
+/* ── Marquee con pausa y fundido ──────────────────────────────────────
+ * Las fases las gobierna components/board/Marquee.tsx; aquí solo
+ * definimos cómo se ve cada una. */
+.rb-marquee {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.rb-marquee__text {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.rb-marquee__text[data-phase="move"] {
+  transform: translateX(calc(-1 * var(--rb-marquee-distance, 0px)));
+  transition: transform var(--rb-marquee-move, 0ms) linear;
+}
+
+.rb-marquee__text[data-phase="rest"] {
+  transform: translateX(calc(-1 * var(--rb-marquee-distance, 0px)));
+}
+
+.rb-marquee__text[data-phase="fade"] {
+  transform: translateX(calc(-1 * var(--rb-marquee-distance, 0px)));
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.rb-marquee__text[data-phase="reset"] {
+  opacity: 0;
+}
+
+.rb-marquee__text[data-phase="hold"] {
+  transition: opacity 600ms ease;
+}
+
+/* ── Accesibilidad: sin movimiento si el usuario lo pide ─────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .rb-blink,
+  .rb-flap--out,
+  .rb-flap--in {
+    animation: none;
+  }
+  .rb-marquee__text,
+  .rb-marquee__text[data-phase] {
+    transition: none;
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* ── Lista desplazable sin barra visible (como el panel de ADIF) ─────── */
+.rb-scroll-hidden {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.rb-scroll-hidden::-webkit-scrollbar {
+  display: none;
+}

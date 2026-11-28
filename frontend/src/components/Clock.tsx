@@ -11,10 +11,13 @@ export default function Clock({
   mode = "real",
   fakeTime = "12:00:00",
   fakeStepSeconds = 1,
+  inline = false,
 }: {
   mode?: "real" | "fake";
   fakeTime?: string;
   fakeStepSeconds?: number;
+  /** Hereda tipografía y tamaño del contenedor; segundos al 60%. */
+  inline?: boolean;
 }) {
   const [now, setNow] = useState(new Date());
 
@@ -35,6 +38,13 @@ export default function Clock({
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
   const ss = String(now.getSeconds()).padStart(2, "0");
+  if (inline) {
+    return (
+      <span style={{ fontVariantNumeric: "tabular-nums" }}>
+        {hh}:{mm}<small style={{ fontSize: "60%" }}>:{ss}</small>
+      </span>
+    );
+  }
   return (
     <div className="text-right text-current">
       <div className="font-mono text-5xl tracking-wider">

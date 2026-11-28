@@ -1,0 +1,593 @@
+{
+ "station": "Tarragona",
+ "station_code": "71500",
+ "snapshot": "2026-11-28 21:17",
+ "source": "Panel público de salidas (foto puntual)",
+ "trains": [
+  {
+   "departure": "2026-11-28 21:14",
+   "delay": 16,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15019",
+   "destination": "Reus",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Reus"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-28 21:26",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15024",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-28 21:56",
+   "delay": 0,
+   "line": "R17",
+   "product": "R17REXCAT",
+   "number": "15064",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-28 22:14",
+   "delay": 0,
+   "line": "R16",
+   "product": "R16REXCAT",
+   "number": "18135",
+   "destination": "Tortosa",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Cambrils",
+    "L'Hospitalet de l'Infant",
+    "L'Ametlla de Mar",
+    "L'Ampolla-Perelló-Deltebre",
+    "L'Aldea-Amposta-Tortosa",
+    "Tortosa"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-28 22:26",
+   "delay": 0,
+   "line": "REG",
+   "product": "REG",
+   "number": "18096",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-28 22:44",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15021",
+   "destination": "Reus",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Reus"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-28 23:14",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15023",
+   "destination": "Reus",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Reus"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 05:54",
+   "delay": 0,
+   "line": "R14",
+   "product": "R14REXCAT",
+   "number": "15051",
+   "destination": "Lleida Pirineus",
+   "platform": "",
+   "stops": [
+    "Vila-seca",
+    "Reus",
+    "La Selva del Camp",
+    "Alcover",
+    "La Plana-Picamoixons",
+    "La Riba",
+    "Vilaverd",
+    "Montblanc",
+    "L'Espluga de Francolí",
+    "Vimbodí i Poblet",
+    "Vinaixa",
+    "Les Borges Blanques",
+    "La Floresta",
+    "Lleida Pirineus",
+    "Juneda",
+    "Puigverd de Lleida-Artesa de Lleida"
+   ],
+   "observations": "Per carretera entre La Plana-Picamoixons i Lleida Pirineus",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 05:56",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15000",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 06:37",
+   "delay": 0,
+   "line": "RT2",
+   "product": "RT2REGTGN",
+   "number": "15211",
+   "destination": "Salou-Port Aventura",
+   "platform": "",
+   "stops": [
+    "Salou-Port Aventura"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 06:59",
+   "delay": 0,
+   "line": "R16",
+   "product": "R16REXCAT",
+   "number": "18120",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 07:14",
+   "delay": 0,
+   "line": "R16",
+   "product": "R16REXCAT",
+   "number": "18121",
+   "destination": "Tortosa",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Cambrils",
+    "L'Hospitalet de l'Infant",
+    "L'Ametlla de Mar",
+    "L'Ampolla-Perelló-Deltebre",
+    "Camarles-Deltebre",
+    "L'Aldea-Amposta-Tortosa",
+    "Campredó",
+    "Tortosa"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 07:23",
+   "delay": 0,
+   "line": "RT2",
+   "product": "RT2REGTGN",
+   "number": "15213",
+   "destination": "Salou-Port Aventura",
+   "platform": "4",
+   "stops": [
+    "Salou-Port Aventura"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 07:44",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15031",
+   "destination": "Móra la Nova",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Reus",
+    "Les Borges del Camp",
+    "Riudecanyes-Botarell",
+    "Duesaigües-L'Argentera",
+    "Pradell",
+    "Marçà-Falset",
+    "Capçanes",
+    "Móra la Nova"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 07:56",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15030",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 08:10",
+   "delay": 0,
+   "line": "RT1",
+   "product": "RT1REGTGN",
+   "number": "15203",
+   "destination": "La Plana-Picamoixons",
+   "platform": "4",
+   "stops": [
+    "Vila-seca",
+    "Reus",
+    "La Selva del Camp",
+    "Alcover",
+    "La Plana-Picamoixons"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 08:26",
+   "delay": 0,
+   "line": "REG",
+   "product": "REG",
+   "number": "18084",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 08:44",
+   "delay": 0,
+   "line": "R16",
+   "product": "R16REXCAT",
+   "number": "18123",
+   "destination": "Tortosa",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Cambrils",
+    "L'Hospitalet de l'Infant",
+    "L'Ametlla de Mar",
+    "L'Ampolla-Perelló-Deltebre",
+    "L'Aldea-Amposta-Tortosa",
+    "Tortosa"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 09:14",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15003",
+   "destination": "Reus",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Reus"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 09:26",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15034",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 09:44",
+   "delay": 0,
+   "line": "R17",
+   "product": "R17REXCAT",
+   "number": "15061",
+   "destination": "Salou-Port Aventura",
+   "platform": "1",
+   "stops": [
+    "Salou-Port Aventura"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 09:56",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15006",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 10:14",
+   "delay": 0,
+   "line": "REG",
+   "product": "REG",
+   "number": "17501",
+   "destination": "Zaragoza Delicias",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Reus",
+    "Les Borges del Camp",
+    "Marçà-Falset",
+    "Capçanes",
+    "Móra la Nova",
+    "Ascó",
+    "Flix",
+    "Riba-roja d'Ebre",
+    "Faió-La Pobla de Massaluca",
+    "Nonaspe",
+    "Caspe",
+    "Samper",
+    "La Puebla de Híjar",
+    "La Zaida-Sástago",
+    "Quinto",
+    "Zaragoza Miraflores",
+    "Zaragoza Goya",
+    "Zaragoza Portillo",
+    "Zaragoza Delicias"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 10:26",
+   "delay": 0,
+   "line": "R16",
+   "product": "R16REXCAT",
+   "number": "18122",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 10:44",
+   "delay": 0,
+   "line": "REG",
+   "product": "REG",
+   "number": "18093",
+   "destination": "València Estació del Nord",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Cambrils",
+    "L'Hospitalet de l'Infant",
+    "L'Ametlla de Mar",
+    "L'Ampolla-Perelló-Deltebre",
+    "L'Aldea-Amposta-Tortosa",
+    "Tortosa",
+    "Ulldecona-Alcanar-La Sénia",
+    "Vinaròs",
+    "Benicarló-Peñíscola",
+    "Alcalà de Xivert",
+    "Torreblanca",
+    "Orpesa",
+    "Benicàssim",
+    "Castelló de la Plana",
+    "Vila-real",
+    "Nules-Villavieja",
+    "Sagunt",
+    "València Cabanyal",
+    "València Estació del Nord"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 10:56",
+   "delay": 0,
+   "line": "REG",
+   "product": "REG",
+   "number": "15032",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 11:14",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15005",
+   "destination": "Reus",
+   "platform": "1",
+   "stops": [
+    "Vila-seca",
+    "Reus"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 11:26",
+   "delay": 0,
+   "line": "R17",
+   "product": "R17REXCAT",
+   "number": "15060",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 11:44",
+   "delay": 0,
+   "line": "R17",
+   "product": "R17REXCAT",
+   "number": "15063",
+   "destination": "Salou-Port Aventura",
+   "platform": "1",
+   "stops": [
+    "Salou-Port Aventura"
+   ],
+   "observations": "",
+   "cancelled": false
+  },
+  {
+   "departure": "2026-11-29 11:56",
+   "delay": 0,
+   "line": "R15",
+   "product": "R15REXCAT",
+   "number": "15036",
+   "destination": "Barcelona Estació de França",
+   "platform": "2",
+   "stops": [
+    "Altafulla-Tamarit",
+    "Torredembarra",
+    "Sant Vicenç de Calders",
+    "Vilanova i la Geltrú",
+    "Barcelona Sants",
+    "Barcelona Passeig de Gràcia",
+    "Barcelona Estació de França"
+   ],
+   "observations": "",
+   "cancelled": false
+  }
+ ]
+}

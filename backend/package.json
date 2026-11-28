@@ -9,7 +9,8 @@
     "seed": "node src/seed.js",
     "backup": "sh scripts/backup.sh",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "seed:tarragona": "node src/seed-tarragona.js"
   },
   "dependencies": {
     "@rolldown/binding-darwin-arm64": "^1.2.0",
