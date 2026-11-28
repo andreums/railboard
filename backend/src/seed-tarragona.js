@@ -80,7 +80,7 @@ for (const [code, l] of Object.entries(LINES)) {
     destination_icon_url: saveSvg(`tgn-line-${code.toLowerCase()}`, lineBadge(code, l.color)),
   });
 }
-trainTypes.create({ code: "REG", name: "Regional", color: "#8b5fa8", logo_url: regLogo, destination_icon_url: null });
+trainTypes.create({ code: "REG", name: "Regional", color: "#8b5fa8", logo_url: regLogo, destination_icon_url: saveSvg("tgn-line-reg", lineBadge("REG", "#8b5fa8")) });
 const typeId = (code) => trainTypes.list().find((t) => t.code === code)?.id;
 
 // ── Foto del panel: 30 primeras salidas (fixtures/tarragona-snapshot.json) ──
@@ -98,7 +98,11 @@ const fmt = (offsetMin) => {
 for (const t of snapshot.trains) {
   // Mismo intervalo respecto a "ahora" que tenía respecto a la foto.
   const off = Math.round((toDate(t.departure) - snapshotAt) / 60_000);
-  const line = typeId(t.line) ? t.line : "REG";
+  // En la foto de ADIF algunos aparecen como producto "REGIONAL": pertenecen a la
+  // R16 (Barcelona–València, números 180xx) o a la R15 (Barcelona–Zaragoza, 150xx/175xx).
+  const regionalLine = t.destination === "València Estació del Nord" || t.number.startsWith("180") ? "R16" : "R15";
+  const snapshotLine = t.line === "REG" ? regionalLine : t.line;
+  const line = typeId(snapshotLine) ? snapshotLine : "REG";
   createTrain({
     number: t.number,
     operator_id: renfeId,
@@ -113,7 +117,7 @@ for (const t of snapshot.trains) {
     sector: "-",
     status: t.cancelled ? "Cancelled" : t.delay ? "Delayed" : "Scheduled",
     observations: t.observations || "",
-    icon_mode: line === "REG" ? "none" : "destination",
+    icon_mode: "destination",
   });
 }
 

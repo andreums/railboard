@@ -2145,11 +2145,11 @@
         },
         {
             "code": "REG-VLC",
-            "typeCode": "REG",
-            "name": "Regional Barcelona – València",
+            "typeCode": "R16",
+            "name": "R16 Barcelona – València",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#8B5FA8",
+            "color": "#B0003A",
             "headwayMin": 120,
             "platforms": [
                 "1",
@@ -2193,11 +2193,11 @@
         },
         {
             "code": "REG-ZGZ",
-            "typeCode": "REG",
-            "name": "Regional Barcelona – Zaragoza (por Caspe)",
+            "typeCode": "R15",
+            "name": "R15 Barcelona – Zaragoza (por Caspe)",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#8B5FA8",
+            "color": "#9A8A6E",
             "headwayMin": 180,
             "platforms": [
                 "1",

@@ -14,6 +14,7 @@ import { runMigrations } from "./migrations.js";
 import { logRouteStats } from "./services/routeService.js";
 import { startAutoDepart } from "./services/autoDepart.js";
 import { ensureOperatorLogos } from "./services/operatorLogos.js";
+import { ensureTypeIcons } from "./services/typeIcons.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -91,6 +92,9 @@ runMigrations(db);
 // Todo operador tiene logo: genera uno propio para los que no lo tengan
 const operatorLogosFilled = ensureOperatorLogos();
 if (operatorLogosFilled) console.log(`[operators] ${operatorLogosFilled} logo(s) generado(s)`);
+// Todo tipo de tren tiene icono pequeño de línea (el que va delante del destino)
+const typeIconsFilled = ensureTypeIcons();
+if (typeIconsFilled) console.log(`[train-types] ${typeIconsFilled} icono(s) de línea generado(s)`);
 
 server.listen(PORT, () => {
   logRouteStats();
