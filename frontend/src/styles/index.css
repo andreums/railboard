@@ -66,3 +66,37 @@ body {
     opacity: 0.18;
   }
 }
+
+/* ── Panel de administración ─────────────────────────────────────────── */
+@keyframes admin-slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-slideUp {
+  animation: admin-slide-up 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes admin-drawer-in {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+.animate-drawerIn {
+  animation: admin-drawer-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Foco de teclado visible y selección con el azul del sistema (blue-900) */
+.admin-root :focus-visible {
+  outline: 2px solid #1e3a8a;
+  outline-offset: 2px;
+}
+.admin-root ::selection {
+  background: #dbeafe; /* blue-100 */
+  color: #1e3a8a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slideUp,
+  .animate-drawerIn {
+    animation: none;
+  }
+}

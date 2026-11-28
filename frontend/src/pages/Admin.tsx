@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from "react";
-import { LayoutDashboard, ShieldCheck, FileJson, Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, ClipboardList, Monitor, Building, Palette, Mic, Volume2, GitBranch } from "lucide-react";
+import { LayoutDashboard, ShieldCheck, FileJson, Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, ClipboardList, Monitor, Building, Palette, Mic, Volume2, GitBranch, Menu, X, Info, Settings, Compass, Plus, LayoutList, MonitorSmartphone, Trash2, FileText, Pin, CheckCircle2, XCircle, RefreshCw, ExternalLink, Zap, Gauge } from "lucide-react";
 import { api, connectWS, fileUrl, type Config, type Place, type Train, type Route, type Operator, type TrainType, type Station, type DisplaySummary } from "../lib/api";
 import { fetchNetworks, fetchStations, reloadRailwayRoutes, type RailwayReloadStats } from "../services/routeApi";
 import GenerationPanel from "../components/admin/GenerationPanel";
@@ -12,6 +12,25 @@ import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions } from "../lib/trainOptions";
 
 type TabType = "dashboard" | "station" | "displays" | "trains" | "routes" | "operators" | "types" | "styles" | "places" | "services" | "locutions" | "voice" | "validation" | "import";
+
+const TAB_IDS: TabType[] = ["dashboard", "station", "displays", "trains", "routes", "operators", "types", "styles", "places", "services", "locutions", "voice", "validation", "import"];
+
+/** La sección activa vive en el hash (#trains) para poder enlazarla y conservarla al recargar. */
+function tabFromHash(): TabType {
+  const id = typeof window !== "undefined" ? window.location.hash.replace(/^#/, "") : "";
+  return (TAB_IDS as string[]).includes(id) ? (id as TabType) : "dashboard";
+}
+
+/** Etiquetas y colores de estado: mismo significado en todo el panel. */
+const TRAIN_STATUS: Record<string, { label: string; className: string }> = {
+  Scheduled: { label: "Programado", className: "bg-slate-100 text-slate-700" },
+  Boarding: { label: "Embarcando", className: "bg-teal-50 text-teal-800" },
+  Delayed: { label: "Retrasado", className: "bg-amber-100 text-amber-800" },
+  Advanced: { label: "Adelantado", className: "bg-blue-50 text-blue-900" },
+  Cancelled: { label: "Cancelado", className: "bg-red-100 text-red-800" },
+  Departed: { label: "Salido", className: "bg-slate-100 text-slate-500" },
+  Arrived: { label: "Llegado", className: "bg-slate-100 text-slate-500" },
+};
 type NotificationType = "success" | "error" | "info";
 
 interface Notification {
@@ -338,7 +357,24 @@ export default function Admin() {
   const [announcementModalLanguage, setAnnouncementModalLanguage] = useState<Language>("es");
   const [announcementModalScenario, setAnnouncementModalScenario] = useState<AnnouncementScenarioKey>("service_normal");
   const [announcementModalText, setAnnouncementModalText] = useState("");
-  const [activeTab, setActiveTab] = useState<TabType>("dashboard");
+  const [activeTab, setActiveTabState] = useState<TabType>(tabFromHash);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const setActiveTab = (tab: TabType) => {
+    setActiveTabState(tab);
+    setMobileNavOpen(false);
+    if (window.location.hash !== `#${tab}`) window.history.replaceState(null, "", `#${tab}`);
+  };
+  useEffect(() => {
+    const onHash = () => setActiveTabState(tabFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMobileNavOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileNavOpen]);
   const [newPlace, setNewPlace] = useState("");
   const [autoGen, setAutoGen] = useState(false);
   const [autoInterval, setAutoInterval] = useState(5);
@@ -464,18 +500,18 @@ export default function Admin() {
   const handleSaveConfig = async () => {
     try {
       await api.setConfig(config!);
-      showNotification("success", "✓ Guardado", "Configuración de estación actualizada");
+      showNotification("success", "Guardado", "Configuración de estación actualizada");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo guardar");
+      showNotification("error", "Error", err.message || "No se pudo guardar");
     }
   };
 
   const handleSaveStyles = async () => {
     try {
       await api.setConfig(config!);
-      showNotification("success", "✓ Guardado", "Estilos actualizados");
+      showNotification("success", "Guardado", "Estilos actualizados");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudieron guardar");
+      showNotification("error", "Error", err.message || "No se pudieron guardar");
     }
   };
 
@@ -483,24 +519,24 @@ export default function Admin() {
     try {
       await api.deletePlace(id);
       await refresh();
-      showNotification("success", "✓ Eliminado", "Destino eliminado");
+      showNotification("success", "Eliminado", "Destino eliminado");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo eliminar");
+      showNotification("error", "Error", err.message || "No se pudo eliminar");
     }
   };
 
   const handleAddPlace = async () => {
     if (!newPlace.trim()) {
-      showNotification("error", "⚠ Vacío", "Ingresa un nombre");
+      showNotification("error", "Vacío", "Ingresa un nombre");
       return;
     }
     try {
       await api.createPlace(newPlace);
       setNewPlace("");
       await refresh();
-      showNotification("success", "✓ Agregado", `${newPlace} añadido`);
+      showNotification("success", "Agregado", `${newPlace} añadido`);
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo agregar");
+      showNotification("error", "Error", err.message || "No se pudo agregar");
     }
   };
 
@@ -508,24 +544,24 @@ export default function Admin() {
     try {
       await api.generateRandomTrain(selectedTrainStationId ?? undefined);
       await refresh();
-      showNotification("success", "✓ Tren generado", "Nuevo tren agregado al panel");
+      showNotification("success", "Tren generado", "Nuevo tren agregado al panel");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo generar");
+      showNotification("error", "Error", err.message || "No se pudo generar");
     }
   };
 
   const handleClearTrains = async () => {
     const stationName = stations.find((s) => s.id === selectedTrainStationId)?.name;
     const message = selectedTrainStationId
-      ? `⚠️ ¿Eliminar todos los trenes de ${stationName}? Esta acción no se puede deshacer.`
-      : "⚠️ ¿Eliminar TODOS los trenes? Esta acción no se puede deshacer.";
+      ? `¿Eliminar todos los trenes de ${stationName}? Esta acción no se puede deshacer.`
+      : "¿Eliminar TODOS los trenes? Esta acción no se puede deshacer.";
     if (!confirm(message)) return;
     try {
       await api.clearTrains(selectedTrainStationId ?? undefined);
       await refresh();
-      showNotification("success", "✓ Panel limpiado", selectedTrainStationId ? `Trenes eliminados en ${stationName}` : "Todos los trenes han sido eliminados");
+      showNotification("success", "Panel limpiado", selectedTrainStationId ? `Trenes eliminados en ${stationName}` : "Todos los trenes han sido eliminados");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudieron eliminar");
+      showNotification("error", "Error", err.message || "No se pudieron eliminar");
     }
   };
 
@@ -536,15 +572,15 @@ export default function Admin() {
         await api.generateRandomTrain(selectedTrainStationId ?? undefined);
       }
       await refresh();
-      showNotification("success", "✓ Panel generado", "8 trenes con horarios escalonados");
+      showNotification("success", "Panel generado", "8 trenes con horarios escalonados");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo generar el panel");
+      showNotification("error", "Error", err.message || "No se pudo generar el panel");
     }
   };
 
   const handleGenerateOnePerDisplay = async () => {
     if (!stations.length) {
-      showNotification("error", "✗ Sin estaciones", "No hay estaciones disponibles");
+      showNotification("error", "Sin estaciones", "No hay estaciones disponibles");
       return;
     }
     try {
@@ -555,9 +591,9 @@ export default function Admin() {
         }
       }
       await refresh();
-      showNotification("success", "✓ Displays cubiertos", "Cada display tiene al menos 1 tren");
+      showNotification("success", "Displays cubiertos", "Cada display tiene al menos 1 tren");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo completar la generación por display");
+      showNotification("error", "Error", err.message || "No se pudo completar la generación por display");
     }
   };
 
@@ -573,15 +609,15 @@ export default function Admin() {
         color: "#1A3254",
       });
       await refresh();
-      showNotification("success", "✓ Display creado", name.trim() || `Display ${nextIndex}`);
+      showNotification("success", "Display creado", name.trim() || `Display ${nextIndex}`);
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo crear el display");
+      showNotification("error", "Error", err.message || "No se pudo crear el display");
     }
   };
 
   const handleDeleteDisplay = async (station: Station) => {
     if (stations.length <= 1) {
-      showNotification("error", "✗ Bloqueado", "Debe existir al menos un display");
+      showNotification("error", "Bloqueado", "Debe existir al menos un display");
       return;
     }
     const confirmed = confirm(`¿Eliminar el display "${station.short || station.name}"?`);
@@ -592,9 +628,9 @@ export default function Admin() {
         setSelectedTrainStationId(stations.find((s) => s.id !== station.id)?.id ?? null);
       }
       await refresh();
-      showNotification("success", "✓ Display eliminado", station.short || station.name);
+      showNotification("success", "Display eliminado", station.short || station.name);
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo eliminar el display");
+      showNotification("error", "Error", err.message || "No se pudo eliminar el display");
     }
   };
 
@@ -628,9 +664,9 @@ export default function Admin() {
       }
       await api.saveStationDisplayConfig(stationId, display.config);
       await refresh();
-      showNotification("success", "✓ Display guardado", display.station.short || display.station.name);
+      showNotification("success", "Display guardado", display.station.short || display.station.name);
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo guardar la configuración del display");
+      showNotification("error", "Error", err.message || "No se pudo guardar la configuración del display");
     } finally {
       setDisplaysSaving((prev) => ({ ...prev, [stationId]: false }));
     }
@@ -671,27 +707,27 @@ export default function Admin() {
       const payload = { ...editFormData, stops, station_id: selectedTrainStationId ?? editFormData.station_id ?? null };
       if (editingTrain.id && editingTrain.id > 0) {
         await api.updateTrain(editingTrain.id, payload);
-        showNotification("success", "✓ Tren actualizado", "Los cambios se han guardado");
+        showNotification("success", "Tren actualizado", "Los cambios se han guardado");
       } else {
         await api.createTrain(payload);
-        showNotification("success", "✓ Tren creado", "Nuevo tren agregado al panel");
+        showNotification("success", "Tren creado", "Nuevo tren agregado al panel");
       }
       await refresh();
       setEditingTrain(null);
       setEditStopsText("");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo guardar el tren");
+      showNotification("error", "Error", err.message || "No se pudo guardar el tren");
     }
   };
 
   const handleDeleteTrain = async (trainId: number) => {
-    if (!confirm("⚠️ ¿Eliminar este tren?")) return;
+    if (!confirm("¿Eliminar este tren?")) return;
     try {
       await api.deleteTrain(trainId);
       await refresh();
-      showNotification("success", "✓ Tren eliminado", "El tren ha sido removido del panel");
+      showNotification("success", "Tren eliminado", "El tren ha sido removido del panel");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message || "No se pudo eliminar el tren");
+      showNotification("error", "Error", err.message || "No se pudo eliminar el tren");
     }
   };
 
@@ -750,9 +786,9 @@ export default function Admin() {
         announce_departure: selectedTemplates.departures,
         announce_arrival: selectedTemplates.arrivals,
       });
-      showNotification("success", "✓ Guardado", "Voces y plantillas actualizadas");
+      showNotification("success", "Guardado", "Voces y plantillas actualizadas");
     } catch (err: any) {
-      showNotification("error", "✗ Error", err.message);
+      showNotification("error", "Error", err.message);
     }
   };
 
@@ -764,9 +800,9 @@ export default function Admin() {
       const stats = await reloadRailwayRoutes();
       setRouteDatasetStats(stats);
       await refresh();
-      showNotification("success", "✓ Dataset recargado", `Rutas: ${stats.routes} · Estaciones: ${stats.stations} · Redes: ${stats.networks}`);
+      showNotification("success", "Dataset recargado", `Rutas: ${stats.routes} · Estaciones: ${stats.stations} · Redes: ${stats.networks}`);
     } catch (error: any) {
-      showNotification("error", "✗ Error", error?.message || "No se pudo recargar el dataset ferroviario");
+      showNotification("error", "Error", error?.message || "No se pudo recargar el dataset ferroviario");
     } finally {
       setRouteReloading(false);
     }
@@ -775,18 +811,18 @@ export default function Admin() {
   const handleExportRailRoutes = async () => {
     try {
       await api.exportRailwayRoutes();
-      showNotification("success", "✓ Exportado", "El dataset ferroviario se ha descargado");
+      showNotification("success", "Exportado", "El dataset ferroviario se ha descargado");
     } catch (error: any) {
-      showNotification("error", "✗ Error", error?.message || "No se pudo exportar el dataset");
+      showNotification("error", "Error", error?.message || "No se pudo exportar el dataset");
     }
   };
 
   const handleExportTrains = async () => {
     try {
       await api.exportTrains(selectedTrainStationId ?? undefined);
-      showNotification("success", "✓ Exportado", selectedTrainStationId ? "Trenes del display descargados" : "Trenes descargados");
+      showNotification("success", "Exportado", selectedTrainStationId ? "Trenes del display descargados" : "Trenes descargados");
     } catch (error: any) {
-      showNotification("error", "✗ Error", error?.message || "No se pudieron exportar los trenes");
+      showNotification("error", "Error", error?.message || "No se pudieron exportar los trenes");
     }
   };
 
@@ -939,69 +975,118 @@ export default function Admin() {
     return "Dashboard";
   };
 
+  const brand = (
+    <div className="flex items-center gap-3">
+      <div className="w-8 h-8 bg-blue-900 rounded-lg flex items-center justify-center font-bold text-white text-sm">
+        RB
+      </div>
+      <div>
+        <h1 className="text-base font-bold text-slate-900">RailBoard</h1>
+        <p className="text-xs text-slate-500">Administración</p>
+      </div>
+    </div>
+  );
+
+  const navList = (
+    <nav aria-label="Secciones" className="space-y-6">
+      {sidebarGroups.map((group) => (
+        <div key={group.label}>
+          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400">
+            {group.label}
+          </div>
+          <div className="space-y-0.5">
+            {group.items.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 ${
+                    active
+                      ? "bg-blue-50 text-blue-900 font-semibold"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon size={17} className="shrink-0" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[260px_1fr]">
-      {/* Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-200">
-          <div className="w-8 h-8 bg-blue-900 rounded-lg flex items-center justify-center font-bold text-white text-sm">
-            RB
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-slate-900">RailBoard</h1>
-            <p className="text-xs text-slate-500">Administración</p>
-          </div>
-        </div>
-        <div className="flex-1 px-3 py-4 overflow-y-auto space-y-6">
-          {sidebarGroups.map((group) => (
-            <div key={group.label}>
-              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400">
-                {group.label}
-              </div>
-              <div className="space-y-0.5">
-                {group.items.map((tab) => {
-                  const Icon = tab.icon;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                        activeTab === tab.id
-                          ? "bg-blue-50 text-blue-900 font-semibold"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                      }`}
-                    >
-                      <Icon size={17} className="shrink-0" />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
+    <div className="admin-root min-h-screen bg-slate-50 lg:grid lg:grid-cols-[260px_1fr]">
+      {/* Sidebar (escritorio) */}
+      <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
+        <div className="px-5 py-5 border-b border-slate-200">{brand}</div>
+        <div className="flex-1 px-3 py-4 overflow-y-auto">{navList}</div>
       </aside>
+
+      {/* Navegación móvil: panel deslizante */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navegación">
+          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setMobileNavOpen(false)} />
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl animate-drawerIn">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+              {brand}
+              <button
+                onClick={() => setMobileNavOpen(false)}
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                aria-label="Cerrar menú"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex-1 px-3 py-4 overflow-y-auto">{navList}</div>
+          </div>
+        </div>
+      )}
 
       {/* Main area */}
       <div className="flex min-w-0 flex-col">
         {/* Topbar */}
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="flex items-center justify-between px-4 md:px-6 lg:px-8 py-3">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                {getTabLabel(activeTab)}
-              </h2>
-              <p className="text-sm text-slate-500">{config.station_name || "No configurada"} · {routes.length} rutas · {stations.length} estaciones</p>
+          <div className="flex items-center justify-between gap-3 px-4 md:px-6 lg:px-8 py-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                onClick={() => setMobileNavOpen(true)}
+                className="-ml-1 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+                aria-label="Abrir menú"
+                aria-expanded={mobileNavOpen}
+              >
+                <Menu size={20} aria-hidden="true" />
+              </button>
+              <div className="min-w-0">
+                <h2 className="truncate text-lg font-bold text-slate-900">
+                  {getTabLabel(activeTab)}
+                </h2>
+                <p className="truncate text-sm text-slate-500">{config.station_name || "No configurada"} · {routes.length} rutas · {stations.length} estaciones</p>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <button
                 onClick={refresh}
-                className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white p-2 sm:px-3 sm:py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                aria-label="Recargar datos"
+                title="Recargar datos"
               >
-                Recargar datos
+                <RefreshCw size={16} aria-hidden="true" />
+                <span className="hidden sm:inline">Recargar datos</span>
               </button>
-              <a href="/" className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800">
-                ← Display
+              <a
+                href="/"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+                aria-label="Ver display"
+                title="Ver display"
+              >
+                <Monitor size={16} aria-hidden="true" />
+                <span className="hidden sm:inline">Display</span>
               </a>
             </div>
           </div>
@@ -1009,23 +1094,25 @@ export default function Admin() {
 
         {/* Main Content */}
         <main className="flex-1 p-4 md:p-6 lg:p-8 space-y-6">
-          {/* KPI Dashboard */}
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {/* KPI Dashboard — solo en el Panel; en el resto de secciones estorba al contenido */}
+          {activeTab === "dashboard" && (
+          <section className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6" aria-label="Resumen">
             {dashboardKpis.map((kpi) => {
               const Icon = kpi.icon;
               return (
-                <div key={kpi.label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-start gap-4">
-                  <div className="rounded-lg bg-slate-100 p-2.5 text-slate-600 shrink-0">
-                    <Icon size={20} />
+                <div key={kpi.label} className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm flex items-center gap-3">
+                  <div className="hidden sm:block rounded-lg bg-slate-100 p-2.5 text-slate-600 shrink-0">
+                    <Icon size={20} aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-500">{kpi.label}</p>
-                    <p className="mt-0.5 text-2xl font-bold text-slate-900">{kpi.value}</p>
+                    <p className="truncate text-xs sm:text-sm font-medium text-slate-500">{kpi.label}</p>
+                    <p className="mt-0.5 text-xl sm:text-2xl font-bold tabular-nums text-slate-900">{kpi.value}</p>
                   </div>
                 </div>
               );
             })}
           </section>
+          )}
 
         {/* Content Area */}
         <div className="space-y-6">
@@ -1035,8 +1122,7 @@ export default function Admin() {
                 <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Resumen operativo</p>
-                      <h3 className="mt-1 text-xl font-bold text-slate-900">Estado del backend ferroviario</h3>
+                      <h3 className="text-xl font-bold text-slate-900">Estado del backend ferroviario</h3>
                       <p className="mt-2 text-sm text-slate-600">
                         Revisa rutas, estaciones, redes y validación antes de entrar en ediciones.
                       </p>
@@ -1187,7 +1273,7 @@ export default function Admin() {
               {/* Logo & Name */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-                  <span>🏷️</span> Información
+                  <Info size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Información
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -1232,7 +1318,7 @@ export default function Admin() {
               {/* Language & Clock */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h3 className="text-base font-semibold text-slate-900 mb-4 flex items-center gap-2">
-                  <span>⚙️</span> Configuración
+                  <Settings size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Configuración
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
@@ -1295,7 +1381,7 @@ export default function Admin() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h3 className="text-base font-semibold text-slate-900 mb-2 flex items-center gap-2">
-                      <span>🎤</span> Idiomas y TTS
+                      <Mic size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Idiomas y TTS
                     </h3>
                     <p className="text-sm text-slate-600">
                       Edita voces por idioma, plantillas de anuncios y la voz global de respaldo.
@@ -1330,14 +1416,14 @@ export default function Admin() {
                   onClick={handleSaveConfig}
                   className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
                 >
-                  💾 Guardar Estación
+                  Guardar estación
                 </button>
               </div>
 
               {/* Station quick links */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h3 className="text-base font-semibold text-slate-900 mb-4 flex items-center gap-2">
-                  <span>🧭</span> Estaciones y Accesos
+                  <Compass size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Estaciones y Accesos
                 </h3>
                 {stations.length === 0 ? (
                   <p className="text-slate-500 text-sm">No hay estaciones configuradas.</p>
@@ -1399,7 +1485,7 @@ export default function Admin() {
                 <div className="flex items-start justify-between gap-4 mb-6">
                   <div>
                     <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                      <span>🖥️</span> Displays ({displays.length})
+                      <Monitor size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Displays ({displays.length})
                     </h2>
                     <p className="text-sm text-slate-500 mt-1">
                       Configuración independiente y trenes asociados para cada estación.
@@ -1754,15 +1840,15 @@ export default function Admin() {
 
           {/* Trains Tab */}
           {activeTab === "trains" && (
-            <div className="animate-fadeIn space-y-6">
+            <div className="space-y-6">
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
-                  <span>🚂</span> Gestión de Trenes
+                  <TrainIcon size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Gestión de Trenes
                 </h2>
 
                 <div className="space-y-4">
                   <div className="border border-slate-200 rounded-lg p-4 bg-white">
-                    <h3 className="text-sm font-semibold text-slate-700 mb-3">⚡ Acciones Rápidas</h3>
+                    <h3 className="text-sm font-semibold text-slate-700 mb-3">Acciones Rápidas</h3>
                     <div className="mb-4">
                       <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-2">Estación / Display</label>
                       <select
@@ -1782,37 +1868,37 @@ export default function Admin() {
                         onClick={handleNewTrain}
                         className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 gap-2"
                       >
-                        <span>🆕</span> Añadir tren manual
+                        <Plus size={16} aria-hidden="true" /> Añadir tren manual
                       </button>
                       <button
                         onClick={handleGenerateRandomTrain}
                         className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2"
                       >
-                        <span>➕</span> Generar 1 Tren
+                        <Zap size={16} aria-hidden="true" /> Generar 1 Tren
                       </button>
                       <button
                         onClick={handleGenerateBoard}
                         className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2"
                       >
-                        <span>📋</span> Panel Completo (8)
+                        <LayoutList size={16} aria-hidden="true" /> Panel Completo (8)
                       </button>
                       <button
                         onClick={handleGenerateOnePerDisplay}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2 sm:col-span-2"
+                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 gap-2"
                       >
-                        <span>🛰️</span> 1 Tren por Display
+                        <MonitorSmartphone size={16} aria-hidden="true" /> 1 Tren por Display
                       </button>
                       <button
                         onClick={handleClearTrains}
                         className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100 gap-2 sm:col-span-2"
                       >
-                        <span>🗑️</span> Limpiar Todo
+                        <Trash2 size={16} aria-hidden="true" /> Limpiar Todo
                       </button>
                     </div>
                   </div>
 
                   <div className="border border-slate-200 rounded-lg p-4 bg-white">
-                    <h3 className="text-sm font-semibold text-slate-700 mb-3">🔄 Generación Automática</h3>
+                    <h3 className="text-sm font-semibold text-slate-700 mb-3">Generación Automática</h3>
                     <div className="space-y-3">
                       <div className="flex items-center gap-4">
                         <label className="flex items-center gap-2 cursor-pointer flex-1">
@@ -1847,12 +1933,14 @@ export default function Admin() {
                   </div>
 
                   <div className="border border-slate-200 rounded-lg p-4 bg-white">
-                    <h3 className="text-sm font-semibold text-slate-700 mb-3">📊 Información</h3>
+                    <h3 className="text-sm font-semibold text-slate-700 mb-3">Información</h3>
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
                         <div className="text-slate-500 text-xs uppercase tracking-wide">Estado</div>
                         <div className="text-slate-900 font-bold mt-1">
-                          {autoGen ? <span className="text-green-700">🟢 Automático ON</span> : <span className="text-slate-500">⚪ Manual</span>}
+                          {autoGen
+                            ? <span className="inline-flex items-center gap-2 text-green-700"><span className="h-2 w-2 rounded-full bg-green-600" aria-hidden="true" />Automático</span>
+                            : <span className="inline-flex items-center gap-2 text-slate-500"><span className="h-2 w-2 rounded-full bg-slate-400" aria-hidden="true" />Manual</span>}
                         </div>
                       </div>
                       <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
@@ -1863,7 +1951,7 @@ export default function Admin() {
                           rel="noreferrer"
                           className="text-blue-900 font-bold hover:text-blue-700 transition mt-1 block"
                         >
-                          📺 Ir a Display →
+                          <span className="inline-flex items-center gap-1.5">Abrir display <ExternalLink size={14} aria-hidden="true" /></span>
                         </a>
                       </div>
                     </div>
@@ -1871,7 +1959,7 @@ export default function Admin() {
 
                   {/* Trains List */}
                   <div className="border border-slate-200 rounded-lg p-4 bg-white">
-                    <h3 className="text-sm font-semibold text-slate-700 mb-3">📋 Trenes en Pantalla ({trains.length})</h3>
+                    <h3 className="text-sm font-semibold text-slate-700 mb-3">Trenes en Pantalla ({trains.length})</h3>
                     {trains.length === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-slate-500">No hay trenes. Genera uno para empezar.</p>
@@ -1910,26 +1998,21 @@ export default function Admin() {
                                   <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-semibold">{train.platform && train.platform !== "-" ? train.platform : "—"}</span>
                                 </td>
                                 <td className="py-2 px-3">
-                                  <span className={`px-2 py-1 rounded text-xs font-semibold ${train.status === "Departed" ? "bg-green-100 text-green-800" :
-                                    train.status === "Boarding" ? "bg-amber-100 text-amber-800" :
-                                      train.status === "Delayed" ? "bg-red-100 text-red-800" :
-                                        train.status === "Cancelled" ? "bg-slate-100 text-slate-700" :
-                                          "bg-slate-100 text-slate-700"
-                                    }`}>
-                                    {train.status}
+                                  <span className={`px-2 py-1 rounded text-xs font-semibold ${TRAIN_STATUS[train.status]?.className ?? "bg-slate-100 text-slate-700"}`}>
+                                    {TRAIN_STATUS[train.status]?.label ?? train.status}
                                   </span>
                                 </td>                                <td className="py-2 px-3 flex gap-2">
                                   <button
                                     onClick={() => handleEditTrain(train)}
                                     className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                                   >
-                                    ✏️ Editar
+                                    Editar
                                   </button>
                                   <button
                                     onClick={() => handleDeleteTrain(train.id)}
                                     className="inline-flex items-center justify-center rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-red-700"
                                   >
-                                    🗑️ Del
+                                    Eliminar
                                   </button>
                                 </td>                              </tr>
                             ))}
@@ -1945,10 +2028,10 @@ export default function Admin() {
 
           {/* Routes Tab */}
           {activeTab === "routes" && (
-            <div className="animate-fadeIn">
+            <div>
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <span>🛤️</span> Generar Trenes desde Rutas
+                  <RouteIcon size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Generar Trenes desde Rutas
                 </h2>
                 <p className="text-sm text-slate-500 mb-6">Selecciona una ruta para generar un tren con sus líneas, operador y estaciones.</p>
                 <RoutesPanel />
@@ -1960,7 +2043,7 @@ export default function Admin() {
           )}
 
           {activeTab === "validation" && (
-            <div className="animate-fadeIn space-y-6">
+            <div className="space-y-6">
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -2026,7 +2109,7 @@ export default function Admin() {
           )}
 
           {activeTab === "import" && (
-            <div className="animate-fadeIn space-y-6">
+            <div className="space-y-6">
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <p className="text-xs uppercase tracking-[0.24em] text-slate-500">Importación JSON</p>
                 <h2 className="mt-2 text-xl font-bold text-slate-900">Carga y validación del dataset</h2>
@@ -2079,10 +2162,10 @@ export default function Admin() {
 
           {/* Operators Tab */}
           {activeTab === "operators" && (
-            <div className="animate-fadeIn space-y-6">
+            <div className="space-y-6">
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
-                  <span>🏢</span> Gestión de Operadores ({operators.length})
+                  <Building2 size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Gestión de Operadores ({operators.length})
                 </h2>
 
                 {operators.length === 0 ? (
@@ -2104,19 +2187,19 @@ export default function Admin() {
                             onClick={() => setEditingOperator(op)}
                             className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                           >
-                            ✏️ Editar
+                            Editar
                           </button>
                           <button
                             onClick={async () => {
                               if (confirm(`¿Eliminar operador "${op.name}"?`)) {
                                 await api.deleteOperator(op.id);
                                 await refresh();
-                                showNotification("success", "✓ Operador eliminado", "");
+                                showNotification("success", "Operador eliminado", "");
                               }
                             }}
                             className="inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-red-700"
                           >
-                            🗑️ Del
+                            Eliminar
                           </button>
                         </div>
                       </div>
@@ -2125,7 +2208,7 @@ export default function Admin() {
                 )}
 
                 <div className="border border-slate-200 rounded-lg p-4 bg-white">
-                  <h3 className="text-sm font-semibold text-slate-700 mb-3">➕ Crear Operador</h3>
+                  <h3 className="text-sm font-semibold text-slate-700 mb-3">Crear Operador</h3>
                   <input
                     type="text"
                     id="newOpName"
@@ -2136,7 +2219,7 @@ export default function Admin() {
                     type="file"
                     id="newOpLogo"
                     accept="image/*"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 mb-3 focus:outline-none"
+                    className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer mb-3"
                   />
                   <button
                     onClick={async () => {
@@ -2147,12 +2230,12 @@ export default function Admin() {
                         (document.getElementById("newOpName") as HTMLInputElement).value = "";
                         (document.getElementById("newOpLogo") as HTMLInputElement).value = "";
                         await refresh();
-                        showNotification("success", "✓ Operador creado", "");
+                        showNotification("success", "Operador creado", "");
                       }
                     }}
                     className="w-full inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
                   >
-                    ➕ Añadir Operador
+                    Añadir operador
                   </button>
                 </div>
               </div>
@@ -2161,10 +2244,10 @@ export default function Admin() {
 
           {/* Train Types Tab */}
           {activeTab === "types" && (
-            <div className="animate-fadeIn space-y-6">
+            <div className="space-y-6">
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
-                  <span>🏷️</span> Tipos de Tren ({trainTypes.length})
+                  <Tags size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Tipos de Tren ({trainTypes.length})
                 </h2>
 
                 {trainTypes.length === 0 ? (
@@ -2193,19 +2276,19 @@ export default function Admin() {
                             onClick={() => setEditingType(tt)}
                             className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                           >
-                            ✏️ Editar
+                            Editar
                           </button>
                           <button
                             onClick={async () => {
                               if (confirm(`¿Eliminar tipo "${tt.code}"?`)) {
                                 await api.deleteTrainType(tt.id);
                                 await refresh();
-                                showNotification("success", "✓ Tipo eliminado", "");
+                                showNotification("success", "Tipo eliminado", "");
                               }
                             }}
                             className="inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-red-700"
                           >
-                            🗑️ Del
+                            Eliminar
                           </button>
                         </div>
                       </div>
@@ -2214,7 +2297,7 @@ export default function Admin() {
                 )}
 
                 <div className="border border-slate-200 rounded-lg p-4 bg-white">
-                  <h3 className="text-sm font-semibold text-slate-700 mb-3">➕ Crear Tipo de Tren</h3>
+                  <h3 className="text-sm font-semibold text-slate-700 mb-3">Crear Tipo de Tren</h3>
                   <div className="grid grid-cols-2 gap-3 mb-3">
                     <input
                       type="text"
@@ -2240,7 +2323,7 @@ export default function Admin() {
                       type="file"
                       id="newTypeLogo"
                       accept="image/*"
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 focus:outline-none"
+                      className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
                     />
                   </div>
                   <div>
@@ -2249,7 +2332,7 @@ export default function Admin() {
                       type="file"
                       id="newTypeDestinationIcon"
                       accept="image/*"
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 focus:outline-none"
+                      className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
                     />
                   </div>
                   <button
@@ -2267,12 +2350,12 @@ export default function Admin() {
                         (document.getElementById("newTypeLogo") as HTMLInputElement).value = "";
                         (document.getElementById("newTypeDestinationIcon") as HTMLInputElement).value = "";
                         await refresh();
-                        showNotification("success", "✓ Tipo creado", "");
+                        showNotification("success", "Tipo creado", "");
                       }
                     }}
                     className="w-full inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
                   >
-                    ➕ Añadir Tipo
+                    Añadir tipo
                   </button>
                 </div>
               </div>
@@ -2281,9 +2364,9 @@ export default function Admin() {
 
           {/* Styles Tab */}
           {activeTab === "styles" && (
-            <div className="animate-fadeIn rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
               <h2 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
-                <span>🎨</span> Personalización Visual
+                <Palette size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Personalización Visual
               </h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {[
@@ -2328,16 +2411,16 @@ export default function Admin() {
                 onClick={handleSaveStyles}
                 className="w-full inline-flex items-center justify-center rounded-lg bg-blue-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
               >
-                💾 Guardar Estilos
+                Guardar estilos
               </button>
             </div>
           )}
 
           {/* Places Tab */}
           {activeTab === "places" && (
-            <div className="animate-fadeIn rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
               <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <span>📍</span> Destinos ({places.length})
+                <MapPin size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Destinos ({places.length})
               </h2>
               <div className="flex flex-wrap gap-2 mb-4 p-4 bg-slate-50 border border-slate-200 rounded-lg min-h-12">
                 {places.length === 0 ? (
@@ -2348,9 +2431,11 @@ export default function Admin() {
                       {p.name}
                       <button
                         onClick={() => handleDeletePlace(p.id)}
-                        className="text-red-600 hover:text-red-800 transition leading-none"
+                        className="rounded-full p-0.5 text-red-600 hover:bg-red-100 hover:text-red-800 transition leading-none"
+                        aria-label={`Eliminar ${p.name}`}
+                        title="Eliminar"
                       >
-                        ✕
+                        <X size={14} aria-hidden="true" />
                       </button>
                     </div>
                   ))
@@ -2376,11 +2461,11 @@ export default function Admin() {
 
           {/* Locutions Tab */}
           {activeTab === "locutions" && (
-            <div className="animate-fadeIn space-y-6">
+            <div className="space-y-6">
               {/* Templates */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <span>📝</span> Plantillas
+                  <FileText size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Plantillas
                 </h3>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
                   <div>
@@ -2416,21 +2501,21 @@ export default function Admin() {
                         announce_arrival: arrivalTmpl,
                         announce_presets: JSON.stringify(presets),
                       });
-                      showNotification("success", "✓ Guardado", "Plantillas actualizadas");
+                      showNotification("success", "Guardado", "Plantillas actualizadas");
                     } catch (err: any) {
-                      showNotification("error", "✗ Error", err.message);
+                      showNotification("error", "Error", err.message);
                     }
                   }}
                   className="w-full inline-flex items-center justify-center rounded-lg bg-blue-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
                 >
-                  💾 Guardar Plantillas
+                  Guardar plantillas
                 </button>
               </div>
 
               {/* Presets */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <span>📌</span> Locuciones Predefinidas ({presets.length})
+                  <Pin size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Locuciones Predefinidas ({presets.length})
                 </h3>
                 <div className="space-y-2 mb-4 max-h-64 overflow-y-auto">
                   {presets.length === 0 ? (
@@ -2445,15 +2530,19 @@ export default function Admin() {
                         <div className="flex gap-2 shrink-0">
                           <button
                             onClick={() => testSpeak(p.text)}
-                            className="text-blue-900 hover:text-blue-700 text-sm transition"
+                            className="rounded-md p-1 text-blue-900 hover:bg-blue-50 hover:text-blue-700 transition"
+                            aria-label="Escuchar locución"
+                            title="Escuchar"
                           >
-                            🔊
+                            <Volume2 size={16} aria-hidden="true" />
                           </button>
                           <button
                             onClick={() => setPresets(presets.filter((x) => x.id !== p.id))}
-                            className="text-red-600 hover:text-red-800 text-sm transition"
+                            className="rounded-md p-1 text-red-600 hover:bg-red-50 hover:text-red-800 transition"
+                            aria-label="Eliminar locución"
+                            title="Eliminar"
                           >
-                            ✕
+                            <X size={16} aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -2491,11 +2580,11 @@ export default function Admin() {
 
           {/* Voice Tab */}
           {activeTab === "voice" && (
-            <div className="animate-fadeIn rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900 mb-1 flex items-center gap-2">
-                    <span>🎤</span> Configuración de Voz
+                    <Mic size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Configuración de Voz
                   </h2>
                   <p className="text-sm text-slate-500">
                     Define una voz y una plantilla por idioma. Si un idioma no tiene override, se usa el texto global como fallback.
@@ -2611,7 +2700,7 @@ export default function Admin() {
                             onClick={() => testSpeak(TEST_TEXTS[language] || TEST_TEXTS.es, language)}
                             className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                           >
-                            🔊 Probar
+                            Probar
                           </button>
                         </div>
 
@@ -2678,13 +2767,13 @@ export default function Admin() {
                   onClick={saveVoiceConfiguration}
                   className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
                 >
-                  💾 Guardar voces y plantillas
+                  Guardar voces y plantillas
                 </button>
                 <button
                   onClick={openAnnouncementModal}
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                 >
-                  🎤 Megafonía
+                  <Volume2 size={16} aria-hidden="true" /> Megafonía
                 </button>
               </div>
             </div>
@@ -2706,7 +2795,7 @@ export default function Admin() {
                 className="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:bg-slate-100 hover:text-slate-600 flex items-center justify-center"
                 aria-label="Cerrar"
               >
-                ✕
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
 
@@ -2776,9 +2865,9 @@ export default function Admin() {
                 </button>
                 <button
                   onClick={speakAnnouncementModal}
-                  className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
                 >
-                  🔊 Reproducir
+                  <Volume2 size={16} aria-hidden="true" /> Reproducir
                 </button>
                 <button
                   onClick={() => setAnnouncementModalOpen(false)}
@@ -2804,8 +2893,8 @@ export default function Admin() {
                   : "bg-blue-50 border-blue-200 text-blue-800"
             }`}
           >
-            <div className="text-base leading-none shrink-0 mt-0.5">
-              {modal.type === "success" ? "✓" : modal.type === "error" ? "✕" : "ℹ"}
+            <div className="shrink-0 mt-0.5" aria-hidden="true">
+              {modal.type === "success" ? <CheckCircle2 size={18} /> : modal.type === "error" ? <XCircle size={18} /> : <Info size={18} />}
             </div>
             <div>
               <div className="font-semibold">{modal.title}</div>
@@ -2820,7 +2909,7 @@ export default function Admin() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-2xl w-full">
             <div className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">
-              {editingTrain.id && editingTrain.id > 0 ? "✏️ Editar Tren" : "🆕 Nuevo Tren"}
+              {editingTrain.id && editingTrain.id > 0 ? "Editar tren" : "Nuevo tren"}
             </div>
             <div className="p-6 space-y-4 max-h-[70dvh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-3">
@@ -2948,13 +3037,13 @@ export default function Admin() {
                   onClick={handleSaveEditedTrain}
                   className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
                 >
-                  ✓ Guardar
+                  Guardar
                 </button>
                 <button
                   onClick={() => setEditingTrain(null)}
                   className="flex-1 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                 >
-                  ✗ Cancelar
+                  Cancelar
                 </button>
               </div>
             </div>
@@ -2966,7 +3055,7 @@ export default function Admin() {
       {editingOperator && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full">
-            <div className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">✏️ Editar Operador</div>
+            <div className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">Editar operador</div>
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Nombre</label>
@@ -2987,7 +3076,7 @@ export default function Admin() {
                 <input
                   type="file"
                   accept="image/*"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 focus:outline-none"
+                  className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
                   onChange={(e) => setOperatorLogo(e.target.files?.[0] || null)}
                 />
               </div>
@@ -2998,11 +3087,11 @@ export default function Admin() {
                     setEditingOperator(null);
                     setOperatorLogo(null);
                     await refresh();
-                    showNotification("success", "✓ Operador actualizado", "");
+                    showNotification("success", "Operador actualizado", "");
                   }}
                   className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
                 >
-                  ✓ Guardar
+                  Guardar
                 </button>
                 <button
                   onClick={() => {
@@ -3011,7 +3100,7 @@ export default function Admin() {
                   }}
                   className="flex-1 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                 >
-                  ✗ Cancelar
+                  Cancelar
                 </button>
               </div>
             </div>
@@ -3023,7 +3112,7 @@ export default function Admin() {
       {editingType && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full">
-            <div className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">✏️ Editar Tipo</div>
+            <div className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">Editar tipo</div>
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Código</label>
@@ -3062,7 +3151,7 @@ export default function Admin() {
                 <input
                   type="file"
                   accept="image/*"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 focus:outline-none"
+                  className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
                   onChange={(e) => setTypeLogo(e.target.files?.[0] || null)}
                 />
               </div>
@@ -3076,7 +3165,7 @@ export default function Admin() {
                 <input
                   type="file"
                   accept="image/*"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 focus:outline-none"
+                  className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
                   onChange={(e) => setTypeDestinationIcon(e.target.files?.[0] || null)}
                 />
               </div>
@@ -3088,11 +3177,11 @@ export default function Admin() {
                     setTypeLogo(null);
                     setTypeDestinationIcon(null);
                     await refresh();
-                    showNotification("success", "✓ Tipo actualizado", "");
+                    showNotification("success", "Tipo actualizado", "");
                   }}
                   className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
                 >
-                  ✓ Guardar
+                  Guardar
                 </button>
                 <button
                   onClick={() => {
@@ -3102,7 +3191,7 @@ export default function Admin() {
                   }}
                   className="flex-1 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                 >
-                  ✗ Cancelar
+                  Cancelar
                 </button>
               </div>
             </div>
@@ -3119,7 +3208,7 @@ export default function Admin() {
           from { opacity: 0; transform: translateY(8px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        .animate-fadeIn { animation: fadeIn 0.2s ease-out; }
+        .{ animation: fadeIn 0.2s ease-out; }
         .animate-slideUp { animation: slideUp 0.3s ease-out; }
       `}</style>
       </div>
