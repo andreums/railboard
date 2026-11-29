@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { familyOf, displayCode, productLogoSvg } from "../services/productLogos.js";
+import { familyOf, displayCode, productLogoSvg, productSvgForType } from "../services/productLogos.js";
 
 describe("familyOf", () => {
   it.each([
@@ -29,5 +29,15 @@ describe("productLogoSvg", () => {
   });
   it("escapes XML", () => {
     expect(productLogoSvg({ code: "<X>", name: "" })).toContain("&lt;X&gt;");
+  });
+});
+
+describe("productSvgForType", () => {
+  it("uses the line badge for commuter and Rodalies types", () => {
+    expect(productSvgForType({ code: "MA-C1", name: "Cercanías Madrid C-1" }, { network: "Cercanías Madrid", color: "#4FB0E5" })).toContain('rx="50" fill="#4FB0E5"');
+    expect(productSvgForType({ code: "R4", name: "R4" }, { network: "Rodalies de Catalunya", color: "#F4A236" })).toContain('viewBox="0 0 100 100"');
+  });
+  it("keeps the family pill for other services", () => {
+    expect(productSvgForType({ code: "AVE", name: "Alta Velocidad" })).toContain('viewBox="0 0 265 80"');
   });
 });

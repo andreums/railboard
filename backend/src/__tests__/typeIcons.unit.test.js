@@ -18,3 +18,47 @@ describe("lineBadgeSvg", () => {
     expect(svg).toContain("&lt;X&gt;");
   });
 });
+
+import { cercaniasBadgeSvg, rodaliesBadgeSvg, badgeStyleOf, badgeSvgForType } from "../services/typeIcons.js";
+
+describe("cercaniasBadgeSvg", () => {
+  it("draws a line-coloured pill with an open C, a dash and the number", () => {
+    const svg = cercaniasBadgeSvg("MA-C7", "#E5232C");
+    expect(svg).toContain('rx="50" fill="#E5232C"');
+    expect(svg).toContain("<path");
+    expect(svg).toContain(">7</text>");
+    expect(svg).toContain('aria-label="C-7"');
+  });
+  it("writes branch letters in lower case", () => {
+    expect(cercaniasBadgeSvg("MA-C4A", "#0A2C8C")).toContain(">4a</text>");
+  });
+  it("falls back to plain text for non-numbered lines", () => {
+    expect(cercaniasBadgeSvg("MA-CIVIS", "#E05A9E")).toContain(">CIVIS</text>");
+  });
+});
+
+describe("rodaliesBadgeSvg", () => {
+  it("draws the code on a square of the line colour", () => {
+    const svg = rodaliesBadgeSvg("R1", "#4BA6E0");
+    expect(svg).toContain('viewBox="0 0 100 100"');
+    expect(svg).toContain('fill="#4BA6E0"');
+    expect(svg).toContain(">R1</text>");
+  });
+});
+
+describe("badgeStyleOf", () => {
+  it.each([
+    [{ code: "MA-C7", name: "Cercanías Madrid C-7" }, { network: "Cercanías Madrid" }, "cercanias"],
+    [{ code: "C-1", name: "Cercanías València C-1" }, { network: "Cercanías València" }, "cercanias"],
+    [{ code: "R1", name: "R1 Rodalies Barcelona" }, { network: "Rodalies de Catalunya" }, "rodalies"],
+    [{ code: "R16", name: "Regional" }, { network: "Rodalies de Catalunya - Regionals" }, "rodalies"],
+    [{ code: "RT1", name: "Regional" }, null, "rodalies"],
+    [{ code: "CA-T1", name: "Trambahía T1" }, { network: "Cercanías Cádiz" }, "generic"],
+    [{ code: "AVE", name: "Alta Velocidad" }, null, "generic"],
+  ])("%o → %s", (type, route, style) => expect(badgeStyleOf(type, route)).toBe(style));
+
+  it("uses the route colour over the type colour", () => {
+    const svg = badgeSvgForType({ code: "MA-C8A", name: "Cercanías Madrid C-8a", color: "#8A4FA8" }, { network: "Cercanías Madrid", color: "#8C8C8C" });
+    expect(svg).toContain('fill="#8C8C8C"');
+  });
+});

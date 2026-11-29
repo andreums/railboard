@@ -13,9 +13,11 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { trainTypes } from "../db.js";
+import { getAllRoutes } from "./routeService.js";
+import { badgeStyleOf, badgeSvgForType, routeForType } from "./typeIcons.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const UPLOADS_DIR = path.resolve(__dirname, "../../uploads");
+const UPLOADS_DIR = process.env.UPLOADS_DIR || path.resolve(__dirname, "../../uploads");
 
 /** Familias de servicio: color propio y rótulo en dos líneas. */
 export const FAMILIES = {
@@ -98,10 +100,18 @@ const slugify = (value) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "tipo";
 
-export function writeProductLogo(type) {
+/**
+ * SVG de producto para un tipo. Cercanías (fuera de Catalunya) y Rodalies usan
+ * el mismo distintivo de línea, con su color; el resto, la pastilla de familia.
+ */
+export function productSvgForType(type, route = null) {
+  return badgeStyleOf(type, route) === "generic" ? productLogoSvg(type) : badgeSvgForType(type, route);
+}
+
+export function writeProductLogo(type, route = null) {
   if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   const filename = `product-${slugify(type.code)}.svg`;
-  fs.writeFileSync(path.join(UPLOADS_DIR, filename), productLogoSvg(type));
+  fs.writeFileSync(path.join(UPLOADS_DIR, filename), productSvgForType(type, route));
   return `/uploads/${filename}`;
 }
 
@@ -113,10 +123,16 @@ const isGeneratedLogo = (url) => /^\/uploads\/(product-|tgn-product-)/.test(Stri
  * Devuelve cuántos ha escrito.
  */
 export function ensureProductLogos() {
+  let routes = [];
+  try {
+    routes = getAllRoutes();
+  } catch {
+    routes = [];
+  }
   let written = 0;
   for (const type of trainTypes.list()) {
     if (type.logo_url && !isGeneratedLogo(type.logo_url)) continue;
-    trainTypes.update(type.id, { logo_url: writeProductLogo(type) });
+    trainTypes.update(type.id, { logo_url: writeProductLogo(type, routeForType(type, routes)) });
     written++;
   }
   return written;

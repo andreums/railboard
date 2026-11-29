@@ -671,6 +671,141 @@
             ]
         },
         {
+            "code": "RG1",
+            "name": "RG1 L'Hospitalet – Portbou (per Mataró i Girona)",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#0069AA",
+            "headwayMin": 120,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "19101",
+                "19103"
+            ],
+            "stations": [
+                "L'Hospitalet de Llobregat",
+                "Barcelona Sants",
+                "Plaça de Catalunya",
+                "Arc de Triomf",
+                "Barcelona El Clot-Aragó",
+                "Mataró",
+                "Blanes",
+                "Maçanet-Massanes",
+                "Caldes de Malavella",
+                "Girona",
+                "Flaçà",
+                "Figueres",
+                "Portbou"
+            ]
+        },
+        {
+            "code": "R12",
+            "name": "R12 L'Hospitalet – Lleida (per Manresa)",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#E07B91",
+            "headwayMin": 180,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "15601",
+                "15603"
+            ],
+            "stations": [
+                "L'Hospitalet de Llobregat",
+                "Barcelona Sants",
+                "Plaça de Catalunya",
+                "Arc de Triomf",
+                "Sabadell Centre",
+                "Terrassa Estació del Nord",
+                "Sant Vicenç de Castellet",
+                "Manresa",
+                "Rajadell",
+                "Aguilar de Segarra",
+                "Seguers-Sant Pere Sallavinera",
+                "Calaf",
+                "Sant Martí Sesgueioles",
+                "Sant Guim de Freixenet",
+                "Cervera",
+                "Tàrrega",
+                "Anglesola",
+                "Bellpuig",
+                "Castellnou de Seana",
+                "Golmés",
+                "Mollerussa",
+                "Bell-lloc d'Urgell",
+                "Lleida Pirineus"
+            ]
+        },
+        {
+            "code": "R13",
+            "name": "R13 Barcelona – Lleida (per Valls)",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#E5007D",
+            "headwayMin": 180,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "15801",
+                "15803"
+            ],
+            "stations": [
+                "Barcelona Estació de França",
+                "Barcelona Passeig de Gràcia",
+                "Barcelona Sants",
+                "Sant Vicenç de Calders",
+                "Valls",
+                "La Plana-Picamoixons",
+                "Montblanc",
+                "Les Borges Blanques",
+                "Lleida Pirineus"
+            ]
+        },
+        {
+            "code": "RL4",
+            "name": "RL4 Terrassa – Lleida",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#F2C500",
+            "headwayMin": 120,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "15901",
+                "15903"
+            ],
+            "stations": [
+                "Terrassa Estació del Nord",
+                "Sant Vicenç de Castellet",
+                "Manresa",
+                "Rajadell",
+                "Aguilar de Segarra",
+                "Seguers-Sant Pere Sallavinera",
+                "Calaf",
+                "Sant Martí Sesgueioles",
+                "Sant Guim de Freixenet",
+                "Cervera",
+                "Tàrrega",
+                "Anglesola",
+                "Bellpuig",
+                "Castellnou de Seana",
+                "Golmés",
+                "Mollerussa",
+                "Bell-lloc d'Urgell",
+                "Lleida Pirineus"
+            ]
+        },
+        {
             "code": "R16",
             "name": "R16 Regional",
             "network": "Rodalies de Catalunya - Regionals",
@@ -1868,6 +2003,69 @@
                 "Ceceñas",
                 "La Cavada",
                 "Liérganes"
+            ]
+        },
+        {
+            "code": "SA-R2",
+            "name": "Regional Cantabria R-2 Santander – Oviedo",
+            "network": "Regionales Cantabria",
+            "operator": "Renfe",
+            "color": "#F07D00",
+            "headwayMin": 240,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "81201",
+                "81203"
+            ],
+            "stations": [
+                "Santander",
+                "Torrelavega-Centro",
+                "Cabezón de la Sal",
+                "Treceño",
+                "Roiz",
+                "El Barcenal",
+                "San Vicente de la Barquera",
+                "Pesués",
+                "Unquera",
+                "Oviedo"
+            ]
+        },
+        {
+            "code": "SA-R3",
+            "name": "Regional Cantabria R-3 Santander – Bilbao",
+            "network": "Regionales Cantabria",
+            "operator": "Renfe",
+            "color": "#F07D00",
+            "headwayMin": 240,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "81301",
+                "81303"
+            ],
+            "stations": [
+                "Santander",
+                "Valdecilla La Marga",
+                "Maliaño La Vidriera",
+                "Astillero",
+                "Orejo",
+                "Puente Agüero",
+                "Villaverde de Pontones",
+                "Hoz de Anero",
+                "Beranga",
+                "Gama",
+                "Cicero",
+                "Treto",
+                "Limpias",
+                "Marrón",
+                "Udalla",
+                "Gibaja",
+                "Bilbao-La Concordia"
             ]
         },
         {
