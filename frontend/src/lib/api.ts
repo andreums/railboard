@@ -180,6 +180,8 @@ export type Config = {
   station_name: string;
   mode: "departures" | "arrivals";
   displayMode?: "single" | "multiple";
+  /** Tipo de panel: "tft" (ADIF actual, por defecto) o "led" (LED ámbar). */
+  displayStyle?: "tft" | "led";
   routeRegion?: string;
   logo_url?: string;
   language?: string;
