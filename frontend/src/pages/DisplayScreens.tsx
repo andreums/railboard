@@ -130,15 +130,24 @@ function StatusBadge({ status, lang, variant, delayMinutes }: { status?: string;
       </span>
     );
   }
+  const abbr = statusAbbr(status, lang);
+  if (!abbr) return null;
   return (
     <span className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${color}`}>
-      {statusAbbr(status, lang)}
+      {abbr}
     </span>
   );
 }
 
+/** Vía real del tren: "-", "—" o vacío significan que aún no está asignada. */
+function platformOf(row: any): string {
+  const p = String(row?.platform ?? "").trim();
+  return p === "-" || p === "—" || p === "–" ? "" : p;
+}
+
 function platText(row: any, lang: Language) {
-  return row.platform ? `${t("platform-abbr", lang)} ${row.platform}` : "";
+  const p = platformOf(row);
+  return p ? `${t("platform-abbr", lang)} ${p}` : "";
 }
 
 /** Panel de uno de los tipos antiguos, alimentado por useBoardData. */
@@ -442,7 +451,7 @@ function TrainHero({ screen, rows, lang, clock }: BoardProps) {
               >
                 {train.platform}
               </div>
-              {train.sector && train.sector !== "-" && (
+              {platformOf(train) && train.sector && train.sector !== "-" && (
                 <div style={{ fontFamily: "'Roboto Condensed', 'Oswald', Arial, sans-serif", fontSize: "clamp(14px, 1.4vw, 28px)", color: "rgba(255,255,255,0.7)", marginTop: "clamp(2px, 0.3vh, 6px)" }}>
                   {train.sector}
                 </div>
@@ -558,7 +567,7 @@ function DisruptionsDisplay({ screen, rows, lang, clock }: BoardProps) {
                 )}
               </div>
               {row.observations && <div className="text-sm text-yellow-400 mt-1">{row.observations}</div>}
-              {row.platform && <div className="text-sm text-slate-500 mt-1">{platText(row, lang)}</div>}
+              {platformOf(row) && <div className="text-sm text-slate-500 mt-1">{platText(row, lang)}</div>}
             </div>
           ))
         )}
@@ -692,8 +701,8 @@ function BUSTERMDisplay({ screen, rows, lang, type, clock }: { screen: DisplaySc
               </div>
               <div className="truncate text-slate-300">{row.number || "—"}</div>
               <AltValue primary={row.destination || ""} secondary={row.destination2} className="truncate font-medium text-white" />
-              <div className="tabular-nums text-slate-400">{row.platform && row.platform !== "-" ? row.platform : ""}</div>
-              <div className="tabular-nums text-slate-400">{row.sector && row.sector !== "-" ? row.sector : ""}</div>
+              <div className="tabular-nums text-slate-400">{platformOf(row)}</div>
+              <div className="tabular-nums text-slate-400">{platformOf(row) && row.sector && row.sector !== "-" ? row.sector : ""}</div>
               <div className="text-right">
                 <StatusBadge status={row.status} lang={lang} variant="sm" />
               </div>
