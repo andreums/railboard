@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-29T09:33:22.461Z",
+        "reason": "Decisión del asistente en esta sesión: Inter ya era la fuente del proyecto y es el sustituto libre más cercano a AdifHauss para el panel estilo ADIF que pidió el usuario"
+      }
+    ]
+  }
+}
