@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Volume2, X, Monitor, ArrowLeft } from "lucide-react";
+import { DISPLAY_STYLE_OPTIONS, usesScreenPlatform } from "../lib/displayStyles";
 import { Link, useParams } from "react-router-dom";
 import { api, fileUrl, type Config, type DisplaySummary, type Operator, type Train, type TrainType } from "../lib/api";
 import { LANGUAGES, type Language } from "../lib/i18n";
@@ -637,10 +638,15 @@ export default function DisplayConfigPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Tipo de panel</label>
                 <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.displayStyle || "tft"} onChange={(e) => update({ displayStyle: e.target.value as Config["displayStyle"] })}>
-                  <option value="tft">ADIF (pantalla actual)</option>
-                  <option value="led">LED ámbar</option>
+                  {DISPLAY_STYLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </div>
+              {usesScreenPlatform(displayedConfig?.displayStyle) && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Vía del panel</label>
+                  <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" placeholder="Vacío = próxima salida" value={displayedConfig?.screenPlatform || ""} onChange={(e) => update({ screenPlatform: e.target.value })} />
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Región / ciudad</label>
                 <select

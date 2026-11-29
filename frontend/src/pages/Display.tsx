@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { fileUrl, type Train } from "../lib/api";
-import { useParams } from "react-router-dom";
+import { fileUrl, type Config, type Train } from "../lib/api";
+import { useParams, useSearchParams } from "react-router-dom";
 import Clock from "../components/Clock";
 import BoardLoader from "../components/BoardLoader";
 import { t } from "../lib/i18n";
@@ -13,6 +13,7 @@ import { computeBoardLayout, pct, UPPER, LOWER } from "../lib/boardLayout";
 import { activeNotices } from "../lib/notices";
 import { useBoardData, type BoardData } from "../hooks/useBoardData";
 import { LedBoard } from "./DisplayLed";
+import { ScreenBoard, SCREEN_TYPES, type ScreenType } from "./DisplayScreens";
 import { isBusPlatform } from "../lib/trainOptions";
 import { Bus } from "lucide-react";
 
@@ -96,7 +97,14 @@ const ScrollText = Marquee;
 export default function Display() {
   const { stationId: stationIdParam } = useParams<{ stationId?: string }>();
   const data = useBoardData(stationIdParam);
-  if (data.config?.displayStyle === "led") return <LedBoard data={data} />;
+  const [search] = useSearchParams();
+  // ?style=led|platform|… permite previsualizar un tipo sin cambiar la configuración
+  const style = (search.get("style") || data.config?.displayStyle) as Config["displayStyle"];
+  if (style === "led") return <LedBoard data={data} />;
+  if (style && SCREEN_TYPES.includes(style as ScreenType)) {
+    if (data.loading && !data.config) return <BoardLoader />;
+    return <ScreenBoard data={data} type={style as ScreenType} />;
+  }
   return <TftBoard data={data} />;
 }
 

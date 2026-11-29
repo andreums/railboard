@@ -180,8 +180,11 @@ export type Config = {
   station_name: string;
   mode: "departures" | "arrivals";
   displayMode?: "single" | "multiple";
-  /** Tipo de panel: "tft" (ADIF actual, por defecto) o "led" (LED ámbar). */
-  displayStyle?: "tft" | "led";
+  /** Tipo de panel: "tft" (ADIF actual, por defecto), "led" (LED ámbar) o uno
+   *  de los tipos recuperados del antiguo develop (ver pages/DisplayScreens). */
+  displayStyle?: "tft" | "led" | "platform" | "train_info" | "clock" | "disruptions" | "bus" | "custom";
+  /** Vía que muestra el panel de andén (vacío = la próxima salida). */
+  screenPlatform?: string;
   routeRegion?: string;
   logo_url?: string;
   language?: string;

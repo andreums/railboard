@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, useRef } from "react";
 import { Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, Monitor, Palette, Mic, Volume2, GitBranch, X, Info, Settings, Compass, Plus, LayoutList, MonitorSmartphone, Trash2, FileText, Pin, CheckCircle2, XCircle, RefreshCw, ExternalLink, Zap } from "lucide-react";
+import { DISPLAY_STYLE_OPTIONS, usesScreenPlatform } from "../lib/displayStyles";
 import { api, connectWS, fileUrl, type Config, type Place, type Train, type Route, type Operator, type TrainType, type Station, type DisplaySummary } from "../lib/api";
 import { fetchNetworks, fetchStations, reloadRailwayRoutes, type RailwayReloadStats } from "../services/routeApi";
 import GenerationPanel from "../components/admin/GenerationPanel";
@@ -1648,10 +1649,15 @@ export default function Admin() {
                                   value={cfg.displayStyle || "tft"}
                                   onChange={(e) => updateDisplayConfig(s.id, { displayStyle: e.target.value as Config["displayStyle"] })}
                                 >
-                                  <option value="tft">ADIF (pantalla actual)</option>
-                                  <option value="led">LED ámbar</option>
+                                  {DISPLAY_STYLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                                 </select>
                               </div>
+                              {usesScreenPlatform(cfg.displayStyle) && (
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Vía del panel</label>
+                                  <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" placeholder="Vacío = próxima salida" value={cfg.screenPlatform || ""} onChange={(e) => updateDisplayConfig(s.id, { screenPlatform: e.target.value })} />
+                                </div>
+                              )}
                               <div>
                                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Región / ciudad</label>
                                 <select
