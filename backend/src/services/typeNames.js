@@ -11,6 +11,7 @@ const PRODUCT_NAMES = {
   // Históricos
   ESTRELLA: "Estrella", DIURNO: "Diurno", EXPRESO: "Expreso", TALGO: "Talgo",
   INTERCITY: "Intercity", TER: "TER", ELECTROTREN: "Electrotren", RAPIDO: "Rápido",
+  OMNIBUS: "Ómnibus", FERROBUS: "Ferrobús", SEMIDIRECTO: "Semidirecto", TRANVIA: "Tranvía",
 };
 
 export function typeNameForRoute(route = {}) {

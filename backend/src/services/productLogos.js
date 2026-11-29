@@ -44,7 +44,7 @@ export function familyOf({ code = "", name = "" } = {}) {
   if (n.includes("tranv") || n.includes("trambah") || /(^|-)T\d/.test(c)) return "tram";
   if (n.includes("cercan") || /(^|-)C-?\d/.test(c)) return "commuter";
   if (/^(MD|ER\d*|REX)$/.test(c) || n.includes("media distancia")) return "midDistance";
-  if (/^(REG|RT\d*|R\d{2})$/.test(c) || n.includes("regional")) return "regional";
+  if (/^(REG|RT\d*|R\d{2}|OMNIBUS|FERROBUS|SEMIDIRECTO|TRANVIA)$/.test(c) || n.includes("regional") || n.includes("ómnibus") || n.includes("ferrobús") || n.includes("semidirecto")) return "regional";
   return "other";
 }
 

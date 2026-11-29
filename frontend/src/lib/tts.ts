@@ -422,8 +422,8 @@ export const isCommuterTrain = (train: Trainish) =>
 
 /** ¿Regional o Media Distancia? ("Regional Exprés", "Media Distancia", MD, REG, R11–R17, RG1, RL4, RT1, ER…) */
 export const isRegionalTrain = (train: Trainish) =>
-  /regional|media distancia/i.test(String(train.type_name || "")) ||
-  /^(MD|REG|REGIONAL|R1[1-7]|RG\d|RL\d|RT\d|ER\d*)$/i.test(String(train.type_code || "").trim());
+  /regional|media distancia|ómnibus|omnibus|ferrobús|ferrobus|semidirecto|tranvía/i.test(String(train.type_name || "")) ||
+  /^(MD|REG|REGIONAL|R1[1-7]|RG\d|RL\d|RT\d|ER\d*|OMNIBUS|FERROBUS|SEMIDIRECTO|TRANVIA)$/i.test(String(train.type_code || "").trim());
 
 /** Número sin el tipo delante ("AVE 123" → "123"), para no decir "AVE AVE". */
 const bareNumber = (train: Trainish) => {
