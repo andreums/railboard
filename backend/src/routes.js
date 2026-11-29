@@ -5,8 +5,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { nextTrainNumber } from "./services/trainNumbers.js";
 import { ensureOperatorLogos, writeOperatorLogo } from "./services/operatorLogos.js";
-import { ensureTypeIcons } from "./services/typeIcons.js";
-import { ensureProductLogos } from "./services/productLogos.js";
+import { ensureTypeIcons, writeTypeIcon, routeForType } from "./services/typeIcons.js";
+import { ensureProductLogos, writeProductLogo } from "./services/productLogos.js";
 import { typeNameForRoute } from "./services/typeNames.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
@@ -643,6 +643,31 @@ r.post("/train-types/:id/pre-announce", adminAuth, uploadAudio.single("file"), v
   const id = Number(req.params.id);
   const url = req.file ? `/uploads/${req.file.filename}` : null;
   trainTypes.update(id, { pre_announce_ogg: url });
+  ping();
+  res.json(trainTypes.list());
+});
+// Logos de un tipo: "product" (junto al número) o "line" (delante del destino).
+// Quitar guarda "" para que el arranque no lo vuelva a generar; restaurar
+// escribe de nuevo el logo generado por RailBoard (estilo y color de su línea).
+const TYPE_LOGO_FIELD = { product: "logo_url", line: "destination_icon_url" };
+r.delete("/train-types/:id/logo/:kind", adminAuth, (req, res) => {
+  const field = TYPE_LOGO_FIELD[req.params.kind];
+  const type = trainTypes.list().find((t) => t.id === Number(req.params.id));
+  if (!field) return res.status(400).json({ error: "Tipo de logo no válido (product o line)" });
+  if (!type) return res.status(404).json({ error: "Tipo de tren no encontrado" });
+  trainTypes.update(type.id, { [field]: "" });
+  ping();
+  res.json(trainTypes.list());
+});
+r.post("/train-types/:id/logo/:kind/restore", adminAuth, (req, res) => {
+  const field = TYPE_LOGO_FIELD[req.params.kind];
+  const type = trainTypes.list().find((t) => t.id === Number(req.params.id));
+  if (!field) return res.status(400).json({ error: "Tipo de logo no válido (product o line)" });
+  if (!type) return res.status(404).json({ error: "Tipo de tren no encontrado" });
+  const url = req.params.kind === "line"
+    ? writeTypeIcon(type)
+    : writeProductLogo(type, routeForType(type, getAllRoutes()));
+  trainTypes.update(type.id, { [field]: url });
   ping();
   res.json(trainTypes.list());
 });

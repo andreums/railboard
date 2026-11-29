@@ -1,6 +1,7 @@
 /**
  * Piezas para filtrar y revisar catálogos del admin (tipos de tren, operadores).
  */
+import type { ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { fileUrl } from "../../lib/api";
 import { LOGO_ORIGIN_LABEL, logoOrigin, type LogoOrigin } from "../../lib/catalogFilters";
@@ -25,7 +26,7 @@ export function OriginTag({ url }: { url: string | null | undefined }) {
 }
 
 /** Vista previa sobre fondo de panel (oscuro), como se verá en pantalla. */
-export function LogoPreview({ url, alt, label, wide = false }: { url: string | null | undefined; alt: string; label: string; wide?: boolean }) {
+export function LogoPreview({ url, alt, label, wide = false, actions }: { url: string | null | undefined; alt: string; label: string; wide?: boolean; actions?: ReactNode }) {
   return (
     <figure className="flex flex-col items-start gap-1">
       <div
@@ -41,6 +42,7 @@ export function LogoPreview({ url, alt, label, wide = false }: { url: string | n
       <figcaption className="flex items-center gap-1 text-[11px] text-slate-500">
         {label} <OriginTag url={url} />
       </figcaption>
+      {actions && <div className="flex gap-2 text-[11px]">{actions}</div>}
     </figure>
   );
 }
@@ -63,6 +65,25 @@ function Select({ label, value, onChange, options }: { label: string; value: str
         ))}
       </select>
     </label>
+  );
+}
+
+/** Botones "Quitar" / "Restaurar" bajo una vista previa. */
+export function LogoActions({ url, busy, onRemove, onRestore }: { url: string | null | undefined; busy: boolean; onRemove: () => void; onRestore: () => void }) {
+  const origin = logoOrigin(url);
+  return (
+    <>
+      {origin !== "none" && (
+        <button type="button" disabled={busy} onClick={onRemove} className="font-medium text-red-700 hover:underline disabled:opacity-50">
+          Quitar
+        </button>
+      )}
+      {origin !== "generated" && (
+        <button type="button" disabled={busy} onClick={onRestore} className="font-medium text-blue-900 hover:underline disabled:opacity-50">
+          Restaurar
+        </button>
+      )}
+    </>
   );
 }
 

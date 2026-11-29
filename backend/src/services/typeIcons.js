@@ -152,6 +152,19 @@ function writeSvg(code, svg) {
   return `/uploads/${filename}`;
 }
 
+/** Escribe el icono de línea generado para un tipo (estilo y color de su línea). */
+export function writeTypeIcon(type, routes = null) {
+  let list = routes;
+  if (!list) {
+    try {
+      list = getAllRoutes();
+    } catch {
+      list = [];
+    }
+  }
+  return writeSvg(type.code, badgeSvgForType(type, routeForType(type, list)));
+}
+
 /** Escribe el icono de línea genérico y devuelve su URL pública. */
 export function writeLineBadge(code, color) {
   return writeSvg(code, lineBadgeSvg(code, color));
@@ -173,6 +186,8 @@ export function ensureTypeIcons() {
   }
   let written = 0;
   for (const type of trainTypes.list()) {
+    // "" = quitado a propósito desde el admin: no se regenera.
+    if (type.destination_icon_url === "") continue;
     if (type.destination_icon_url && !isGeneratedLineIcon(type.destination_icon_url)) continue;
     const url = writeSvg(type.code, badgeSvgForType(type, routeForType(type, routes)));
     if (url !== type.destination_icon_url) trainTypes.update(type.id, { destination_icon_url: url });

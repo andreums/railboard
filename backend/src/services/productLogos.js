@@ -131,6 +131,8 @@ export function ensureProductLogos() {
   }
   let written = 0;
   for (const type of trainTypes.list()) {
+    // "" = quitado a propósito desde el admin: no se regenera.
+    if (type.logo_url === "") continue;
     if (type.logo_url && !isGeneratedLogo(type.logo_url)) continue;
     trainTypes.update(type.id, { logo_url: writeProductLogo(type, routeForType(type, routes)) });
     written++;

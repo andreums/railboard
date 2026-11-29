@@ -7,8 +7,8 @@ import LogoImportPanel from "../components/admin/LogoImportPanel";
 import ServicesPanel from "../components/admin/ServicesPanel";
 import RoutesPanel from "../components/admin/RoutesPanel";
 import WSLogPanel from "../components/admin/WSLogPanel";
-import { CatalogFilterBar, LogoPreview, originOptions } from "../components/admin/CatalogReview";
-import { EMPTY_OPERATOR_FILTER, EMPTY_TYPE_FILTER, filterOperators, filterTrainTypes, networkOfType, typeNetworks, type LogoOrigin } from "../lib/catalogFilters";
+import { CatalogFilterBar, LogoActions, LogoPreview, originOptions } from "../components/admin/CatalogReview";
+import { EMPTY_OPERATOR_FILTER, EMPTY_TYPE_FILTER, filterOperators, filterTrainTypes, logoOrigin, networkOfType, typeNetworks, type LogoOrigin } from "../lib/catalogFilters";
 import { LANGUAGES, type Language } from "../lib/i18n";
 import { speak, loadVoiceSettings, getVoices, defaultTemplate, getAnnouncementTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
@@ -343,6 +343,28 @@ export default function Admin() {
   const filteredTypes = useMemo(() => filterTrainTypes(trainTypes, routes, typeFilter), [trainTypes, routes, typeFilter]);
   const typeNetworkOptions = useMemo(() => typeNetworks(trainTypes, routes), [trainTypes, routes]);
   const filteredOperators = useMemo(() => filterOperators(operators, operatorFilter), [operators, operatorFilter]);
+  const typeLogoLabel = { product: "logo de producto", line: "icono de línea" } as const;
+  const removeTypeLogo = async (tt: TrainType, kind: "product" | "line") => {
+    const url = kind === "product" ? tt.logo_url : tt.destination_icon_url;
+    const origin = logoOrigin(url);
+    if (origin === "imported" || origin === "uploaded" || origin === "external") {
+      const ok = await confirmDialog({
+        title: `¿Quitar el ${typeLogoLabel[kind]} de ${tt.code}?`,
+        message: "Es una imagen subida o importada. «Restaurar» pondrá el logo generado por RailBoard, no esta imagen.",
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    await runAction(`typeLogo-${tt.id}-${kind}`, async () => {
+      setTrainTypes(await api.removeTrainTypeLogo(tt.id, kind));
+      showNotification("success", "Logo quitado", `${tt.code}: ${typeLogoLabel[kind]}`);
+    }, "No se pudo quitar el logo");
+  };
+  const restoreTypeLogo = (tt: TrainType, kind: "product" | "line") =>
+    runAction(`typeLogo-${tt.id}-${kind}`, async () => {
+      setTrainTypes(await api.restoreTrainTypeLogo(tt.id, kind));
+      showNotification("success", "Logo restaurado", `${tt.code}: ${typeLogoLabel[kind]} generado`);
+    }, "No se pudo restaurar el logo");
   const [modal, setModal] = useState<Notification | null>(null);
   const [editingTrain, setEditingTrain] = useState<Train | null>(null);
   const [editFormData, setEditFormData] = useState<Partial<Train>>({});
@@ -2297,8 +2319,19 @@ export default function Admin() {
                               <div className="truncate text-xs text-slate-400">{networkOfType(tt, routes) || "Sin red en el dataset"}</div>
                             </div>
                           </div>
-                          <LogoPreview url={tt.logo_url} alt={`Logo ${tt.code}`} label="Producto" wide />
-                          <LogoPreview url={tt.destination_icon_url} alt={`Icono ${tt.code}`} label="Línea" />
+                          <LogoPreview
+                            url={tt.logo_url}
+                            alt={`Logo ${tt.code}`}
+                            label="Producto"
+                            wide
+                            actions={<LogoActions url={tt.logo_url} busy={busyAction !== null} onRemove={() => removeTypeLogo(tt, "product")} onRestore={() => restoreTypeLogo(tt, "product")} />}
+                          />
+                          <LogoPreview
+                            url={tt.destination_icon_url}
+                            alt={`Icono ${tt.code}`}
+                            label="Línea"
+                            actions={<LogoActions url={tt.destination_icon_url} busy={busyAction !== null} onRemove={() => removeTypeLogo(tt, "line")} onRestore={() => restoreTypeLogo(tt, "line")} />}
+                          />
                         </div>
                         <div className="flex gap-2">
                           <button
@@ -2948,11 +2981,11 @@ export default function Admin() {
       {/* Edit Train Modal */}
       {editingTrain && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="modal-train-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-2xl w-full">
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-train-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-5xl w-full">
             <div id="modal-train-title" className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">
               {editingTrain.id && editingTrain.id > 0 ? "Editar tren" : "Nuevo tren"}
             </div>
-            <div className="p-6 space-y-4 max-h-[70dvh] overflow-y-auto">
+            <div className="p-6 space-y-4 max-h-[80dvh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">N.º de Tren</label>
@@ -3001,6 +3034,7 @@ export default function Admin() {
                   </select>
                 </div>
               </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Hora Programada</label>
                 <input
@@ -3053,25 +3087,28 @@ export default function Admin() {
                   <option value="Arrived">Llegado</option>
                 </select>
               </div>
-              <div className="md:col-span-2">
+              </div>
+              <div className="grid gap-3 lg:grid-cols-2">
+              <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Observaciones</label>
                 <textarea
-                  rows={2}
+                  rows={5}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none resize-y"
                   placeholder="Ej: circula con retraso por obras en la vía"
                   value={editFormData.observations || ""}
                   onChange={(e) => setEditFormData({ ...editFormData, observations: e.target.value })}
                 />
               </div>
-              <div className="md:col-span-2">
+              <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Paradas intermedias</label>
                 <textarea
-                  rows={4}
+                  rows={5}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none resize-y"
                   placeholder="Una parada por línea. Usa ';' para separar en la misma línea."
                   value={editStopsText}
                   onChange={(e) => setEditStopsText(e.target.value)}
                 />
+              </div>
               </div>
               <div className="flex gap-3 pt-4 border-t border-slate-200">
                 <button
@@ -3096,7 +3133,7 @@ export default function Admin() {
       {/* Edit Operator Modal */}
       {editingOperator && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="modal-operator-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full">
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-operator-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-2xl w-full">
             <div id="modal-operator-title" className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">Editar operador</div>
             <div className="p-6 space-y-4">
               <div>
@@ -3193,9 +3230,10 @@ export default function Admin() {
       {/* Edit Train Type Modal */}
       {editingType && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="modal-type-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full">
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-type-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-2xl w-full">
             <div id="modal-type-title" className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">Editar tipo</div>
             <div className="p-6 space-y-4">
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_6rem]">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Código</label>
                 <input
@@ -3223,6 +3261,8 @@ export default function Admin() {
                   onChange={(e) => setEditingType({ ...editingType, color: e.target.value })}
                 />
               </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Logo</label>
                 {editingType.logo_url && (
@@ -3250,6 +3290,7 @@ export default function Admin() {
                   className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
                   onChange={(e) => setTypeDestinationIcon(e.target.files?.[0] || null)}
                 />
+              </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Audio de preaviso</label>

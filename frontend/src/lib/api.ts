@@ -352,6 +352,12 @@ export const api = {
     return authFetch(`/train-types/${id}`, { method: "PUT", body: fd }).then((r) => r.json());
   },
   deleteTrainType: (id: number) => json(`/train-types/${id}`, { method: "DELETE" }),
+  /** Quita el logo de producto ("product") o el icono de línea ("line"); no se regenera solo. */
+  removeTrainTypeLogo: (id: number, kind: "product" | "line"): Promise<TrainType[]> =>
+    authFetch(`/train-types/${id}/logo/${kind}`, { method: "DELETE" }).then((r) => r.json()),
+  /** Vuelve a generar el logo de RailBoard para ese tipo. */
+  restoreTrainTypeLogo: (id: number, kind: "product" | "line"): Promise<TrainType[]> =>
+    authFetch(`/train-types/${id}/logo/${kind}/restore`, { method: "POST" }).then((r) => r.json()),
   uploadTrainTypePre: (id: number, file: File) => {
     const fd = new FormData();
     fd.append("file", file);
