@@ -14,20 +14,30 @@
             "name": "Cercanías València C-1",
             "network": "Cercanías València",
             "operator": "Renfe",
-            "color": "#3E8DCA",
-            "headwayMin": 20,
+            "color": "#7AB3DE",
+            "headwayMin": 26,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "14101",
-                "14103",
-                "14105",
-                "14107",
-                "14109",
-                "14111"
+                "24200",
+                "24204",
+                "24211",
+                "24216",
+                "24221",
+                "24225",
+                "24229",
+                "24233",
+                "24237",
+                "24242",
+                "24248",
+                "24252",
+                "24256",
+                "24262",
+                "24267",
+                "24271"
             ],
             "stations": [
                 "València Estació del Nord",
@@ -87,20 +97,30 @@
             "name": "Cercanías València C-2",
             "network": "Cercanías València",
             "operator": "Renfe",
-            "color": "#F2C230",
-            "headwayMin": 15,
+            "color": "#F79529",
+            "headwayMin": 17,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "24001",
-                "24003",
-                "24005",
-                "24007",
-                "24009",
-                "24011"
+                "24000",
+                "24008",
+                "24017",
+                "24028",
+                "24036",
+                "24044",
+                "24055",
+                "24066",
+                "24074",
+                "24085",
+                "24095",
+                "24107",
+                "84005",
+                "84026",
+                "84044",
+                "84058"
             ],
             "stations": [
                 "València Estació del Nord",
@@ -120,6 +140,10 @@
                 "Montesa",
                 "Vallada",
                 "Moixent"
+            ],
+            "turnbacks": [
+                "L'Alcúdia de Crespins",
+                "Xàtiva"
             ]
         },
         {
@@ -127,18 +151,30 @@
             "name": "Cercanías València C-3",
             "network": "Cercanías València",
             "operator": "Renfe",
-            "color": "#B51EB8",
-            "headwayMin": 45,
+            "color": "#7A2780",
+            "headwayMin": 32,
             "platforms": [
                 "4",
                 "5",
                 "6"
             ],
             "numbers": [
-                "34001",
-                "34003",
-                "34005",
-                "34007"
+                "76600",
+                "76603",
+                "76606",
+                "76610",
+                "76613",
+                "76617",
+                "76620",
+                "76623",
+                "76626",
+                "76629",
+                "76633",
+                "76636",
+                "76640",
+                "76643",
+                "76646",
+                "76650"
             ],
             "stations": [
                 "València Estació del Nord",
@@ -156,6 +192,9 @@
                 "Requena",
                 "San Antonio de Requena",
                 "Utiel"
+            ],
+            "turnbacks": [
+                "Buñol"
             ]
         },
         {
@@ -193,18 +232,22 @@
             "name": "Cercanías València C-5",
             "network": "Cercanías València",
             "operator": "Renfe",
-            "color": "#00853F",
-            "headwayMin": 55,
+            "color": "#018A27",
+            "headwayMin": 220,
             "platforms": [
                 "6",
                 "7",
                 "8"
             ],
             "numbers": [
-                "34501",
-                "34503",
-                "34505",
-                "34507"
+                "84600",
+                "84601",
+                "84603",
+                "84604",
+                "84607",
+                "84608",
+                "84611",
+                "84612"
             ],
             "stations": [
                 "València Estació del Nord",
@@ -225,6 +268,9 @@
                 "Navajas",
                 "Jérica-Viver",
                 "Caudiel"
+            ],
+            "turnbacks": [
+                "Puçol"
             ]
         },
         {
@@ -232,18 +278,30 @@
             "name": "Cercanías València C-6",
             "network": "Cercanías València",
             "operator": "Renfe",
-            "color": "#004B9B",
-            "headwayMin": 30,
+            "color": "#0D3386",
+            "headwayMin": 19,
             "platforms": [
                 "5",
                 "6",
                 "7"
             ],
             "numbers": [
-                "38002",
-                "38004",
-                "38006",
-                "38008"
+                "18094",
+                "24304",
+                "24310",
+                "24316",
+                "24322",
+                "24328",
+                "24334",
+                "24341",
+                "24347",
+                "24353",
+                "24359",
+                "24365",
+                "24383",
+                "24389",
+                "30437",
+                "30446"
             ],
             "stations": [
                 "València Estació del Nord",
@@ -298,8 +356,8 @@
             "name": "R1 Rodalies Barcelona",
             "network": "Rodalies de Catalunya",
             "operator": "Renfe",
-            "color": "#4BA6E0",
-            "headwayMin": 10,
+            "color": "#7DBCEC",
+            "headwayMin": 12,
             "platforms": [
                 "1",
                 "2",
@@ -307,10 +365,22 @@
                 "4"
             ],
             "numbers": [
-                "25101",
-                "25103",
-                "25105",
-                "25107"
+                "25600",
+                "25611",
+                "25622",
+                "25633",
+                "25644",
+                "25655",
+                "25666",
+                "25677",
+                "25688",
+                "25702",
+                "25713",
+                "25724",
+                "25735",
+                "25746",
+                "25757",
+                "25768"
             ],
             "stations": [
                 "L'Hospitalet de Llobregat",
@@ -344,7 +414,6 @@
             "turnbacks": [
                 "Mataró",
                 "Arenys de Mar",
-                "Calella",
                 "Blanes"
             ]
         },
@@ -353,8 +422,8 @@
             "name": "R2 Rodalies Barcelona",
             "network": "Rodalies de Catalunya",
             "operator": "Renfe",
-            "color": "#007A3D",
-            "headwayMin": 20,
+            "color": "#26A741",
+            "headwayMin": 44,
             "platforms": [
                 "5",
                 "6",
@@ -362,9 +431,22 @@
                 "8"
             ],
             "numbers": [
-                "25201",
-                "25203",
-                "25205"
+                "25400",
+                "28468",
+                "28476",
+                "28500",
+                "28514",
+                "28522",
+                "28528",
+                "28534",
+                "28540",
+                "28546",
+                "28552",
+                "28560",
+                "28566",
+                "28572",
+                "28578",
+                "28584"
             ],
             "stations": [
                 "Castelldefels",
@@ -381,6 +463,9 @@
                 "Mollet-Sant Fost",
                 "Montmeló",
                 "Granollers Centre"
+            ],
+            "turnbacks": [
+                "Gavà"
             ]
         },
         {
@@ -388,16 +473,29 @@
             "name": "R2 Nord",
             "network": "Rodalies de Catalunya",
             "operator": "Renfe",
-            "color": "#8BC53F",
-            "headwayMin": 30,
+            "color": "#D0DF00",
+            "headwayMin": 29,
             "platforms": [
                 "9",
                 "10"
             ],
             "numbers": [
-                "25301",
-                "25303",
-                "25305"
+                "25402",
+                "25410",
+                "25418",
+                "25426",
+                "25434",
+                "25442",
+                "25450",
+                "25458",
+                "25466",
+                "28404",
+                "28412",
+                "28420",
+                "28428",
+                "28436",
+                "28444",
+                "28452"
             ],
             "stations": [
                 "Aeroport",
@@ -421,6 +519,9 @@
                 "Riells i Viabrea-Breda",
                 "Hostalric",
                 "Maçanet-Massanes"
+            ],
+            "turnbacks": [
+                "Sant Celoni"
             ]
         },
         {
@@ -428,8 +529,8 @@
             "name": "R2 Sud",
             "network": "Rodalies de Catalunya",
             "operator": "Renfe",
-            "color": "#005F2E",
-            "headwayMin": 30,
+            "color": "#146520",
+            "headwayMin": 16,
             "platforms": [
                 "5",
                 "6",
@@ -437,9 +538,22 @@
                 "8"
             ],
             "numbers": [
-                "25601",
-                "25603",
-                "25605"
+                "25478",
+                "25503",
+                "25511",
+                "25519",
+                "25527",
+                "25535",
+                "25543",
+                "25551",
+                "25559",
+                "25567",
+                "28267",
+                "28278",
+                "28286",
+                "28294",
+                "28364",
+                "28372"
             ],
             "stations": [
                 "Barcelona Estació de França",
@@ -459,6 +573,9 @@
                 "Segur de Calafell",
                 "Calafell",
                 "Sant Vicenç de Calders"
+            ],
+            "turnbacks": [
+                "Vilanova i la Geltrú"
             ]
         },
         {
@@ -466,17 +583,30 @@
             "name": "R3 Rodalies Barcelona",
             "network": "Rodalies de Catalunya",
             "operator": "Renfe",
-            "color": "#E2332A",
-            "headwayMin": 35,
+            "color": "#E54A3C",
+            "headwayMin": 15,
             "platforms": [
                 "6",
                 "7",
                 "8"
             ],
             "numbers": [
-                "25401",
-                "25403",
-                "25405"
+                "35516",
+                "77328",
+                "87326",
+                "87355",
+                "87384",
+                "87413",
+                "87442",
+                "87472",
+                "87501",
+                "87530",
+                "87559",
+                "87679",
+                "87711",
+                "87740",
+                "87769",
+                "87798"
             ],
             "stations": [
                 "L'Hospitalet de Llobregat",
@@ -513,6 +643,13 @@
                 "La Molina",
                 "Urtx-Alp",
                 "Puigcerdà"
+            ],
+            "turnbacks": [
+                "Fabra i Puig",
+                "Sant Martí de Centelles",
+                "Vic",
+                "Granollers-Canovelles",
+                "La Garriga"
             ]
         },
         {
@@ -520,8 +657,8 @@
             "name": "R4 Rodalies Barcelona",
             "network": "Rodalies de Catalunya",
             "operator": "Renfe",
-            "color": "#F4A236",
-            "headwayMin": 12,
+            "color": "#F7A30D",
+            "headwayMin": 14,
             "platforms": [
                 "3",
                 "4",
@@ -529,9 +666,22 @@
                 "6"
             ],
             "numbers": [
-                "25501",
-                "25503",
-                "25505"
+                "33518",
+                "77400",
+                "77420",
+                "77440",
+                "77460",
+                "77510",
+                "77530",
+                "77550",
+                "77600",
+                "77620",
+                "77640",
+                "77660",
+                "77716",
+                "77736",
+                "77756",
+                "77983"
             ],
             "stations": [
                 "Sant Vicenç de Calders",
@@ -576,10 +726,10 @@
                 "Manresa"
             ],
             "turnbacks": [
-                "Vilafranca del Penedès",
+                "Montcada i Reixac-Manresa",
+                "Terrassa Estació del Nord",
                 "Martorell Central",
-                "L'Hospitalet de Llobregat",
-                "Terrassa Estació del Nord"
+                "Vilafranca del Penedès"
             ]
         },
         {
@@ -613,16 +763,30 @@
             "name": "R8 Rodalies Barcelona",
             "network": "Rodalies de Catalunya",
             "operator": "Renfe",
-            "color": "#8A1F62",
-            "headwayMin": 45,
+            "color": "#88016A",
+            "headwayMin": 55,
             "platforms": [
                 "2",
                 "3",
                 "4"
             ],
             "numbers": [
-                "25801",
-                "25803"
+                "35502",
+                "78602",
+                "78606",
+                "78610",
+                "78614",
+                "78618",
+                "78622",
+                "78626",
+                "78630",
+                "78634",
+                "78638",
+                "78642",
+                "78646",
+                "78650",
+                "78654",
+                "78658"
             ],
             "stations": [
                 "Martorell Central",
@@ -641,15 +805,29 @@
             "name": "R11 Barcelona – Portbou (per Girona)",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#1F6FB5",
-            "headwayMin": 60,
+            "color": "#0069AA",
+            "headwayMin": 44,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "11101",
-                "11103"
+                "15700",
+                "15722",
+                "15728",
+                "15738",
+                "15774",
+                "15782",
+                "15788",
+                "15808",
+                "15818",
+                "15852",
+                "15860",
+                "15866",
+                "15874",
+                "15886",
+                "15908",
+                "15918"
             ],
             "stations": [
                 "Barcelona Sants",
@@ -676,6 +854,9 @@
                 "Llançà",
                 "Colera",
                 "Portbou"
+            ],
+            "turnbacks": [
+                "Figueres"
             ]
         },
         {
@@ -683,15 +864,29 @@
             "name": "RG1 L'Hospitalet – Portbou (per Mataró i Girona)",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#0069AA",
-            "headwayMin": 120,
+            "color": "#409EF5",
+            "headwayMin": 113,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "19101",
-                "19103"
+                "15250",
+                "15251",
+                "15252",
+                "15253",
+                "15254",
+                "15255",
+                "15256",
+                "15257",
+                "15258",
+                "15259",
+                "15260",
+                "15261",
+                "15262",
+                "15263",
+                "15264",
+                "15265"
             ],
             "stations": [
                 "L'Hospitalet de Llobregat",
@@ -707,6 +902,10 @@
                 "Flaçà",
                 "Figueres",
                 "Portbou"
+            ],
+            "turnbacks": [
+                "Maçanet-Massanes",
+                "Figueres"
             ]
         },
         {
@@ -721,8 +920,8 @@
                 "2"
             ],
             "numbers": [
-                "15601",
-                "15603"
+                "15651",
+                "15653"
             ],
             "stations": [
                 "L'Hospitalet de Llobregat",
@@ -755,15 +954,29 @@
             "name": "R13 Barcelona – Lleida (per Valls)",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#E5007D",
-            "headwayMin": 180,
+            "color": "#146520",
+            "headwayMin": 48,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "15801",
-                "15803"
+                "15040",
+                "15043",
+                "15045",
+                "15047",
+                "33500",
+                "33502",
+                "33504",
+                "33506",
+                "33508",
+                "85000",
+                "85002",
+                "85004",
+                "85006",
+                "85008",
+                "85010",
+                "85012"
             ],
             "stations": [
                 "Barcelona Estació de França",
@@ -775,6 +988,10 @@
                 "Montblanc",
                 "Les Borges Blanques",
                 "Lleida Pirineus"
+            ],
+            "turnbacks": [
+                "La Plana-Picamoixons",
+                "Les Borges Blanques"
             ]
         },
         {
@@ -782,15 +999,25 @@
             "name": "RL3 Cervera – Lleida",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#8DC63F",
-            "headwayMin": 120,
+            "color": "#B6AE33",
+            "headwayMin": 162,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "15701",
-                "15703"
+                "15602",
+                "15603",
+                "15605",
+                "15609",
+                "15613",
+                "33540",
+                "33541",
+                "33542",
+                "33544",
+                "33546",
+                "33547",
+                "33548"
             ],
             "stations": [
                 "Cervera",
@@ -809,15 +1036,23 @@
             "name": "RL4 Terrassa – Lleida",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#F2C500",
-            "headwayMin": 120,
+            "color": "#F7A30D",
+            "headwayMin": 183,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "15901",
-                "15903"
+                "33518",
+                "33520",
+                "33521",
+                "33522",
+                "33523",
+                "33524",
+                "33525",
+                "33526",
+                "33527",
+                "33529"
             ],
             "stations": [
                 "Terrassa Estació del Nord",
@@ -838,6 +1073,9 @@
                 "Mollerussa",
                 "Bell-lloc d'Urgell",
                 "Lleida Pirineus"
+            ],
+            "turnbacks": [
+                "Manresa"
             ]
         },
         {
@@ -845,8 +1083,8 @@
             "name": "R16 Regional",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#B0003A",
-            "headwayMin": 55,
+            "color": "#B52B46",
+            "headwayMin": 80,
             "platforms": [
                 "7",
                 "8",
@@ -854,11 +1092,22 @@
                 "10"
             ],
             "numbers": [
+                "18050",
+                "18052",
+                "18054",
+                "18055",
+                "18056",
+                "18093",
+                "18094",
+                "18096",
+                "18098",
                 "18120",
                 "18121",
                 "18122",
                 "18123",
-                "18135"
+                "18124",
+                "18125",
+                "18126"
             ],
             "stations": [
                 "Barcelona Estació de França",
@@ -881,7 +1130,7 @@
                 "Ulldecona-Alcanar-La Sénia"
             ],
             "turnbacks": [
-                "Tortosa"
+                "L'Aldea-Amposta-Tortosa"
             ]
         },
         {
@@ -889,8 +1138,8 @@
             "name": "Cercanías Madrid C-1",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#4FB0E5",
-            "headwayMin": 15,
+            "color": "#75B6E0",
+            "headwayMin": 20,
             "platforms": [
                 "1",
                 "2",
@@ -898,9 +1147,22 @@
                 "4"
             ],
             "numbers": [
-                "21001",
-                "21003",
-                "21005"
+                "19799",
+                "19809",
+                "19818",
+                "19827",
+                "19836",
+                "19845",
+                "19854",
+                "19863",
+                "19872",
+                "19881",
+                "19890",
+                "19899",
+                "19908",
+                "19917",
+                "19926",
+                "19935"
             ],
             "stations": [
                 "Príncipe Pío",
@@ -914,6 +1176,9 @@
                 "Fuente de la Mora",
                 "Valdebebas",
                 "Aeropuerto T4"
+            ],
+            "turnbacks": [
+                "Chamartín-Clara Campoamor"
             ]
         },
         {
@@ -921,8 +1186,8 @@
             "name": "Cercanías Madrid C-2",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#00853F",
-            "headwayMin": 15,
+            "color": "#00943D",
+            "headwayMin": 18,
             "platforms": [
                 "1",
                 "2",
@@ -930,9 +1195,22 @@
                 "4"
             ],
             "numbers": [
-                "22001",
-                "22003",
-                "22005"
+                "21500",
+                "35751",
+                "35758",
+                "35765",
+                "35773",
+                "35780",
+                "35787",
+                "75503",
+                "75510",
+                "75517",
+                "75524",
+                "75600",
+                "75608",
+                "75615",
+                "75622",
+                "75629"
             ],
             "stations": [
                 "Guadalajara",
@@ -954,6 +1232,9 @@
                 "Recoletos",
                 "Nuevos Ministerios",
                 "Chamartín-Clara Campoamor"
+            ],
+            "turnbacks": [
+                "Coslada"
             ]
         },
         {
@@ -961,17 +1242,30 @@
             "name": "Cercanías Madrid C-3",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#8E1F8E",
-            "headwayMin": 20,
+            "color": "#952585",
+            "headwayMin": 19,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "23001",
-                "23003",
-                "23005"
+                "20002",
+                "20009",
+                "20016",
+                "20023",
+                "20030",
+                "20037",
+                "20044",
+                "20051",
+                "20058",
+                "20065",
+                "20072",
+                "20079",
+                "20086",
+                "20093",
+                "20100",
+                "20107"
             ],
             "stations": [
                 "Aranjuez",
@@ -994,16 +1288,30 @@
             "name": "Cercanías Madrid C-4A",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#0A2C8C",
-            "headwayMin": 15,
+            "color": "#2C2A86",
+            "headwayMin": 23,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "24001",
-                "24003"
+                "20203",
+                "20215",
+                "20222",
+                "20229",
+                "20236",
+                "20243",
+                "20250",
+                "20257",
+                "20264",
+                "20271",
+                "20278",
+                "20285",
+                "20292",
+                "20299",
+                "20306",
+                "20313"
             ],
             "stations": [
                 "Parla",
@@ -1028,16 +1336,30 @@
             "name": "Cercanías Madrid C-4B",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#0A2C8C",
-            "headwayMin": 15,
+            "color": "#2C2A86",
+            "headwayMin": 19,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "24101",
-                "24103"
+                "20402",
+                "20410",
+                "20417",
+                "20424",
+                "20431",
+                "20439",
+                "20448",
+                "20455",
+                "20462",
+                "20469",
+                "20476",
+                "20483",
+                "20490",
+                "20497",
+                "20504",
+                "20511"
             ],
             "stations": [
                 "Parla",
@@ -1062,16 +1384,30 @@
             "name": "Cercanías Madrid C-5",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#F2C230",
-            "headwayMin": 10,
+            "color": "#FECB00",
+            "headwayMin": 11,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "25001",
-                "25003"
+                "19502",
+                "19538",
+                "19588",
+                "19621",
+                "19636",
+                "19662",
+                "19695",
+                "19733",
+                "19767",
+                "19783",
+                "20716",
+                "20767",
+                "20798",
+                "20813",
+                "20847",
+                "20879"
             ],
             "stations": [
                 "Móstoles-El Soto",
@@ -1097,6 +1433,9 @@
                 "La Serna-Fuenlabrada",
                 "Fuenlabrada",
                 "Humanes"
+            ],
+            "turnbacks": [
+                "La Serna-Fuenlabrada"
             ]
         },
         {
@@ -1104,16 +1443,30 @@
             "name": "Cercanías Madrid C-7",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#E5232C",
-            "headwayMin": 20,
+            "color": "#E5202A",
+            "headwayMin": 31,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "27001",
-                "27003"
+                "21811",
+                "35020",
+                "75814",
+                "75822",
+                "75828",
+                "75837",
+                "75844",
+                "75851",
+                "75857",
+                "75861",
+                "75870",
+                "75875",
+                "76808",
+                "76817",
+                "76830",
+                "76845"
             ],
             "stations": [
                 "Alcalá de Henares",
@@ -1147,16 +1500,30 @@
             "name": "Cercanías Madrid C-8a",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#8C8C8C",
-            "headwayMin": 30,
+            "color": "#868584",
+            "headwayMin": 47,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "28001",
-                "28003"
+                "17098",
+                "17104",
+                "17151",
+                "17161",
+                "21002",
+                "35004",
+                "75000",
+                "75003",
+                "75006",
+                "75008",
+                "75010",
+                "75012",
+                "75014",
+                "75016",
+                "75018",
+                "75020"
             ],
             "stations": [
                 "Guadalajara",
@@ -1192,6 +1559,10 @@
                 "Zarzalejo",
                 "Robledo de Chavela",
                 "Santa María de la Alameda-Peguerinos"
+            ],
+            "turnbacks": [
+                "El Escorial",
+                "Chamartín-Clara Campoamor"
             ]
         },
         {
@@ -1199,16 +1570,30 @@
             "name": "Cercanías Madrid C-8b",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#8C8C8C",
-            "headwayMin": 30,
+            "color": "#868584",
+            "headwayMin": 55,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "28101",
-                "28103"
+                "20600",
+                "27602",
+                "27605",
+                "27609",
+                "27611",
+                "27613",
+                "27615",
+                "27617",
+                "27619",
+                "27622",
+                "27624",
+                "27627",
+                "27629",
+                "27632",
+                "27634",
+                "27638"
             ],
             "stations": [
                 "Guadalajara",
@@ -1243,6 +1628,9 @@
                 "Collado Mediano",
                 "Los Molinos-Guadarrama",
                 "Cercedilla"
+            ],
+            "turnbacks": [
+                "Chamartín-Clara Campoamor"
             ]
         },
         {
@@ -1250,16 +1638,24 @@
             "name": "Cercanías Madrid C-9",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#8B5A2B",
-            "headwayMin": 120,
+            "color": "#915419",
+            "headwayMin": 110,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "29001",
-                "29003"
+                "80680",
+                "80681",
+                "80684",
+                "80685",
+                "80688",
+                "80689",
+                "80690",
+                "80691",
+                "80692",
+                "80693"
             ],
             "stations": [
                 "Cercedilla",
@@ -1272,16 +1668,30 @@
             "name": "Cercanías Madrid C-10",
             "network": "Cercanías Madrid",
             "operator": "Renfe",
-            "color": "#B5C624",
-            "headwayMin": 20,
+            "color": "#BCCF00",
+            "headwayMin": 15,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "20001",
-                "20003"
+                "21100",
+                "75120",
+                "75136",
+                "75152",
+                "75168",
+                "75216",
+                "75232",
+                "75248",
+                "75264",
+                "75307",
+                "75315",
+                "75324",
+                "75332",
+                "75340",
+                "75348",
+                "75356"
             ],
             "stations": [
                 "Villalba de Guadarrama",
@@ -1302,6 +1712,9 @@
                 "Recoletos",
                 "Nuevos Ministerios",
                 "Chamartín-Clara Campoamor"
+            ],
+            "turnbacks": [
+                "Pinar de las Rozas"
             ]
         },
         {
@@ -1333,16 +1746,30 @@
             "name": "Cercanías Murcia/Alicante C-1",
             "network": "Cercanías Murcia/Alicante",
             "operator": "Renfe",
-            "color": "#4FB0E5",
-            "headwayMin": 30,
+            "color": "#73B6E0",
+            "headwayMin": 53,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "41001",
-                "41003"
+                "14123",
+                "24700",
+                "24702",
+                "24704",
+                "24706",
+                "24708",
+                "24710",
+                "24712",
+                "24715",
+                "24717",
+                "24719",
+                "24721",
+                "24723",
+                "24751",
+                "24753",
+                "24755"
             ],
             "stations": [
                 "Murcia del Carmen",
@@ -1356,6 +1783,9 @@
                 "Torrellano",
                 "Sant Gabriel",
                 "Alacant/Alicante Terminal"
+            ],
+            "turnbacks": [
+                "Callosa de Segura"
             ]
         },
         {
@@ -1363,15 +1793,29 @@
             "name": "Cercanías Murcia/Alicante C-2",
             "network": "Cercanías Murcia/Alicante",
             "operator": "Renfe",
-            "color": "#00853F",
-            "headwayMin": 60,
+            "color": "#E93CAC",
+            "headwayMin": 62,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "42001",
-                "42003"
+                "84900",
+                "84902",
+                "84904",
+                "84906",
+                "84908",
+                "84910",
+                "84912",
+                "84914",
+                "84916",
+                "84918",
+                "84920",
+                "84922",
+                "84924",
+                "84926",
+                "84928",
+                "84930"
             ],
             "stations": [
                 "Murcia del Carmen",
@@ -1388,6 +1832,10 @@
                 "Jaravía",
                 "Águilas El Labradorcico",
                 "Águilas"
+            ],
+            "turnbacks": [
+                "Lorca Sutullena",
+                "Águilas El Labradorcico"
             ]
         },
         {
@@ -1395,15 +1843,29 @@
             "name": "Cercanías Murcia/Alicante C-3",
             "network": "Cercanías Murcia/Alicante",
             "operator": "Renfe",
-            "color": "#8E1F8E",
+            "color": "#706D75",
             "headwayMin": 60,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "43001",
-                "43003"
+                "32800",
+                "32802",
+                "32804",
+                "32806",
+                "32808",
+                "32810",
+                "32812",
+                "32814",
+                "32816",
+                "32818",
+                "32820",
+                "32822",
+                "32824",
+                "32826",
+                "32828",
+                "32840"
             ],
             "stations": [
                 "Alacant/Alicante Terminal",
@@ -1416,15 +1878,29 @@
             "name": "Cercanías Cartagena C-1",
             "network": "Cercanías Cartagena",
             "operator": "Renfe",
-            "color": "#E30613",
-            "headwayMin": 60,
+            "color": "#D7001E",
+            "headwayMin": 42,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "44001",
-                "44003"
+                "71600",
+                "71602",
+                "71604",
+                "71606",
+                "71608",
+                "71610",
+                "71612",
+                "71614",
+                "71616",
+                "71618",
+                "71620",
+                "71622",
+                "71624",
+                "71626",
+                "71628",
+                "71630"
             ],
             "stations": [
                 "Cartagena",
@@ -1442,6 +1918,9 @@
                 "Los Nietos Viejos",
                 "Los Nietos Pescadería",
                 "Los Nietos"
+            ],
+            "turnbacks": [
+                "Los Nietos Viejos"
             ]
         },
         {
@@ -1449,16 +1928,30 @@
             "name": "Cercanías Sevilla C-1",
             "network": "Cercanías Sevilla",
             "operator": "Renfe",
-            "color": "#3E8DCA",
-            "headwayMin": 20,
+            "color": "#78B4E1",
+            "headwayMin": 31,
             "platforms": [
                 "1",
                 "2",
                 "3"
             ],
             "numbers": [
-                "51001",
-                "51003"
+                "23500",
+                "23507",
+                "23512",
+                "23517",
+                "23522",
+                "23527",
+                "23532",
+                "23537",
+                "23544",
+                "23548",
+                "23553",
+                "23559",
+                "23564",
+                "23569",
+                "23579",
+                "35528"
             ],
             "stations": [
                 "Lora del Río",
@@ -1478,6 +1971,10 @@
                 "Utrera",
                 "Las Cabezas de San Juan",
                 "Lebrija"
+            ],
+            "turnbacks": [
+                "Utrera",
+                "Sevilla Santa Justa"
             ]
         },
         {
@@ -1485,15 +1982,27 @@
             "name": "Cercanías Sevilla C-2",
             "network": "Cercanías Sevilla",
             "operator": "Renfe",
-            "color": "#00853F",
-            "headwayMin": 30,
+            "color": "#067B34",
+            "headwayMin": 100,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "52001",
-                "52003"
+                "23003",
+                "23007",
+                "23015",
+                "23021",
+                "23025",
+                "23057",
+                "23063",
+                "23065",
+                "23071",
+                "23075",
+                "35013",
+                "35053",
+                "35055",
+                "35905"
             ],
             "stations": [
                 "Sevilla Santa Justa",
@@ -1507,15 +2016,29 @@
             "name": "Cercanías Sevilla C-3",
             "network": "Cercanías Sevilla",
             "operator": "Renfe",
-            "color": "#F2C230",
-            "headwayMin": 60,
+            "color": "#E4242D",
+            "headwayMin": 117,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "53001",
-                "53003"
+                "18779",
+                "23100",
+                "23101",
+                "23102",
+                "23107",
+                "23109",
+                "23110",
+                "23112",
+                "34772",
+                "80900",
+                "80903",
+                "81900",
+                "82900",
+                "82903",
+                "85903",
+                "86903"
             ],
             "stations": [
                 "Sevilla Santa Justa",
@@ -1528,6 +2051,9 @@
                 "Villanueva del Río-Minas",
                 "Pedroso",
                 "Cazalla-Constantina"
+            ],
+            "turnbacks": [
+                "Pedroso"
             ]
         },
         {
@@ -1535,15 +2061,29 @@
             "name": "Cercanías Sevilla C-4",
             "network": "Cercanías Sevilla",
             "operator": "Renfe",
-            "color": "#E5232C",
-            "headwayMin": 30,
+            "color": "#8E2182",
+            "headwayMin": 91,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "54001",
-                "54003"
+                "23601",
+                "23603",
+                "23605",
+                "23607",
+                "23609",
+                "23611",
+                "23613",
+                "23615",
+                "23617",
+                "23619",
+                "23631",
+                "23633",
+                "23635",
+                "23637",
+                "23639",
+                "23641"
             ],
             "stations": [
                 "Sevilla Santa Justa",
@@ -1559,15 +2099,29 @@
             "name": "Cercanías Sevilla C-5",
             "network": "Cercanías Sevilla",
             "operator": "Renfe",
-            "color": "#B51EB8",
-            "headwayMin": 60,
+            "color": "#073588",
+            "headwayMin": 56,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "55001",
-                "55003"
+                "23707",
+                "23719",
+                "23723",
+                "23731",
+                "23741",
+                "23807",
+                "23815",
+                "23819",
+                "23823",
+                "23835",
+                "23839",
+                "35713",
+                "35729",
+                "35735",
+                "35803",
+                "35827"
             ],
             "stations": [
                 "Benacazón",
@@ -1583,6 +2137,9 @@
                 "Jardines de Hércules",
                 "Bellavista",
                 "Dos Hermanas"
+            ],
+            "turnbacks": [
+                "Jardines de Hércules"
             ]
         },
         {
@@ -1624,19 +2181,29 @@
             "name": "Cercanías Málaga C-1",
             "network": "Cercanías Málaga",
             "operator": "Renfe",
-            "color": "#4FB0E5",
-            "headwayMin": 20,
+            "color": "#4A8CCC",
+            "headwayMin": 27,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "26001",
-                "26003",
-                "26005",
-                "26007",
-                "26009",
-                "26011"
+                "23302",
+                "23308",
+                "23314",
+                "23320",
+                "23326",
+                "23332",
+                "23338",
+                "23344",
+                "23350",
+                "23356",
+                "23362",
+                "23368",
+                "23374",
+                "23380",
+                "23386",
+                "23392"
             ],
             "stations": [
                 "Málaga-Centro Alameda",
@@ -1663,19 +2230,29 @@
             "name": "Cercanías Málaga C-2",
             "network": "Cercanías Málaga",
             "operator": "Renfe",
-            "color": "#00853F",
-            "headwayMin": 60,
+            "color": "#0FCF34",
+            "headwayMin": 68,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "26201",
-                "26203",
-                "26205",
-                "26207",
-                "26209",
-                "26211"
+                "00301",
+                "00303",
+                "23150",
+                "23151",
+                "23152",
+                "23153",
+                "23154",
+                "23155",
+                "23156",
+                "23157",
+                "23158",
+                "23159",
+                "23160",
+                "23161",
+                "23162",
+                "23163"
             ],
             "stations": [
                 "Málaga-Centro Alameda",
@@ -1694,15 +2271,29 @@
             "name": "Cercanías León C-1",
             "network": "Cercanías León",
             "operator": "Renfe",
-            "color": "#E30613",
-            "headwayMin": 120,
+            "color": "#D7001E",
+            "headwayMin": 65,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "45001",
-                "45003"
+                "71000",
+                "71001",
+                "71050",
+                "71051",
+                "71052",
+                "71053",
+                "71054",
+                "71055",
+                "71056",
+                "71057",
+                "71058",
+                "71059",
+                "71060",
+                "71061",
+                "71062",
+                "71063"
             ],
             "stations": [
                 "León",
@@ -1749,6 +2340,12 @@
                 "La Espina",
                 "Guardo",
                 "Guardo-Apeadero"
+            ],
+            "turnbacks": [
+                "La Asunción Universidad",
+                "Matallana",
+                "Cistierna",
+                "Guardo"
             ]
         },
         {
@@ -1756,19 +2353,29 @@
             "name": "Cercanías Cádiz C-1",
             "network": "Cercanías Cádiz",
             "operator": "Renfe",
-            "color": "#E30613",
-            "headwayMin": 30,
+            "color": "#D7001E",
+            "headwayMin": 34,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "13001",
-                "13003",
-                "13005",
-                "13007",
-                "13009",
-                "13011"
+                "23270",
+                "23273",
+                "23276",
+                "23280",
+                "36600",
+                "36603",
+                "36606",
+                "36609",
+                "36612",
+                "36615",
+                "36618",
+                "36621",
+                "36624",
+                "36627",
+                "36630",
+                "36633"
             ],
             "stations": [
                 "Cádiz",
@@ -1785,6 +2392,10 @@
                 "El Puerto de Santa María",
                 "Jerez de la Frontera",
                 "Aeropuerto de Jerez"
+            ],
+            "turnbacks": [
+                "Jerez de la Frontera",
+                "Las Aletas"
             ]
         },
         {
@@ -1792,16 +2403,24 @@
             "name": "Cercanías Cádiz C-1a",
             "network": "Cercanías Cádiz",
             "operator": "Renfe",
-            "color": "#E30613",
-            "headwayMin": 60,
+            "color": "#D7001E",
+            "headwayMin": 114,
             "platforms": [
                 "1"
             ],
             "numbers": [
-                "13101",
-                "13103",
-                "13105",
-                "13107"
+                "23286",
+                "23287",
+                "23288",
+                "23289",
+                "23290",
+                "23291",
+                "23292",
+                "23294",
+                "23295",
+                "23296",
+                "23297",
+                "35293"
             ],
             "stations": [
                 "Las Aletas",
@@ -1813,18 +2432,29 @@
             "name": "Trambahía T1",
             "network": "Cercanías Cádiz / Trambahía",
             "operator": "Renfe",
-            "color": "#6DB33F",
+            "color": "#C4D600",
             "headwayMin": 30,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "13501",
-                "13503",
-                "13505",
-                "13507",
-                "13509"
+                "23921",
+                "23925",
+                "23929",
+                "23933",
+                "23937",
+                "23941",
+                "23947",
+                "23951",
+                "23974",
+                "23982",
+                "36123",
+                "36127",
+                "36131",
+                "36135",
+                "36139",
+                "36143"
             ],
             "stations": [
                 "Cádiz",
@@ -1848,6 +2478,9 @@
                 "Reyes Católicos",
                 "La Hoya",
                 "Pelagatos"
+            ],
+            "turnbacks": [
+                "Río Arillo"
             ]
         },
         {
@@ -1855,15 +2488,29 @@
             "name": "Cercanías San Sebastián C-1",
             "network": "Cercanías San Sebastián",
             "operator": "Renfe",
-            "color": "#E30613",
-            "headwayMin": 20,
+            "color": "#DA001C",
+            "headwayMin": 25,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "61001",
-                "61003"
+                "16004",
+                "26702",
+                "26715",
+                "26727",
+                "26741",
+                "26759",
+                "26804",
+                "26812",
+                "26822",
+                "26831",
+                "26853",
+                "26860",
+                "26880",
+                "26890",
+                "26899",
+                "26974"
             ],
             "stations": [
                 "Brinkola",
@@ -1896,6 +2543,10 @@
                 "Lezo-Rentería",
                 "Ventas de Irun",
                 "Irun"
+            ],
+            "turnbacks": [
+                "Ventas de Irun",
+                "Zumárraga"
             ]
         },
         {
@@ -1903,15 +2554,29 @@
             "name": "Cercanías Zaragoza C-1",
             "network": "Cercanías Zaragoza",
             "operator": "Renfe",
-            "color": "#E30613",
-            "headwayMin": 30,
+            "color": "#D90724",
+            "headwayMin": 26,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "71001",
-                "71003"
+                "15509",
+                "15646",
+                "15751",
+                "17503",
+                "18046",
+                "18073",
+                "18078",
+                "30505",
+                "31502",
+                "31508",
+                "31513",
+                "31518",
+                "31523",
+                "31529",
+                "31538",
+                "31545"
             ],
             "stations": [
                 "Casetas",
@@ -1920,6 +2585,9 @@
                 "Zaragoza Portillo",
                 "Zaragoza Goya",
                 "Zaragoza Miraflores"
+            ],
+            "turnbacks": [
+                "Zaragoza Delicias"
             ]
         },
         {
@@ -1927,15 +2595,29 @@
             "name": "Cercanías Cantabria C-1",
             "network": "Cercanías Cantabria",
             "operator": "Renfe",
-            "color": "#3E8DCA",
-            "headwayMin": 30,
+            "color": "#EF3340",
+            "headwayMin": 44,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "81001",
-                "81003"
+                "26901",
+                "26903",
+                "26905",
+                "26907",
+                "26909",
+                "26912",
+                "26914",
+                "26917",
+                "26919",
+                "26921",
+                "26923",
+                "26925",
+                "26928",
+                "26931",
+                "26936",
+                "26942"
             ],
             "stations": [
                 "Santander",
@@ -1965,6 +2647,10 @@
                 "Lantueno-Santiurde",
                 "Río Ebro",
                 "Reinosa"
+            ],
+            "turnbacks": [
+                "Los Corrales de Buelna",
+                "Renedo"
             ]
         },
         {
@@ -1972,15 +2658,29 @@
             "name": "Cercanías Cantabria C-2",
             "network": "Cercanías Cantabria",
             "operator": "Renfe",
-            "color": "#00853F",
-            "headwayMin": 30,
+            "color": "#009645",
+            "headwayMin": 21,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "82001",
-                "82003"
+                "71100",
+                "71107",
+                "71113",
+                "71119",
+                "71125",
+                "71131",
+                "71137",
+                "71154",
+                "71160",
+                "71166",
+                "71172",
+                "71178",
+                "71184",
+                "71324",
+                "71330",
+                "71336"
             ],
             "stations": [
                 "Santander",
@@ -2006,6 +2706,10 @@
                 "Virgen de la Peña",
                 "Ontoria",
                 "Cabezón de la Sal"
+            ],
+            "turnbacks": [
+                "Puente San Miguel",
+                "Torrelavega-Centro"
             ]
         },
         {
@@ -2013,15 +2717,29 @@
             "name": "Cercanías Cantabria C-3",
             "network": "Cercanías Cantabria",
             "operator": "Renfe",
-            "color": "#F2C230",
-            "headwayMin": 30,
+            "color": "#0060A9",
+            "headwayMin": 27,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "83001",
-                "83003"
+                "71200",
+                "71204",
+                "71208",
+                "71212",
+                "71216",
+                "71220",
+                "71224",
+                "71228",
+                "71300",
+                "71350",
+                "71354",
+                "71358",
+                "71362",
+                "71366",
+                "71370",
+                "71374"
             ],
             "stations": [
                 "Santander",
@@ -2038,6 +2756,9 @@
                 "Ceceñas",
                 "La Cavada",
                 "Liérganes"
+            ],
+            "turnbacks": [
+                "La Cantábrica"
             ]
         },
         {
@@ -2108,15 +2829,29 @@
             "name": "Cercanías Asturias C-1",
             "network": "Cercanías Asturias",
             "operator": "Renfe",
-            "color": "#E30613",
-            "headwayMin": 30,
+            "color": "#EC3541",
+            "headwayMin": 25,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "91001",
-                "91003"
+                "12100",
+                "22003",
+                "22008",
+                "22013",
+                "22018",
+                "22023",
+                "22028",
+                "22033",
+                "22039",
+                "22044",
+                "22049",
+                "22101",
+                "22106",
+                "22111",
+                "22116",
+                "22122"
             ],
             "stations": [
                 "Gijón-Sanz Crespo",
@@ -2146,6 +2881,10 @@
                 "Campomanes",
                 "La Frecha",
                 "Puente de Los Fierros"
+            ],
+            "turnbacks": [
+                "Pola de Lena/La Pola",
+                "Llamaquique"
             ]
         },
         {
@@ -2153,15 +2892,29 @@
             "name": "Cercanías Asturias C-2",
             "network": "Cercanías Asturias",
             "operator": "Renfe",
-            "color": "#00853F",
-            "headwayMin": 30,
+            "color": "#009746",
+            "headwayMin": 55,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "92001",
-                "92003"
+                "22200",
+                "22202",
+                "22204",
+                "22206",
+                "22208",
+                "22210",
+                "22212",
+                "22214",
+                "22216",
+                "22218",
+                "22220",
+                "22222",
+                "22224",
+                "22226",
+                "22228",
+                "22230"
             ],
             "stations": [
                 "Oviedo",
@@ -2184,15 +2937,29 @@
             "name": "Cercanías Asturias C-3",
             "network": "Cercanías Asturias",
             "operator": "Renfe",
-            "color": "#1B3C8C",
+            "color": "#0060C4",
             "headwayMin": 30,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "93001",
-                "93003"
+                "22302",
+                "22306",
+                "22310",
+                "22314",
+                "22318",
+                "22322",
+                "22326",
+                "22330",
+                "22334",
+                "22338",
+                "22342",
+                "22346",
+                "22350",
+                "22354",
+                "22358",
+                "22362"
             ],
             "stations": [
                 "Llamaquique",
@@ -2209,6 +2976,10 @@
                 "La Rocica",
                 "Avilés",
                 "San Juan de Nieva"
+            ],
+            "turnbacks": [
+                "Avilés",
+                "Oviedo"
             ]
         },
         {
@@ -2216,15 +2987,29 @@
             "name": "Cercanías Asturias C-4",
             "network": "Cercanías Asturias",
             "operator": "Renfe",
-            "color": "#8E2A8B",
-            "headwayMin": 60,
+            "color": "#E93CAC",
+            "headwayMin": 30,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "94001",
-                "94003"
+                "70200",
+                "70205",
+                "70210",
+                "70214",
+                "70218",
+                "70222",
+                "70226",
+                "70230",
+                "70234",
+                "70238",
+                "70253",
+                "70300",
+                "70304",
+                "70308",
+                "70312",
+                "70316"
             ],
             "stations": [
                 "Gijón-Sanz Crespo",
@@ -2259,6 +3044,9 @@
                 "Muros de Nalón",
                 "El Pito Piñera",
                 "Cudillero"
+            ],
+            "turnbacks": [
+                "Avilés-Apeadero"
             ]
         },
         {
@@ -2266,15 +3054,29 @@
             "name": "Cercanías Asturias C-5",
             "network": "Cercanías Asturias",
             "operator": "Renfe",
-            "color": "#A8C23A",
-            "headwayMin": 30,
+            "color": "#C4D600",
+            "headwayMin": 58,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "95001",
-                "95003"
+                "70400",
+                "70402",
+                "70404",
+                "70406",
+                "70408",
+                "70410",
+                "70412",
+                "70414",
+                "70416",
+                "70418",
+                "70420",
+                "70422",
+                "70424",
+                "70426",
+                "70428",
+                "70430"
             ],
             "stations": [
                 "Gijón-Sanz Crespo",
@@ -2311,15 +3113,29 @@
             "name": "Cercanías Asturias C-5a",
             "network": "Cercanías Asturias",
             "operator": "Renfe",
-            "color": "#A8C23A",
-            "headwayMin": 60,
+            "color": "#C4D600",
+            "headwayMin": 64,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "95501",
-                "95503"
+                "70461",
+                "70463",
+                "70465",
+                "70469",
+                "70473",
+                "70475",
+                "70477",
+                "70479",
+                "70481",
+                "70483",
+                "70485",
+                "70487",
+                "70489",
+                "70491",
+                "70563",
+                "70565"
             ],
             "stations": [
                 "Gijón-Sanz Crespo",
@@ -2341,15 +3157,29 @@
             "name": "Cercanías Asturias C-6",
             "network": "Cercanías Asturias",
             "operator": "Renfe",
-            "color": "#5DA9DD",
-            "headwayMin": 60,
+            "color": "#579BE2",
+            "headwayMin": 23,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "96001",
-                "96003"
+                "70750",
+                "70755",
+                "70760",
+                "70765",
+                "70771",
+                "70800",
+                "70805",
+                "70810",
+                "70815",
+                "72253",
+                "72258",
+                "72263",
+                "72269",
+                "72523",
+                "80817",
+                "80854"
             ],
             "stations": [
                 "Oviedo",
@@ -2369,6 +3199,12 @@
                 "Pintueles",
                 "Infiesto",
                 "Infiesto-Apeadero"
+            ],
+            "turnbacks": [
+                "Carancos",
+                "Pola de Siero",
+                "Nava",
+                "Infiesto"
             ]
         },
         {
@@ -2376,15 +3212,29 @@
             "name": "Cercanías Asturias C-7",
             "network": "Cercanías Asturias",
             "operator": "Renfe",
-            "color": "#F39200",
-            "headwayMin": 60,
+            "color": "#ED7D31",
+            "headwayMin": 52,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "97001",
-                "97003"
+                "70500",
+                "70502",
+                "70504",
+                "70506",
+                "70508",
+                "70510",
+                "70512",
+                "70514",
+                "70516",
+                "70518",
+                "70520",
+                "70522",
+                "70524",
+                "70526",
+                "70528",
+                "70530"
             ],
             "stations": [
                 "Oviedo",
@@ -2407,6 +3257,9 @@
                 "Pravia",
                 "San Ranón",
                 "San Esteban"
+            ],
+            "turnbacks": [
+                "Pravia"
             ]
         },
         {
@@ -2414,15 +3267,29 @@
             "name": "Cercanías Asturias C-8",
             "network": "Cercanías Asturias",
             "operator": "Renfe",
-            "color": "#FBC300",
-            "headwayMin": 60,
+            "color": "#FDC02C",
+            "headwayMin": 67,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "98001",
-                "98003"
+                "70900",
+                "70902",
+                "70904",
+                "70906",
+                "70908",
+                "70910",
+                "70912",
+                "70914",
+                "70916",
+                "70918",
+                "70920",
+                "70922",
+                "70924",
+                "70926",
+                "70928",
+                "70930"
             ],
             "stations": [
                 "Baíña",
@@ -2448,15 +3315,29 @@
             "name": "Cercanías Bilbao C-1",
             "network": "Cercanías Bilbao",
             "operator": "Renfe",
-            "color": "#3E8DCA",
-            "headwayMin": 20,
+            "color": "#D7001E",
+            "headwayMin": 24,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "31001",
-                "31003"
+                "26100",
+                "26105",
+                "26110",
+                "26115",
+                "26120",
+                "26125",
+                "26130",
+                "26135",
+                "26140",
+                "26145",
+                "26150",
+                "26155",
+                "26160",
+                "26165",
+                "26170",
+                "26175"
             ],
             "stations": [
                 "Abando Indalecio Prieto",
@@ -2480,15 +3361,29 @@
             "name": "Cercanías Bilbao C-2",
             "network": "Cercanías Bilbao",
             "operator": "Renfe",
-            "color": "#00853F",
-            "headwayMin": 30,
+            "color": "#0F8C2D",
+            "headwayMin": 24,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "32001",
-                "32003"
+                "26000",
+                "26005",
+                "26010",
+                "26015",
+                "26020",
+                "26025",
+                "26030",
+                "26035",
+                "26040",
+                "26045",
+                "26050",
+                "26055",
+                "26060",
+                "26065",
+                "26070",
+                "26075"
             ],
             "stations": [
                 "Abando Indalecio Prieto",
@@ -2516,15 +3411,29 @@
             "name": "Cercanías Bilbao C-3",
             "network": "Cercanías Bilbao",
             "operator": "Renfe",
-            "color": "#F2C230",
-            "headwayMin": 30,
+            "color": "#78B4E1",
+            "headwayMin": 21,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "33001",
-                "33003"
+                "26500",
+                "26506",
+                "26512",
+                "26518",
+                "26524",
+                "26531",
+                "26537",
+                "26543",
+                "26550",
+                "26557",
+                "26564",
+                "26605",
+                "26611",
+                "26617",
+                "26623",
+                "35624"
             ],
             "stations": [
                 "Abando Indalecio Prieto",
@@ -2549,6 +3458,9 @@
                 "Amurrio",
                 "Iñarratxu",
                 "Orduña"
+            ],
+            "turnbacks": [
+                "Laudio/Llodio"
             ]
         },
         {
@@ -2556,15 +3468,29 @@
             "name": "Cercanías Bilbao C-4",
             "network": "Cercanías Bilbao",
             "operator": "Renfe",
-            "color": "#E5232C",
-            "headwayMin": 30,
+            "color": "#E93CAC",
+            "headwayMin": 37,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "34001",
-                "34003"
+                "71500",
+                "71503",
+                "71506",
+                "71509",
+                "71512",
+                "71515",
+                "71518",
+                "71521",
+                "71525",
+                "71528",
+                "71532",
+                "71535",
+                "71538",
+                "71541",
+                "71544",
+                "71547"
             ],
             "stations": [
                 "Bilbao-La Concordia",
@@ -2594,15 +3520,29 @@
             "name": "Cercanías Bilbao C-5",
             "network": "Cercanías Bilbao",
             "operator": "Renfe",
-            "color": "#B51EB8",
-            "headwayMin": 60,
+            "color": "#2C2A86",
+            "headwayMin": 102,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "35001",
-                "35003"
+                "71580",
+                "71581",
+                "71582",
+                "71583",
+                "71584",
+                "71585",
+                "71586",
+                "71587",
+                "71588",
+                "71589",
+                "71851",
+                "71853",
+                "71855",
+                "71861",
+                "71870",
+                "71872"
             ],
             "stations": [
                 "Aranguren",
@@ -2618,15 +3558,29 @@
             "name": "Cercanías Ferrol C-1",
             "network": "Cercanías Galicia / Ferrol",
             "operator": "Renfe",
-            "color": "#E30613",
-            "headwayMin": 120,
+            "color": "#D7001E",
+            "headwayMin": 54,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
-                "11001",
-                "11003"
+                "70000",
+                "70002",
+                "70004",
+                "70050",
+                "70052",
+                "70054",
+                "70057",
+                "70059",
+                "70062",
+                "70151",
+                "70153",
+                "70155",
+                "70157",
+                "71800",
+                "71802",
+                "71811"
             ],
             "stations": [
                 "Ferrol",
@@ -2653,6 +3607,10 @@
                 "San Clodio",
                 "Senra",
                 "Ortigueira"
+            ],
+            "turnbacks": [
+                "San Sadurniño",
+                "Xuvia"
             ]
         },
         {
@@ -2743,15 +3701,19 @@
             "name": "R14 Barcelona – Lleida (per Tarragona i Reus)",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#7B5EA7",
-            "headwayMin": 120,
+            "color": "#6C60A8",
+            "headwayMin": 240,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
+                "15050",
                 "15051",
-                "15053"
+                "15052",
+                "15053",
+                "15054",
+                "15055"
             ],
             "stations": [
                 "Barcelona Estació de França",
@@ -2778,6 +3740,9 @@
                 "Juneda",
                 "Puigverd de Lleida-Artesa de Lleida",
                 "Lleida Pirineus"
+            ],
+            "turnbacks": [
+                "La Plana-Picamoixons"
             ]
         },
         {
@@ -2785,25 +3750,29 @@
             "name": "R15 Barcelona – Riba-roja d'Ebre (per Tarragona i Reus)",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#9A8A6E",
-            "headwayMin": 30,
+            "color": "#978571",
+            "headwayMin": 54,
             "platforms": [
                 "1",
                 "2"
             ],
             "numbers": [
                 "15000",
-                "15003",
-                "15005",
+                "15002",
+                "15004",
                 "15006",
-                "15019",
-                "15021",
-                "15023",
+                "15010",
+                "15012",
+                "15015",
+                "15017",
+                "15020",
+                "15022",
                 "15024",
-                "15030",
-                "15031",
                 "15034",
-                "15036"
+                "17050",
+                "30508",
+                "30519",
+                "30531"
             ],
             "stations": [
                 "Barcelona Estació de França",
@@ -2836,8 +3805,8 @@
             "name": "R17 Regional Exprés",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#F08A24",
-            "headwayMin": 60,
+            "color": "#F3B12E",
+            "headwayMin": 240,
             "platforms": [
                 "1",
                 "2"
@@ -2845,8 +3814,10 @@
             "numbers": [
                 "15060",
                 "15061",
+                "15062",
                 "15063",
-                "15064"
+                "15064",
+                "15065"
             ],
             "stations": [
                 "Barcelona Estació de França",
@@ -2865,15 +3836,23 @@
             "name": "RT1 Regional Camp de Tarragona",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#1F9E9A",
-            "headwayMin": 90,
+            "color": "#39D4CC",
+            "headwayMin": 204,
             "platforms": [
                 "3",
                 "4"
             ],
             "numbers": [
+                "15200",
                 "15201",
-                "15203"
+                "15202",
+                "15203",
+                "15204",
+                "15205",
+                "15206",
+                "15207",
+                "15208",
+                "15209"
             ],
             "stations": [
                 "Tarragona",
@@ -2889,15 +3868,29 @@
             "name": "RT2 Regional Camp de Tarragona",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
-            "color": "#D6337A",
-            "headwayMin": 45,
+            "color": "#F965DE",
+            "headwayMin": 107,
             "platforms": [
                 "3",
                 "4"
             ],
             "numbers": [
+                "15210",
                 "15211",
-                "15213"
+                "15212",
+                "15213",
+                "15214",
+                "15215",
+                "15216",
+                "15217",
+                "15218",
+                "15219",
+                "15220",
+                "15221",
+                "15222",
+                "15223",
+                "15224",
+                "15225"
             ],
             "stations": [
                 "Tarragona",
