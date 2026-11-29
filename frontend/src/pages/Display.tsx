@@ -465,7 +465,8 @@ export default function Display() {
           const iconMode = train.icon_mode || (config?.showDestinationIcon !== false ? "destination" : "none");
           let placeIcon: string | undefined | null = null;
           if (iconMode === "custom") placeIcon = train.custom_icon_url;
-          else if (iconMode === "destination") placeIcon = train.type_destination_icon || train.type_logo || train.operator_logo;
+          // Solo el icono de línea del tipo: si no tiene (p. ej. lo quitaste en el admin), no se muestra nada.
+          else if (iconMode === "destination") placeIcon = train.type_destination_icon;
           else if (iconMode === "type") placeIcon = train.type_logo;
           else if (iconMode === "operator") placeIcon = train.operator_logo;
 
