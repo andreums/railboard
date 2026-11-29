@@ -91,6 +91,17 @@ export function cercaniasBadgeSvg(code, color) {
 /** Estilo Rodalies: cuadrado del color de la línea con el código en blanco. */
 export function rodaliesBadgeSvg(code, color) {
   const label = visibleCode(code) || "?";
+  // R2 Nord / R2 Sud: "R2" grande y el ramal en pequeño debajo, como en el plano.
+  const branch = label.match(/^(R\d+)([NS])$/);
+  if (branch) {
+    const word = branch[2] === "N" ? "Nord" : "Sud";
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${escapeXml(`${branch[1]} ${word}`)}">
+  <rect width="100" height="100" fill="${safeColor(color)}"/>
+  <text x="50" y="42" dominant-baseline="central" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="58" font-weight="800" letter-spacing="-1" fill="#ffffff">${escapeXml(branch[1])}</text>
+  <text x="50" y="82" dominant-baseline="central" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffff">${word}</text>
+</svg>
+`;
+  }
   const width = label.length <= 3 ? 100 : 30 + label.length * 26;
   const size = label.length <= 2 ? 66 : 48;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 100" role="img" aria-label="${escapeXml(label)}">

@@ -44,6 +44,12 @@ describe("rodaliesBadgeSvg", () => {
     expect(svg).toContain('fill="#4BA6E0"');
     expect(svg).toContain(">R1</text>");
   });
+  it("shows R2 Nord / R2 Sud as R2 with the branch below", () => {
+    const n = rodaliesBadgeSvg("R2N", "#8BC53F");
+    expect(n).toContain(">R2</text>");
+    expect(n).toContain(">Nord</text>");
+    expect(rodaliesBadgeSvg("R2S", "#005F2E")).toContain(">Sud</text>");
+  });
 });
 
 describe("badgeStyleOf", () => {

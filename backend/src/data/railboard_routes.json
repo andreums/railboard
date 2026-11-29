@@ -770,6 +770,33 @@
             ]
         },
         {
+            "code": "RL3",
+            "name": "RL3 Cervera – Lleida",
+            "network": "Rodalies de Catalunya - Regionals",
+            "operator": "Renfe",
+            "color": "#8DC63F",
+            "headwayMin": 120,
+            "platforms": [
+                "1",
+                "2"
+            ],
+            "numbers": [
+                "15701",
+                "15703"
+            ],
+            "stations": [
+                "Cervera",
+                "Tàrrega",
+                "Anglesola",
+                "Bellpuig",
+                "Castellnou de Seana",
+                "Golmés",
+                "Mollerussa",
+                "Bell-lloc d'Urgell",
+                "Lleida Pirineus"
+            ]
+        },
+        {
             "code": "RL4",
             "name": "RL4 Terrassa – Lleida",
             "network": "Rodalies de Catalunya - Regionals",
@@ -2705,7 +2732,7 @@
         },
         {
             "code": "R14",
-            "name": "R14 Regional Exprés",
+            "name": "R14 Barcelona – Lleida (per Tarragona i Reus)",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
             "color": "#7B5EA7",
@@ -2719,6 +2746,13 @@
                 "15053"
             ],
             "stations": [
+                "Barcelona Estació de França",
+                "Barcelona Passeig de Gràcia",
+                "Barcelona Sants",
+                "Vilanova i la Geltrú",
+                "Sant Vicenç de Calders",
+                "Torredembarra",
+                "Altafulla-Tamarit",
                 "Tarragona",
                 "Vila-seca",
                 "Reus",
@@ -2740,7 +2774,7 @@
         },
         {
             "code": "R15",
-            "name": "R15 Regional Exprés",
+            "name": "R15 Barcelona – Riba-roja d'Ebre (per Tarragona i Reus)",
             "network": "Rodalies de Catalunya - Regionals",
             "operator": "Renfe",
             "color": "#9A8A6E",
@@ -2780,7 +2814,10 @@
                 "Pradell",
                 "Marçà-Falset",
                 "Capçanes",
-                "Móra la Nova"
+                "Móra la Nova",
+                "Ascó",
+                "Flix",
+                "Riba-roja d'Ebre"
             ],
             "turnbacks": [
                 "Reus"
