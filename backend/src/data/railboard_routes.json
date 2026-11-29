@@ -15251,6 +15251,537 @@
                 "Valladolid-Campo Grande",
                 "Valladolid Universidad"
             ]
+        },
+        {
+            "code": "HIST-EST-BCN",
+            "typeCode": "ESTRELLA",
+            "name": "Estrella Madrid – Barcelona",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#1F2A5A",
+            "headwayMin": 480,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00870",
+                "00871",
+                "00872",
+                "00873"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Guadalajara",
+                "Calatayud",
+                "Zaragoza Delicias",
+                "Lleida Pirineus",
+                "Tarragona",
+                "Barcelona Sants"
+            ]
+        },
+        {
+            "code": "HIST-EST-COSTA",
+            "typeCode": "ESTRELLA",
+            "name": "Estrella Costa Brava Madrid – Cerbère",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#1F2A5A",
+            "headwayMin": 480,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00874",
+                "00875",
+                "00876",
+                "00877"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Guadalajara",
+                "Calatayud",
+                "Zaragoza Delicias",
+                "Lleida Pirineus",
+                "Barcelona Sants",
+                "Girona",
+                "Figueres",
+                "Portbou",
+                "Cerbère"
+            ]
+        },
+        {
+            "code": "HIST-EST-GAL",
+            "typeCode": "ESTRELLA",
+            "name": "Estrella Barcelona – A Coruña",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#1F2A5A",
+            "headwayMin": 480,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00880",
+                "00881",
+                "00882",
+                "00883"
+            ],
+            "stations": [
+                "Barcelona Sants",
+                "Tarragona",
+                "Lleida Pirineus",
+                "Zaragoza Delicias",
+                "Miranda de Ebro",
+                "Burgos-Rosa Manzano",
+                "León",
+                "Ponferrada",
+                "Monforte de Lemos",
+                "Ourense",
+                "A Coruña"
+            ]
+        },
+        {
+            "code": "HIST-EST-AND",
+            "typeCode": "ESTRELLA",
+            "name": "Estrella Barcelona – Sevilla",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#1F2A5A",
+            "headwayMin": 480,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00884",
+                "00885",
+                "00886",
+                "00887"
+            ],
+            "stations": [
+                "Barcelona Sants",
+                "Tarragona",
+                "Castelló de la Plana",
+                "València Estació del Nord",
+                "Xàtiva",
+                "La Encina",
+                "Albacete Los Llanos",
+                "Alcázar de San Juan",
+                "Linares-Baeza",
+                "Córdoba",
+                "Sevilla Santa Justa"
+            ]
+        },
+        {
+            "code": "HIST-DIU-VLC",
+            "typeCode": "DIURNO",
+            "name": "Diurno Madrid – València",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#7A4E2D",
+            "headwayMin": 480,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00302",
+                "00304",
+                "00305",
+                "00306"
+            ],
+            "stations": [
+                "Madrid Puerta de Atocha",
+                "Aranjuez",
+                "Alcázar de San Juan",
+                "Albacete Los Llanos",
+                "La Encina",
+                "Xàtiva",
+                "València Estació del Nord"
+            ]
+        },
+        {
+            "code": "HIST-DIU-MLG",
+            "typeCode": "DIURNO",
+            "name": "Diurno Barcelona – Málaga",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#7A4E2D",
+            "headwayMin": 480,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00307",
+                "00308",
+                "00309",
+                "00310"
+            ],
+            "stations": [
+                "Barcelona Sants",
+                "Tarragona",
+                "Castelló de la Plana",
+                "València Estació del Nord",
+                "Xàtiva",
+                "La Encina",
+                "Albacete Los Llanos",
+                "Linares-Baeza",
+                "Córdoba",
+                "Bobadilla",
+                "Málaga María Zambrano"
+            ]
+        },
+        {
+            "code": "HIST-EXP-GAL",
+            "typeCode": "EXPRESO",
+            "name": "Expreso Rías Gallegas Madrid – A Coruña",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#5B3A86",
+            "headwayMin": 480,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00810",
+                "00811",
+                "00812",
+                "00813"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Ávila",
+                "Medina del Campo",
+                "León",
+                "Ponferrada",
+                "Monforte de Lemos",
+                "Ourense",
+                "A Coruña"
+            ]
+        },
+        {
+            "code": "HIST-EXP-CART",
+            "typeCode": "EXPRESO",
+            "name": "Expreso Madrid – Cartagena",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#5B3A86",
+            "headwayMin": 480,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00814",
+                "00815",
+                "00816",
+                "00817"
+            ],
+            "stations": [
+                "Madrid Puerta de Atocha",
+                "Aranjuez",
+                "Alcázar de San Juan",
+                "Albacete Los Llanos",
+                "Murcia del Carmen",
+                "Cartagena"
+            ]
+        },
+        {
+            "code": "HIST-TALGO-MARE",
+            "typeCode": "TALGO",
+            "name": "Talgo Mare Nostrum Portbou – Cartagena",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#8A1538",
+            "headwayMin": 360,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00461",
+                "00462",
+                "00464",
+                "00465"
+            ],
+            "stations": [
+                "Portbou",
+                "Figueres",
+                "Girona",
+                "Barcelona Sants",
+                "Tarragona",
+                "Tortosa",
+                "Vinaròs",
+                "Castelló de la Plana",
+                "València Estació del Nord",
+                "Xàtiva",
+                "Villena",
+                "Elda-Petrer",
+                "Alacant/Alicante Terminal",
+                "Murcia del Carmen",
+                "Cartagena"
+            ]
+        },
+        {
+            "code": "HIST-TALGO-IRUN",
+            "typeCode": "TALGO",
+            "name": "Talgo Madrid – Irun",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#8A1538",
+            "headwayMin": 360,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00466",
+                "00467",
+                "00468",
+                "00469"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Segovia",
+                "Valladolid-Campo Grande",
+                "Burgos-Rosa Manzano",
+                "Vitoria-Gasteiz",
+                "Donostia/San Sebastián",
+                "Irun"
+            ]
+        },
+        {
+            "code": "HIST-IC-MED",
+            "typeCode": "INTERCITY",
+            "name": "Intercity Mediterráneo Barcelona – Alacant",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#2E5E8E",
+            "headwayMin": 240,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00690",
+                "00691",
+                "00692",
+                "00693"
+            ],
+            "stations": [
+                "Barcelona Sants",
+                "Tarragona",
+                "Tortosa",
+                "Vinaròs",
+                "Castelló de la Plana",
+                "Sagunt",
+                "València Estació del Nord",
+                "Xàtiva",
+                "Villena",
+                "Alacant/Alicante Terminal"
+            ]
+        },
+        {
+            "code": "HIST-IC-VLC",
+            "typeCode": "INTERCITY",
+            "name": "Intercity Madrid – València",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#2E5E8E",
+            "headwayMin": 240,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00695",
+                "00696",
+                "00698",
+                "00699"
+            ],
+            "stations": [
+                "Madrid Puerta de Atocha",
+                "Alcázar de San Juan",
+                "Albacete Los Llanos",
+                "Xàtiva",
+                "València Estació del Nord"
+            ]
+        },
+        {
+            "code": "HIST-TER-VLC",
+            "typeCode": "TER",
+            "name": "TER Madrid – València por Cuenca",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#B8860B",
+            "headwayMin": 360,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00510",
+                "00511",
+                "00512",
+                "00513"
+            ],
+            "stations": [
+                "Madrid Puerta de Atocha",
+                "Aranjuez",
+                "Cuenca",
+                "Utiel",
+                "Requena",
+                "València Estació del Nord"
+            ]
+        },
+        {
+            "code": "HIST-ELT-BIL",
+            "typeCode": "ELECTROTREN",
+            "name": "Electrotren Madrid – Bilbao",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#3B7A57",
+            "headwayMin": 360,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00440",
+                "00441",
+                "00442",
+                "00443"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Valladolid-Campo Grande",
+                "Burgos-Rosa Manzano",
+                "Miranda de Ebro",
+                "Abando Indalecio Prieto"
+            ]
+        },
+        {
+            "code": "HIST-RAP-BIL",
+            "typeCode": "RAPIDO",
+            "name": "Rápido Barcelona – Bilbao",
+            "network": "Históricos Renfe",
+            "operator": "Renfe",
+            "color": "#6B6B6B",
+            "headwayMin": 480,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8"
+            ],
+            "numbers": [
+                "00600",
+                "00603",
+                "00604",
+                "00607"
+            ],
+            "stations": [
+                "Barcelona Sants",
+                "Tarragona",
+                "Lleida Pirineus",
+                "Zaragoza Delicias",
+                "Logroño",
+                "Miranda de Ebro",
+                "Abando Indalecio Prieto"
+            ]
         }
     ]
 }

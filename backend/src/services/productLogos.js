@@ -38,7 +38,7 @@ export function familyOf({ code = "", name = "" } = {}) {
   const n = String(name).toLowerCase();
   if (/^(AVE|AVLO|IRYO|OUIGO|INOUI|EMD)$/.test(c) || n.includes("alta velocidad") || n.includes("euromed")) return "highSpeed";
   if (c === "AVANT" || n.includes("avant")) return "highSpeed";
-  if (/^(ALVIA|IC|INTERCITY|LD|TRENHOTEL)$/.test(c) || n.includes("intercity") || n.includes("larga distancia")) return "longDistance";
+  if (/^(ALVIA|IC|INTERCITY|LD|TRENHOTEL|ESTRELLA|DIURNO|EXPRESO|TALGO|TER|ELECTROTREN|RAPIDO)$/.test(c) || n.includes("intercity") || n.includes("larga distancia")) return "longDistance";
   if (n.includes("regional exprés") || n.includes("regional expres")) return "regionalExpress";
   if (n.includes("rodalies") || /^R[1-8][NS]?$/.test(c)) return "rodalies";
   if (n.includes("tranv") || n.includes("trambah") || /(^|-)T\d/.test(c)) return "tram";
