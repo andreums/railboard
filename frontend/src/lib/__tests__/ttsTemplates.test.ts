@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate } from "../tts";
+import { defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS } from "../tts";
 
 const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_name: "Renfe", destination: "Barcelona Sants", platform: "1", sector: "A" };
 
@@ -26,5 +26,21 @@ describe("announcement templates", () => {
     const cfg2 = { announce_templates_map: JSON.stringify({ es: { departures: prevDefault } }) };
     expect(getAnnouncementTemplate(cfg2 as never, "departures", "es")).toBe(defaultTemplate("departures", "es"));
     expect(getAnnouncementTemplate(cfg as never, "arrivals", "es")).toBe("custom {number}");
+  });
+  it("has a template for every announcement type in every language, without 'Atención'", () => {
+    for (const lang of ["es", "ca", "en", "fr", "eu", "gl"]) {
+      const seen = new Set<string>();
+      for (const type of ANNOUNCEMENT_TYPES) {
+        const t = defaultTemplate(type, lang);
+        expect(t, `${lang}/${type}`).toContain("{service}");
+        expect(t).not.toMatch(/^(Atención|Atenció|Attention|Adi)\b/);
+        seen.add(t);
+        expect(ANNOUNCEMENT_TYPE_LABELS[type]).toBeTruthy();
+      }
+      expect(seen.size).toBe(ANNOUNCEMENT_TYPES.length); // ningún tipo cae en otro por defecto
+    }
+  });
+  it("fills {time} with the scheduled time", () => {
+    expect(renderTemplate("{time}", { ...train, scheduled_time: "13:57:00" })).toBe("13:57");
   });
 });

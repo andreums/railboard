@@ -14,7 +14,7 @@ import { loadOfflineVoices } from "../lib/offlineVoices";
 const RouteMapPanel = lazy(() => import("../components/admin/RouteMapPanel"));
 import { EMPTY_OPERATOR_FILTER, EMPTY_TYPE_FILTER, filterOperators, filterTrainTypes, logoOrigin, networkOfType, typeNetworks, type LogoOrigin } from "../lib/catalogFilters";
 import { LANGUAGES, type Language } from "../lib/i18n";
-import { speak, stopSpeaking, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, type AnnouncementTemplates, loadVoiceSettings, getVoices, defaultTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
+import { speak, stopSpeaking, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_GROUPS, ANNOUNCEMENT_TYPE_LABELS, type AnnouncementTemplates, loadVoiceSettings, getVoices, defaultTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
 import { confirmDialog, promptDialog } from "../components/admin/dialogs";
@@ -2855,10 +2855,16 @@ export default function Admin() {
                           <div className="text-xs text-slate-500 md:self-end">
                             La voz seleccionada se aplicará automáticamente a los anuncios en este idioma.
                           </div>
-                          {ANNOUNCEMENT_TYPES.map((type) => {
+                          {ANNOUNCEMENT_GROUPS.map((group, gi) => (
+                          <details key={group.label} open={gi === 0} className="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50/60">
+                            <summary className="cursor-pointer select-none px-3 py-2 text-sm font-semibold text-slate-800">
+                              Plantillas · {group.label} <span className="font-normal text-slate-500">({group.types.length})</span>
+                            </summary>
+                            <div className="grid gap-3 p-3 pt-0">
+                          {group.types.map((type) => {
                             const rendered = renderTemplate(currentTemplates[type] || defaultTemplate(type, language), sampleTrain, language);
                             return (
-                              <div key={type} className="md:col-span-2 rounded-lg border border-slate-200 bg-white p-3">
+                              <div key={type} className="rounded-lg border border-slate-200 bg-white p-3">
                                 <div className="mb-2 flex items-center justify-between gap-3">
                                   <label htmlFor={`tpl-${language}-${type}`} className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                     {ANNOUNCEMENT_TYPE_LABELS[type]}
@@ -2887,6 +2893,9 @@ export default function Admin() {
                               </div>
                             );
                           })}
+                            </div>
+                          </details>
+                          ))}
                         </div>
                       </div>
                     );

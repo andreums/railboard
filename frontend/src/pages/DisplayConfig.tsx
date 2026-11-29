@@ -3,7 +3,7 @@ import { Pencil, Volume2, X, Monitor, ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { api, fileUrl, type Config, type DisplaySummary, type Operator, type Train, type TrainType } from "../lib/api";
 import { LANGUAGES, type Language } from "../lib/i18n";
-import { announceTrain, stopSpeaking, renderTemplate, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, type AnnouncementType } from "../lib/tts";
+import { announceTrain, stopSpeaking, renderTemplate, getAnnouncementTemplate, ANNOUNCEMENT_GROUPS, ANNOUNCEMENT_TYPE_LABELS, type AnnouncementType } from "../lib/tts";
 import { loadOfflineVoices } from "../lib/offlineVoices";
 import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
@@ -991,7 +991,11 @@ export default function DisplayConfigPage() {
               </div>
             </div>
             <div className="mt-5 space-y-3">
-              {ANNOUNCEMENT_TYPES.map((type) => (
+              {ANNOUNCEMENT_GROUPS.map((group, gi) => (
+              <details key={group.label} open={gi === 0} className="group rounded-lg border border-slate-200">
+                <summary className="cursor-pointer select-none px-3 py-2 text-sm font-bold text-slate-900">{group.label} <span className="font-normal text-slate-500">({group.types.length})</span></summary>
+                <div className="space-y-3 p-3 pt-0">
+              {group.types.map((type) => (
                 <section key={type} className="rounded-lg border border-slate-200 p-3">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <h4 className="text-sm font-semibold text-slate-800">{ANNOUNCEMENT_TYPE_LABELS[type]}</h4>
@@ -1024,6 +1028,9 @@ export default function DisplayConfigPage() {
                     })}
                   </ul>
                 </section>
+              ))}
+                </div>
+              </details>
               ))}
             </div>
           </div>
