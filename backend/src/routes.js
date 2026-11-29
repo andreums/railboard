@@ -9,6 +9,7 @@ import { ensureTypeIcons, writeTypeIcon, routeForType } from "./services/typeIco
 import { ensureProductLogos, writeProductLogo } from "./services/productLogos.js";
 import { typeNameForRoute } from "./services/typeNames.js";
 import { routesGeo } from "./services/routeGeo.js";
+import { stationCatalog, findCatalogStation } from "./services/stationCatalog.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
 import { fileTypeFromBuffer } from "file-type";
@@ -703,8 +704,15 @@ r.delete("/places/:id", adminAuth, (req, res) => {
 
 // ----- stations -----
 r.get("/stations", (_req, res) => res.json(stations.list()));
+// Catálogo de Renfe para elegir al crear un display (no crea nada).
+r.get("/stations/catalog", adminAuth, (_req, res) => {
+  res.json(stationCatalog().map(({ code, name, province, cercanias }) => ({ code, name, province, cercanias })));
+});
 r.post("/stations", adminAuth, (req, res) => {
-  const s = stations.create(req.body);
+  // Si el nombre es una estación del catálogo, se guardan su código y coordenadas.
+  const body = req.body || {};
+  const match = findCatalogStation({ code: body.code, name: body.name });
+  const s = stations.create(match ? { ...body, code: match.code, lat: match.lat, lon: match.lon } : body);
   ping();
   res.status(201).json(stations.list());
 });

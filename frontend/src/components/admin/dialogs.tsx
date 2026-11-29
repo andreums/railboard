@@ -29,6 +29,8 @@ export type PromptField = {
   defaultValue?: string;
   required?: boolean;
   maxLength?: number;
+  /** Sugerencias al escribir (datalist); el valor sigue siendo libre. */
+  suggestions?: string[];
 };
 
 type PromptOptions = {
@@ -185,9 +187,15 @@ function PromptView({ options, onDone }: { options: PromptOptions; onDone: (valu
                 id={`${baseId}-${field.name}`}
                 value={values[field.name]}
                 maxLength={field.maxLength}
+                list={field.suggestions?.length ? `${baseId}-${field.name}-list` : undefined}
                 onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.value }))}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
               />
+              {field.suggestions?.length ? (
+                <datalist id={`${baseId}-${field.name}-list`}>
+                  {field.suggestions.map((s) => <option key={s} value={s} />)}
+                </datalist>
+              ) : null}
             </div>
           ))}
         </div>

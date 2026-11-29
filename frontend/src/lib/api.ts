@@ -116,6 +116,7 @@ export type Route = {
   turnbacks?: string[];
 };
 export type Place = { id: number; name: string; logo_url?: string | null };
+export type StationCatalogEntry = { code: string; name: string; province: string; cercanias: boolean };
 /** Ruta con coordenadas de sus paradas, para el mapa. */
 export type RouteGeo = {
   code: string; name: string; network: string; operator: string; color: string;
@@ -366,6 +367,8 @@ export const api = {
   },
   deleteTrainType: (id: number) => json(`/train-types/${id}`, { method: "DELETE" }),
   getRoutesGeo: (): Promise<RouteGeo[]> => json("/routes/geo"),
+  /** Catálogo de estaciones de Renfe para elegir al crear un display (no crea nada). */
+  getStationCatalog: (): Promise<StationCatalogEntry[]> => json("/stations/catalog"),
   /** Quita el logo de producto ("product") o el icono de línea ("line"); no se regenera solo. */
   removeTrainTypeLogo: (id: number, kind: "product" | "line"): Promise<TrainType[]> =>
     authFetch(`/train-types/${id}/logo/${kind}`, { method: "DELETE" }).then((r) => r.json()),

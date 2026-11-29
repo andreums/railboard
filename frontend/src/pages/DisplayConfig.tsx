@@ -361,11 +361,13 @@ export default function DisplayConfigPage() {
 
   const handleAddDisplay = async () => {
     const nextIndex = displays.length + 1;
+    // Catálogo de Renfe: sugerencias para el nombre; al crear, el servidor añade código y coordenadas.
+    const catalog = await api.getStationCatalog().catch(() => []);
     const values = await promptDialog({
       title: "Nuevo display",
       confirmLabel: "Crear display",
       fields: [
-        { name: "name", label: "Nombre", defaultValue: `Display ${nextIndex}`, required: true, maxLength: 80 },
+        { name: "name", label: "Nombre", defaultValue: `Display ${nextIndex}`, required: true, maxLength: 80, suggestions: catalog.map((c) => c.name) },
         { name: "short", label: "Nombre corto", defaultValue: `Display ${nextIndex}`, maxLength: 18 },
       ],
     });
