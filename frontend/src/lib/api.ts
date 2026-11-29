@@ -182,7 +182,7 @@ export type Config = {
   displayMode?: "single" | "multiple";
   /** Tipo de panel: "tft" (ADIF actual, por defecto), "led" (LED ámbar) o uno
    *  de los tipos recuperados del antiguo develop (ver pages/DisplayScreens). */
-  displayStyle?: "tft" | "led" | "platform" | "train_info" | "clock" | "disruptions" | "bus" | "custom";
+  displayStyle?: "tft" | "led" | "platform_vista" | "platform" | "train_info" | "clock" | "disruptions" | "bus" | "custom";
   /** Vía que muestra el panel de andén (vacío = la próxima salida). */
   screenPlatform?: string;
   routeRegion?: string;
