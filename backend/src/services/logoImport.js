@@ -173,3 +173,54 @@ export async function importLogoPackage(zipBuffer) {
   }
   return report;
 }
+
+// ── Exportación ─────────────────────────────────────────────────────────────
+
+/** Nombre de archivo seguro dentro del zip (sin separadores ni caracteres raros). */
+const zipName = (value) =>
+  String(value || "sin-nombre").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").trim().slice(0, 80) || "sin-nombre";
+
+/** Ruta local de un logo propio (/uploads/…) o null si es externo o no existe. */
+function localUpload(url) {
+  const m = String(url || "").match(/^\/uploads\/([\w.-]+)$/);
+  if (!m) return null;
+  const file = path.join(UPLOADS_DIR, m[1]);
+  return fs.existsSync(file) ? file : null;
+}
+
+const README = `Paquete de logos de RailBoard
+=============================
+
+Estructura (la misma que acepta Admin → Importación de datos → Importar logos):
+
+  types/<CÓDIGO>.<ext>       logo de producto del tipo de tren
+  lines/<CÓDIGO>.<ext>       icono pequeño de línea (delante del destino)
+  operators/<Nombre>.<ext>   logo de operador
+
+Para cambiar un logo, sustituye el archivo manteniendo su nombre (puede cambiar
+la extensión: PNG, JPEG, GIF, WebP o SVG sin scripts) y vuelve a importar el zip.
+Los archivos que borres del paquete no se modifican al importar.
+`;
+
+/**
+ * Empaqueta los logos actuales en un zip compatible con importLogoPackage.
+ * Solo incluye archivos propios (/uploads/…); los logos externos (http…) se omiten.
+ * @returns {{ buffer: Buffer, counts: { types: number, lines: number, operators: number } }}
+ */
+export function exportLogoPackage() {
+  const zip = new AdmZip();
+  const counts = { types: 0, lines: 0, operators: 0 };
+  const add = (folder, key, url) => {
+    const file = localUpload(url);
+    if (!file) return;
+    zip.addFile(`${folder}/${zipName(key)}${path.extname(file).toLowerCase()}`, fs.readFileSync(file));
+    counts[folder]++;
+  };
+  for (const t of trainTypes.list()) {
+    add("types", t.code, t.logo_url);
+    add("lines", t.code, t.destination_icon_url);
+  }
+  for (const o of operators.list()) add("operators", o.name, o.logo_url);
+  zip.addFile("LEEME.txt", Buffer.from(README, "utf8"));
+  return { buffer: zip.toBuffer(), counts };
+}

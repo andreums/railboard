@@ -69,3 +69,17 @@ describe("importLogoPackage", () => {
     await expect(mod.importLogoPackage(Buffer.from("hola"))).rejects.toThrow(/zip/);
   });
 });
+
+describe("exportLogoPackage", () => {
+  it("exports current logos in the importer layout and round-trips", async () => {
+    await mod.importLogoPackage(zipOf({ "types/R15.png": PNG, "lines/R15.svg": SVG_OK, "operators/Renfe.png": PNG }));
+    const { buffer, counts } = mod.exportLogoPackage();
+    expect(counts).toEqual({ types: 1, lines: 1, operators: 1 });
+    const names = new AdmZip(buffer).getEntries().map((e) => e.entryName).sort();
+    expect(names).toEqual(["LEEME.txt", "lines/R15.svg", "operators/Renfe.png", "types/R15.png"]);
+    const report = await mod.importLogoPackage(buffer);
+    expect(report.types).toEqual(["R15"]);
+    expect(report.operators).toEqual(["Renfe"]);
+    expect(report.skipped).toEqual([]);
+  });
+});

@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { PackageOpen } from "lucide-react";
+import { PackageOpen, Download } from "lucide-react";
 import { api, type LogoImportReport } from "../../lib/api";
 
 /**
@@ -14,6 +14,19 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<LogoImportReport | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  const exportPackage = async () => {
+    setExporting(true);
+    setError(null);
+    try {
+      await api.exportLogos();
+    } catch (err: any) {
+      setError(err?.message || "No se pudo exportar el paquete");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const submit = async () => {
     if (!file) {
@@ -50,6 +63,10 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
         nombre del operador (p. ej. <code className="rounded bg-slate-100 px-1 text-slate-700">types/R15.png</code>). Admite PNG, JPEG,
         GIF, WebP y SVG sin scripts. Los logos importados sustituyen a los generados y no se suben al repositorio.
       </p>
+      <p className="mt-2 text-sm text-slate-500">
+        ¿No sabes por dónde empezar? Exporta los logos actuales: obtendrás un paquete con la estructura correcta para
+        sustituir las imágenes que quieras y volver a importarlo.
+      </p>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
@@ -65,6 +82,15 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
             className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-800 cursor-pointer"
           />
         </div>
+        <button
+          type="button"
+          onClick={exportPackage}
+          disabled={exporting || busy}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
+        >
+          <Download size={16} aria-hidden="true" />
+          {exporting ? "Exportando…" : "Exportar logos (.zip)"}
+        </button>
         <button
           type="button"
           onClick={submit}

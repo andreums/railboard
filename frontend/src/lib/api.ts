@@ -389,6 +389,8 @@ export const api = {
   saveStationDisplayConfig: (stationId: number, config: Partial<Config>): Promise<Config> =>
     json(`/stations/${stationId}/config`, { method: "PUT", body: JSON.stringify(config) }),
   exportRailwayRoutes: () => downloadBlob("/routes/export", "railboard_routes.json"),
+  /** Descarga los logos actuales en un .zip compatible con el importador. */
+  exportLogos: () => downloadBlob("/logos/export", "railboard-logos.zip"),
   /** Importa un paquete .zip de logos (types/, lines/, operators/). */
   importLogos: async (file: File): Promise<LogoImportReport> => {
     const fd = new FormData();

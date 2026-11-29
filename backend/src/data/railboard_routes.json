@@ -34,6 +34,7 @@
                 "Alfafar-Benetússer",
                 "Massanassa",
                 "Catarroja",
+                "Albal",
                 "Silla",
                 "El Romaní",
                 "Sollana",
@@ -43,6 +44,43 @@
                 "Xeraco",
                 "Gandia"
             ]
+        },
+        {
+            "code": "C-1P",
+            "name": "Cercanías València C-1 (Platja i Grau de Gandia)",
+            "network": "Cercanías València",
+            "operator": "Renfe",
+            "color": "#3E8DCA",
+            "headwayMin": 20,
+            "platforms": [
+                "1",
+                "2",
+                "3"
+            ],
+            "numbers": [
+                "14151",
+                "14153",
+                "14155",
+                "14157",
+                "14159",
+                "14161"
+            ],
+            "stations": [
+                "València Estació del Nord",
+                "Alfafar-Benetússer",
+                "Massanassa",
+                "Catarroja",
+                "Albal",
+                "Silla",
+                "El Romaní",
+                "Sollana",
+                "Sueca",
+                "Cullera",
+                "Tavernes de la Valldigna",
+                "Xeraco",
+                "Platja i Grau de Gandia"
+            ],
+            "typeCode": "C-1"
         },
         {
             "code": "C-2",
@@ -69,6 +107,7 @@
                 "Alfafar-Benetússer",
                 "Massanassa",
                 "Catarroja",
+                "Albal",
                 "Silla",
                 "Benifaió-Almussafes",
                 "Algemesí",
@@ -102,7 +141,9 @@
                 "34007"
             ],
             "stations": [
+                "València Estació del Nord",
                 "València Sant Isidre",
+                "Xirivella-Alqueries",
                 "Aldaia",
                 "Loriguilla-Reva",
                 "Circuit Ricardo Tormo",

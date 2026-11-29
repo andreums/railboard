@@ -7,7 +7,7 @@ import { nextTrainNumber } from "./services/trainNumbers.js";
 import { ensureOperatorLogos, writeOperatorLogo } from "./services/operatorLogos.js";
 import { ensureTypeIcons } from "./services/typeIcons.js";
 import { ensureProductLogos } from "./services/productLogos.js";
-import { importLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
+import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
 import { fileTypeFromBuffer } from "file-type";
 import fs from "fs/promises";
@@ -553,6 +553,15 @@ const uploadZip = multer({
     cb(err, false);
   },
 });
+/** Exporta los logos actuales en un .zip compatible con el importador. */
+r.get("/logos/export", adminAuth, (_req, res) => {
+  const { buffer, counts } = exportLogoPackage();
+  res.setHeader("Content-Type", "application/zip");
+  res.setHeader("Content-Disposition", 'attachment; filename="railboard-logos.zip"');
+  res.setHeader("X-Logo-Counts", JSON.stringify(counts));
+  res.send(buffer);
+});
+
 r.post("/logos/import", adminAuth, uploadZip.single("package"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Falta el archivo .zip" });
   try {
