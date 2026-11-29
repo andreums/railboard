@@ -4,7 +4,8 @@
  * icono de línea + destino, logo de producto y número— y debajo su recorrido
  * vertical (hora · punto sobre la línea del color del tren · estación), que
  * baja solo cuando no cabe: espera, se desplaza despacio, se queda quieto al
- * final, se desvanece y vuelve a empezar.
+ * final, se desvanece y vuelve a empezar. Vía y puntos llevan el color del
+ * tren con un fino contorno blanco.
  *
  * Código propio: solo se reproduce la composición, sin hojas de estilo,
  * tipografías ni logotipos de ADIF.
@@ -28,6 +29,8 @@ const FONT = "'Inter', system-ui, sans-serif";
  */
 export const SCROLL = { startDelay: 3000, holdEnd: 3000, fade: 1000, vhPerSec: 5.3 };
 const ROW_VH = 10.6;
+/** Contorno blanco de la vía y los puntos del recorrido. */
+const OUTLINE = "0.4vh";
 
 const hhmm = (time?: string | null) => (time ? String(time).slice(0, 5) : "");
 
@@ -56,7 +59,7 @@ export function journeyStops(raw: unknown): TrainStop[] {
   });
 }
 
-/** El recorrido acaba siempre en el destino (el anillo); se añade si falta. */
+/** El recorrido acaba siempre en el destino; se añade si falta. */
 export function withTerminus(stops: TrainStop[], destination?: string | null): TrainStop[] {
   const dest = String(destination ?? "").trim();
   if (!dest || dest === "—") return stops;
@@ -152,9 +155,9 @@ function Journey({ stops, color }: { stops: TrainStop[]; color: string }) {
                 )}
                 <div style={{ position: "relative", width: "5.4vh", height: "100%", flexShrink: 0, marginLeft: hasTimes ? 0 : "2.2vw" }}>
                   {/* tramo de vía hasta la parada anterior y la siguiente */}
-                  <span style={{ position: "absolute", left: "50%", width: "1.4vh", marginLeft: "-0.7vh", top: 0, bottom: last ? "50%" : 0, background: color }} />
-                  {/* parada: punto lleno; destino final: anillo hueco */}
-                  <span style={{ position: "absolute", left: "50%", top: "50%", width: "5.4vh", height: "5.4vh", margin: "-2.7vh 0 0 -2.7vh", borderRadius: "50%", boxSizing: "border-box", background: last ? BG : color, border: last ? `1.2vh solid ${color}` : "none" }} />
+                  <span style={{ position: "absolute", left: "50%", width: "1.8vh", marginLeft: "-0.9vh", top: 0, bottom: last ? "50%" : 0, boxSizing: "border-box", background: color, borderLeft: `${OUTLINE} solid #fff`, borderRight: `${OUTLINE} solid #fff` }} />
+                  {/* punto del color de la línea con un fino contorno blanco, también en el destino */}
+                  <span style={{ position: "absolute", left: "50%", top: "50%", width: "5.4vh", height: "5.4vh", margin: "-2.7vh 0 0 -2.7vh", borderRadius: "50%", boxSizing: "border-box", background: color, border: `${OUTLINE} solid #fff` }} />
                 </div>
                 <div style={{ paddingLeft: "3.4vw", fontSize: "6.6vh", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {stop.station}
