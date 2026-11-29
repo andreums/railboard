@@ -123,6 +123,12 @@ if (!hasDestIcon) {
   db.exec("ALTER TABLE train_types ADD COLUMN destination_icon_url TEXT");
 }
 
+// Estaciones del catálogo de Renfe: código y coordenadas (mapa de rutas).
+const stationColumns = db.prepare("PRAGMA table_info('stations')").all().map((c) => c.name);
+if (!stationColumns.includes("code")) db.exec("ALTER TABLE stations ADD COLUMN code TEXT");
+if (!stationColumns.includes("lat")) db.exec("ALTER TABLE stations ADD COLUMN lat REAL");
+if (!stationColumns.includes("lon")) db.exec("ALTER TABLE stations ADD COLUMN lon REAL");
+
 const hasTrainCustomIcon = db.prepare("PRAGMA table_info('trains')").all().some((c) => c.name === "custom_icon_url");
 if (!hasTrainCustomIcon) {
   db.exec("ALTER TABLE trains ADD COLUMN custom_icon_url TEXT");
@@ -376,9 +382,9 @@ export const trainIcons = {
 export const stations = {
   list: () => db.prepare("SELECT * FROM stations ORDER BY sort_order ASC, name ASC").all(),
   get: (id) => db.prepare("SELECT * FROM stations WHERE id = ?").get(id),
-  create: ({ name, short, color, logo_url }) =>
-    db.prepare("INSERT INTO stations (name, short, color, logo_url) VALUES (?, ?, ?, ?)")
-      .run(name, short || "", color || "#1A3254", logo_url || null),
+  create: ({ name, short, color, logo_url, code, lat, lon }) =>
+    db.prepare("INSERT INTO stations (name, short, color, logo_url, code, lat, lon) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(name, short || "", color || "#1A3254", logo_url || null, code ?? null, lat ?? null, lon ?? null),
   update: (id, { name, short, color, logo_url, sort_order, pre_announce_ogg }) => {
     const cur = db.prepare("SELECT * FROM stations WHERE id = ?").get(id);
     if (!cur) return null;

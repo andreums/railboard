@@ -8,6 +8,7 @@ import { ensureOperatorLogos, writeOperatorLogo } from "./services/operatorLogos
 import { ensureTypeIcons, writeTypeIcon, routeForType } from "./services/typeIcons.js";
 import { ensureProductLogos, writeProductLogo } from "./services/productLogos.js";
 import { typeNameForRoute } from "./services/typeNames.js";
+import { routesGeo } from "./services/routeGeo.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
 import { fileTypeFromBuffer } from "file-type";
@@ -519,6 +520,8 @@ r.delete("/operators/:id/pre-announce", adminAuth, (req, res) => {
 
 // ----- routes (Rodalia, etc) -----
 r.get("/routes", (_req, res) => res.json(getAllRoutes()));
+// Trazado de las rutas para el mapa (coordenadas de cada parada).
+r.get("/routes/geo", (_req, res) => res.json(routesGeo(getAllRoutes())));
 r.get("/regions", (_req, res) => res.json(getAvailableRegions()));
 r.get("/routes/export", adminAuth, (_req, res) => {
   const routes = getAllRoutes();

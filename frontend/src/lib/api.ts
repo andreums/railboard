@@ -116,6 +116,12 @@ export type Route = {
   turnbacks?: string[];
 };
 export type Place = { id: number; name: string; logo_url?: string | null };
+/** Ruta con coordenadas de sus paradas, para el mapa. */
+export type RouteGeo = {
+  code: string; name: string; network: string; operator: string; color: string;
+  stations: number; located: number;
+  points: { name: string; lat: number; lon: number }[];
+};
 export type Station = { id: number; name: string; short: string; logo_url?: string | null; pre_announce_ogg?: string | null; color: string; sort_order: number };
 export type DisplaySummary = { station: Station; config: Config; trains: Train[] };
 
@@ -178,6 +184,13 @@ export type Config = {
   language?: string;
   languages?: Language[];
   footerText?: string;
+  /** Avisos de texto libre por idioma (ver lib/notices.ts). */
+  notice_es?: string;
+  notice_ca?: string;
+  notice_en?: string;
+  notice_fr?: string;
+  notice_eu?: string;
+  notice_gl?: string;
   platformMin?: string;
   platformMax?: string;
   platformAllowEmpty?: boolean | string;
@@ -352,6 +365,7 @@ export const api = {
     return authFetch(`/train-types/${id}`, { method: "PUT", body: fd }).then((r) => r.json());
   },
   deleteTrainType: (id: number) => json(`/train-types/${id}`, { method: "DELETE" }),
+  getRoutesGeo: (): Promise<RouteGeo[]> => json("/routes/geo"),
   /** Quita el logo de producto ("product") o el icono de línea ("line"); no se regenera solo. */
   removeTrainTypeLogo: (id: number, kind: "product" | "line"): Promise<TrainType[]> =>
     authFetch(`/train-types/${id}/logo/${kind}`, { method: "DELETE" }).then((r) => r.json()),

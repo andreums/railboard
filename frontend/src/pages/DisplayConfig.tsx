@@ -5,10 +5,11 @@ import { api, fileUrl, type Config, type DisplaySummary, type Operator, type Tra
 import { LANGUAGES, type Language } from "../lib/i18n";
 import { announceTrain } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
-import { buildPlatformOptions, buildSectorOptions } from "../lib/trainOptions";
+import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
 import { fetchRegions } from "../services/routeApi";
 import AdminShell, { adminRootClass, useAdminTheme } from "../components/admin/AdminShell";
 import { confirmDialog, noticeDialog, promptDialog } from "../components/admin/dialogs";
+import NoticeFields from "../components/admin/NoticeFields";
 
 const defaultConfig = (stationName = ""): Config => ({
   station_name: stationName,
@@ -731,6 +732,9 @@ export default function DisplayConfigPage() {
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Pie</label>
                 <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.footerText || ""} onChange={(e) => update({ footerText: e.target.value })} />
               </div>
+              <div className="sm:col-span-2">
+                <NoticeFields config={displayedConfig} onChange={update} />
+              </div>
             </div>
           </div>
           </section>
@@ -1035,7 +1039,7 @@ export default function DisplayConfigPage() {
                   <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.platform && editingTrain.platform !== "-" ? editingTrain.platform : ""} onChange={(e) => setEditingTrain({ ...editingTrain, platform: e.target.value })}>
                     {modalPlatformOptions.map((platform) => (
                       <option key={platform || "empty"} value={platform}>
-                        {platform ? `Vía ${platform}` : "— Sin vía —"}
+                        {platformLabel(platform)}
                       </option>
                     ))}
                   </select>

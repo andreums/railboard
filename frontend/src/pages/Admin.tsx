@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, useRef } from "react";
 import { Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, Monitor, Palette, Mic, Volume2, GitBranch, X, Info, Settings, Compass, Plus, LayoutList, MonitorSmartphone, Trash2, FileText, Pin, CheckCircle2, XCircle, RefreshCw, ExternalLink, Zap } from "lucide-react";
 import { api, connectWS, fileUrl, type Config, type Place, type Train, type Route, type Operator, type TrainType, type Station, type DisplaySummary } from "../lib/api";
 import { fetchNetworks, fetchStations, reloadRailwayRoutes, type RailwayReloadStats } from "../services/routeApi";
@@ -8,11 +8,13 @@ import ServicesPanel from "../components/admin/ServicesPanel";
 import RoutesPanel from "../components/admin/RoutesPanel";
 import WSLogPanel from "../components/admin/WSLogPanel";
 import { CatalogFilterBar, LogoActions, LogoPreview, originOptions } from "../components/admin/CatalogReview";
+import NoticeFields from "../components/admin/NoticeFields";
+const RouteMapPanel = lazy(() => import("../components/admin/RouteMapPanel"));
 import { EMPTY_OPERATOR_FILTER, EMPTY_TYPE_FILTER, filterOperators, filterTrainTypes, logoOrigin, networkOfType, typeNetworks, type LogoOrigin } from "../lib/catalogFilters";
 import { LANGUAGES, type Language } from "../lib/i18n";
 import { speak, loadVoiceSettings, getVoices, defaultTemplate, getAnnouncementTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
-import { buildPlatformOptions, buildSectorOptions } from "../lib/trainOptions";
+import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
 import { confirmDialog, promptDialog } from "../components/admin/dialogs";
 import AdminShell, { ADMIN_SECTIONS, adminRootClass, adminSectionLabel, useAdminTheme, type AdminSection } from "../components/admin/AdminShell";
 
@@ -1387,6 +1389,9 @@ export default function Admin() {
                     onChange={(e) => setConfig({ ...config, footerText: e.target.value })}
                   />
                 </div>
+                <div className="mt-4">
+                  <NoticeFields config={config} onChange={(patch) => setConfig({ ...config, ...patch })} />
+                </div>
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -1776,6 +1781,7 @@ export default function Admin() {
                                 onChange={(e) => updateDisplayConfig(s.id, { footerText: e.target.value })}
                               />
                             </div>
+                            <NoticeFields config={cfg} onChange={(patch) => updateDisplayConfig(s.id, patch)} />
 
                             <div className="flex flex-wrap gap-2">
                               <button
@@ -2042,6 +2048,12 @@ export default function Admin() {
           )}
 
           {/* Routes Tab */}
+          {activeTab === "map" && (
+            <Suspense fallback={<p className="text-sm text-slate-500">Cargando mapa…</p>}>
+              <RouteMapPanel />
+            </Suspense>
+          )}
+
           {activeTab === "routes" && (
             <div>
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -3053,7 +3065,7 @@ export default function Admin() {
                 >
                   {editingPlatformOptions.map((platform) => (
                     <option key={platform || "empty"} value={platform}>
-                      {platform ? `Vía ${platform}` : "— Sin vía —"}
+                      {platformLabel(platform)}
                     </option>
                   ))}
                 </select>

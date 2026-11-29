@@ -71,6 +71,7 @@ export const i18n: Record<Language, Record<string, string>> = {
     "station-of": "Estación de",
     "minute-short": "min",
     "cancelled": "Cancelado",
+    "bus-route": "Todo el recorrido se realiza por carretera",
     "boarding": "Embarque",
   },
   ca: {
@@ -134,6 +135,7 @@ export const i18n: Record<Language, Record<string, string>> = {
     "station-of": "Estació de",
     "minute-short": "min",
     "cancelled": "Cancel·lat",
+    "bus-route": "Tot el recorregut es fa per carretera",
     "boarding": "Embarcament",
   },
   en: {
@@ -197,6 +199,7 @@ export const i18n: Record<Language, Record<string, string>> = {
     "station-of": "Station",
     "minute-short": "min",
     "cancelled": "Cancelled",
+    "bus-route": "The whole journey is by road",
     "boarding": "Boarding",
   },
   fr: {
@@ -260,6 +263,7 @@ export const i18n: Record<Language, Record<string, string>> = {
     "station-of": "Gare de",
     "minute-short": "min",
     "cancelled": "Annulé",
+    "bus-route": "Tout le trajet se fait par la route",
     "boarding": "Embarquement",
   },
   eu: {
@@ -323,6 +327,7 @@ export const i18n: Record<Language, Record<string, string>> = {
     "station-of": "Geltokia",
     "minute-short": "min",
     "cancelled": "Bertan behera",
+    "bus-route": "Ibilbide osoa errepidez egiten da",
     "boarding": "Igoera",
   },
   gl: {
@@ -386,6 +391,7 @@ export const i18n: Record<Language, Record<string, string>> = {
     "station-of": "Estación de",
     "minute-short": "min",
     "cancelled": "Cancelado",
+    "bus-route": "Todo o percorrido realízase por estrada",
     "boarding": "Embarque",
   },
 };

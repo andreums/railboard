@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { DialogHost } from "./dialogs";
 import {
   LayoutDashboard, ShieldCheck, FileJson, Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin,
-  ClipboardList, Monitor, Building, Palette, Mic, Volume2, Menu, X, Sun, Moon, type LucideIcon,
+  ClipboardList, Monitor, Building, Palette, Mic, Volume2, Menu, X, Sun, Moon, Map as MapIcon, type LucideIcon,
 } from "lucide-react";
 
 /**
@@ -13,11 +13,11 @@ import {
 
 export type AdminSection =
   | "dashboard" | "station" | "displays" | "trains" | "routes" | "operators" | "types" | "styles"
-  | "places" | "services" | "locutions" | "voice" | "validation" | "import";
+  | "places" | "services" | "locutions" | "voice" | "validation" | "import" | "map";
 
 export const ADMIN_SECTIONS: AdminSection[] = [
   "dashboard", "station", "displays", "trains", "routes", "operators", "types", "styles",
-  "places", "services", "locutions", "voice", "validation", "import",
+  "places", "services", "locutions", "voice", "validation", "import", "map",
 ];
 
 export const ADMIN_NAV: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
@@ -33,6 +33,7 @@ export const ADMIN_NAV: { label: string; items: { id: AdminSection; label: strin
     label: "Infraestructura ferroviaria",
     items: [
       { id: "routes", label: "Rutas", icon: RouteIcon },
+      { id: "map", label: "Mapa de rutas", icon: MapIcon },
       { id: "operators", label: "Operadores", icon: Building2 },
       { id: "trains", label: "Trenes", icon: TrainIcon },
       { id: "types", label: "Tipos de tren", icon: Tags },

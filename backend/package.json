@@ -10,7 +10,8 @@
     "backup": "sh scripts/backup.sh",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed:tarragona": "node src/seed-tarragona.js"
+    "seed:tarragona": "node src/seed-tarragona.js",
+    "import:stations": "node src/scripts/import-stations.js"
   },
   "dependencies": {
     "adm-zip": "^0.5.18",

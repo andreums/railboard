@@ -12,6 +12,9 @@ import Flap from "../components/board/Flap";
 import FitText from "../components/board/FitText";
 import { departureOrderKey } from "../lib/boardOrder";
 import { computeBoardLayout, pct, UPPER, LOWER } from "../lib/boardLayout";
+import { activeNotices } from "../lib/notices";
+import { isBusPlatform } from "../lib/trainOptions";
+import { Bus } from "lucide-react";
 
 const SUPPORTED_LANGUAGES = new Set<string>(["es", "ca", "en", "fr", "eu", "gl"]);
 
@@ -347,8 +350,15 @@ export default function Display() {
   // Como en ADIF ("show-all-trains"): se listan TODOS los trenes y la tabla
   // se desplaza (rueda/táctil) con la cabecera fija.
   const visibleRows = rows;
+  // Aviso de texto libre (como la franja "i" de ADIF): el del idioma actual o,
+  // si ese idioma no tiene, el primero configurado. Ocupa la última línea.
+  const notices = activeNotices(config, displayLanguages);
+  const notice = notices.find((n) => n.lang === lang) || notices[0] || null;
+  const [noticeTitle, ...noticeRest] = notice ? notice.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : [];
+  const noticeBody = noticeRest.join(" ");
+  const tableRows = notice ? Math.max(1, layout.trainRows - 1) : layout.trainRows;
   // Si no hay trenes, la fila del aviso ocupa una línea.
-  const emptyRows = Math.max(0, layout.trainRows - Math.max(1, visibleRows.length));
+  const emptyRows = Math.max(0, tableRows - Math.max(1, visibleRows.length));
   const cell = (width: number, height: string, extra?: React.CSSProperties): React.CSSProperties => ({
     width: pct(width),
     height,
@@ -434,7 +444,7 @@ export default function Display() {
         className="rb-scroll-hidden"
         style={{
           flexShrink: 0,
-          height: `calc(${lineH} * ${layout.trainRows})`,
+          height: `calc(${lineH} * ${tableRows})`,
           overflowY: "auto",
           overscrollBehavior: "contain",
         }}
@@ -453,6 +463,8 @@ export default function Display() {
           const dim = isCancelled ? 0.5 : 1;
 
           const platform = train.platform && train.platform !== "-" && train.platform !== "?" ? train.platform : "";
+          // Vía "BUS": el servicio se hace por carretera (icono de autobús, como ADIF).
+          const isBus = isBusPlatform(platform);
           const sector = train.sector && train.sector !== "-" ? train.sector : "";
           const platText = platform
             ? sector
@@ -555,7 +567,16 @@ export default function Display() {
 
               {/* VÍA */}
               <div style={cell(C.platform, UP, { fontSize: "50%", justifyContent: "center" })}>
-                <Flap flapKey={platText}>{platText}</Flap>
+                {isBus ? (
+                  <Flap flapKey="bus">
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.15em", fontSize: "70%" }}>
+                      <Bus aria-hidden="true" style={{ width: "1.2em", height: "1.2em" }} strokeWidth={1.75} />
+                      BUS
+                    </span>
+                  </Flap>
+                ) : (
+                  <Flap flapKey={platText}>{platText}</Flap>
+                )}
               </div>
 
               {/* ═══ LÍNEA INFERIOR — 40%, letra 32% ═══ */}
@@ -584,9 +605,11 @@ export default function Display() {
 
               {/* INFORMACIÓN (bajo producto + número + vía) */}
               <div style={cell(C.info, LO, { fontSize: "32%", gap: "0.4em" })}>
-                {hasObservations && (
+                {hasObservations ? (
                   <ScrollText text={train.observations!} color="#5FE0AF" fontSize="100%" />
-                )}
+                ) : isBus ? (
+                  <ScrollText key={`bus-${lang}`} text={t("bus-route", lang)} color="#5FE0AF" fontSize="100%" />
+                ) : null}
               </div>
             </div>
           );
@@ -620,6 +643,39 @@ export default function Display() {
           );
         })}
       </div>
+
+      {/* ══════════ AVISO (franja "i", una línea del panel) ══════════ */}
+      {notice && (
+        <section
+          role="status"
+          aria-label="Aviso"
+          lang={notice.lang}
+          style={{
+            flexShrink: 0,
+            height: lineH,
+            fontSize: lineH,
+            display: "flex",
+            alignItems: "center",
+            backgroundColor: "#86DDB2",
+            color: headerColor,
+            overflow: "hidden",
+          }}
+        >
+          <div aria-hidden="true" style={{ width: pct(C.time * 0.75), display: "flex", justifyContent: "center", fontSize: "70%", fontWeight: 900, fontFamily: "Georgia, 'Times New Roman', serif", lineHeight: 1 }}>
+            i
+          </div>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: "0.04em", paddingRight: "1%" }}>
+            <div style={{ fontSize: "40%", fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.1 }}>
+              {noticeTitle}
+            </div>
+            {noticeBody && (
+              <div style={{ fontSize: "36%", fontWeight: 600, height: "1.2em", lineHeight: 1.2 }}>
+                <ScrollText key={`notice-${notice.lang}`} text={noticeBody} color={headerColor} fontSize="100%" />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ══════════ PIE (rótulo deslizante) ══════════ */}
       <footer style={{

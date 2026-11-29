@@ -33,12 +33,22 @@ function buildRange(min?: string, max?: string) {
   return [minValue || maxValue].filter(Boolean);
 }
 
+/** Vía especial: el servicio se hace por carretera (autobús). */
+export const BUS_PLATFORM = "BUS";
+export const isBusPlatform = (platform?: string | null) => String(platform || "").trim().toUpperCase() === BUS_PLATFORM;
+
+/** Etiqueta para los selectores de vía del admin. */
+export const platformLabel = (platform: string) =>
+  !platform ? "— Sin vía —" : isBusPlatform(platform) ? "BUS (por carretera)" : `Vía ${platform}`;
+
+const withBus = (options: string[]) => (options.some(isBusPlatform) ? options : [...options, BUS_PLATFORM]);
+
 export function buildPlatformOptions(config?: Config | null, fallback: string[] = []) {
   const options = buildRange(config?.platformMin, config?.platformMax);
   if (options.length > 0) {
-    return isEnabled(config?.platformAllowEmpty) ? ["", ...options] : options;
+    return withBus(isEnabled(config?.platformAllowEmpty) ? ["", ...options] : options);
   }
-  return fallback.length > 0 ? (isEnabled(config?.platformAllowEmpty) ? ["", ...fallback] : fallback) : (isEnabled(config?.platformAllowEmpty) ? [""] : []);
+  return withBus(fallback.length > 0 ? (isEnabled(config?.platformAllowEmpty) ? ["", ...fallback] : fallback) : (isEnabled(config?.platformAllowEmpty) ? [""] : []));
 }
 
 export function buildSectorOptions(config?: Config | null, fallback: string[] = []) {
