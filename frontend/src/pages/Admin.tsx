@@ -7,6 +7,8 @@ import LogoImportPanel from "../components/admin/LogoImportPanel";
 import ServicesPanel from "../components/admin/ServicesPanel";
 import RoutesPanel from "../components/admin/RoutesPanel";
 import WSLogPanel from "../components/admin/WSLogPanel";
+import { CatalogFilterBar, LogoPreview, originOptions } from "../components/admin/CatalogReview";
+import { EMPTY_OPERATOR_FILTER, EMPTY_TYPE_FILTER, filterOperators, filterTrainTypes, networkOfType, typeNetworks, type LogoOrigin } from "../lib/catalogFilters";
 import { LANGUAGES, type Language } from "../lib/i18n";
 import { speak, loadVoiceSettings, getVoices, defaultTemplate, getAnnouncementTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
@@ -336,6 +338,11 @@ export default function Admin() {
   const [trains, setTrains] = useState<Train[]>([]);
   const [operators, setOperators] = useState<Operator[]>([]);
   const [trainTypes, setTrainTypes] = useState<TrainType[]>([]);
+  const [typeFilter, setTypeFilter] = useState(EMPTY_TYPE_FILTER);
+  const [operatorFilter, setOperatorFilter] = useState(EMPTY_OPERATOR_FILTER);
+  const filteredTypes = useMemo(() => filterTrainTypes(trainTypes, routes, typeFilter), [trainTypes, routes, typeFilter]);
+  const typeNetworkOptions = useMemo(() => typeNetworks(trainTypes, routes), [trainTypes, routes]);
+  const filteredOperators = useMemo(() => filterOperators(operators, operatorFilter), [operators, operatorFilter]);
   const [modal, setModal] = useState<Notification | null>(null);
   const [editingTrain, setEditingTrain] = useState<Train | null>(null);
   const [editFormData, setEditFormData] = useState<Partial<Train>>({});
@@ -2161,13 +2168,23 @@ export default function Admin() {
                   </div>
                 ) : (
                   <div className="space-y-3 mb-6">
-                    {operators.map((op) => (
-                      <div key={op.id} className="border border-slate-200 rounded-lg p-4 flex items-center justify-between bg-white">
-                        <div className="flex items-center gap-3">
-                          {op.logo_url && (
-                            <img src={fileUrl(op.logo_url)!} alt={op.name} className="h-8 w-auto max-w-[7rem] rounded object-contain" onError={(e) => handleImgError(e, op.name)} />
-                          )}
-                          <span className="text-slate-900 font-semibold">{op.name}</span>
+                    <CatalogFilterBar
+                      query={operatorFilter.query}
+                      onQuery={(query) => setOperatorFilter({ ...operatorFilter, query })}
+                      placeholder="Nombre del operador"
+                      selects={[
+                        { label: "Logo", value: operatorFilter.logo, onChange: (v) => setOperatorFilter({ ...operatorFilter, logo: v as LogoOrigin | "" }), options: originOptions("Todos") },
+                      ]}
+                      shown={filteredOperators.length}
+                      total={operators.length}
+                      onClear={() => setOperatorFilter(EMPTY_OPERATOR_FILTER)}
+                    />
+                    {filteredOperators.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Ningún operador coincide con los filtros.</p>}
+                    {filteredOperators.map((op) => (
+                      <div key={op.id} className="border border-slate-200 rounded-lg p-4 flex items-center justify-between gap-4 bg-white">
+                        <div className="flex min-w-0 items-center gap-4">
+                          <LogoPreview url={op.logo_url} alt={op.name} label="Logo" wide />
+                          <span className="truncate text-slate-900 font-semibold">{op.name}</span>
                         </div>
                         <div className="flex gap-2">
                           <button
@@ -2250,20 +2267,38 @@ export default function Admin() {
                   </div>
                 ) : (
                   <div className="space-y-3 mb-6">
-                    {trainTypes.map((tt) => (
-                      <div key={tt.id} className="border border-slate-200 rounded-lg p-4 flex items-center justify-between bg-white">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="w-4 h-4 rounded-full flex-shrink-0"
-                            style={{ backgroundColor: tt.color }}
-                          ></div>
-                          <div>
-                            <span className="text-slate-900 font-bold font-mono">{tt.code}</span>
-                            <span className="text-slate-500 text-sm ml-2">{tt.name}</span>
+                    <CatalogFilterBar
+                      query={typeFilter.query}
+                      onQuery={(query) => setTypeFilter({ ...typeFilter, query })}
+                      placeholder="Código o nombre (p. ej. MA-C4, Rodalies)"
+                      selects={[
+                        {
+                          label: "Red",
+                          value: typeFilter.network,
+                          onChange: (network) => setTypeFilter({ ...typeFilter, network }),
+                          options: [{ value: "", label: "Todas" }, ...typeNetworkOptions.map((n) => ({ value: n, label: n })), { value: "__none__", label: "Sin red en el dataset" }],
+                        },
+                        { label: "Logo de producto", value: typeFilter.logo, onChange: (v) => setTypeFilter({ ...typeFilter, logo: v as LogoOrigin | "" }), options: originOptions("Todos") },
+                        { label: "Icono de línea", value: typeFilter.icon, onChange: (v) => setTypeFilter({ ...typeFilter, icon: v as LogoOrigin | "" }), options: originOptions("Todos") },
+                      ]}
+                      shown={filteredTypes.length}
+                      total={trainTypes.length}
+                      onClear={() => setTypeFilter(EMPTY_TYPE_FILTER)}
+                    />
+                    {filteredTypes.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Ningún tipo coincide con los filtros.</p>}
+                    {filteredTypes.map((tt) => (
+                      <div key={tt.id} className="border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4 bg-white">
+                        <div className="flex min-w-0 flex-wrap items-center gap-4">
+                          <div className="flex min-w-[12rem] items-center gap-3">
+                            <div className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: tt.color }} title={tt.color}></div>
+                            <div className="min-w-0">
+                              <div className="text-slate-900 font-bold font-mono">{tt.code}</div>
+                              <div className="truncate text-slate-500 text-sm">{tt.name}</div>
+                              <div className="truncate text-xs text-slate-400">{networkOfType(tt, routes) || "Sin red en el dataset"}</div>
+                            </div>
                           </div>
-                          {tt.logo_url && (
-                            <img src={fileUrl(tt.logo_url)!} alt={tt.name} className="w-6 h-6 object-contain" onError={(e) => handleImgError(e, tt.name)} />
-                          )}
+                          <LogoPreview url={tt.logo_url} alt={`Logo ${tt.code}`} label="Producto" wide />
+                          <LogoPreview url={tt.destination_icon_url} alt={`Icono ${tt.code}`} label="Línea" />
                         </div>
                         <div className="flex gap-2">
                           <button
@@ -2947,8 +2982,8 @@ export default function Admin() {
                     onChange={(e) => setEditFormData({ ...editFormData, train_type_id: e.target.value ? Number(e.target.value) : null })}
                   >
                     <option value="">— Sin tipo —</option>
-                    {trainTypes.map((tt) => (
-                      <option key={tt.id} value={tt.id}>{tt.name}</option>
+                    {[...trainTypes].sort((a, b) => a.code.localeCompare(b.code, "es", { numeric: true })).map((tt) => (
+                      <option key={tt.id} value={tt.id}>{tt.code} · {tt.name}</option>
                     ))}
                   </select>
                 </div>

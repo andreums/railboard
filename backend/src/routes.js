@@ -7,6 +7,7 @@ import { nextTrainNumber } from "./services/trainNumbers.js";
 import { ensureOperatorLogos, writeOperatorLogo } from "./services/operatorLogos.js";
 import { ensureTypeIcons } from "./services/typeIcons.js";
 import { ensureProductLogos } from "./services/productLogos.js";
+import { typeNameForRoute } from "./services/typeNames.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
 import { fileTypeFromBuffer } from "file-type";
@@ -162,12 +163,21 @@ function ensureLearnedRailData() {
 
   ensureOperatorLogos();
 
-  const knownTypes = trainTypes.list().map((t) => t.code);
+  const existingTypes = trainTypes.list();
+  const knownTypes = existingTypes.map((t) => t.code);
   for (const route of railRoutes) {
     const code = routeTypeCode(route);
     if (!knownTypes.includes(code)) {
-      trainTypes.create({ code, name: route.name, color: route.color });
+      trainTypes.create({ code, name: typeNameForRoute(route), color: route.color });
       knownTypes.push(code);
+      continue;
+    }
+    // Tipos aprendidos antes con el nombre del recorrido: pasan al del servicio.
+    // Un nombre puesto a mano (distinto del de la ruta) no se toca.
+    const existing = existingTypes.find((t) => t.code === code);
+    const serviceName = typeNameForRoute(route);
+    if (existing && existing.name === route.name && serviceName !== route.name) {
+      trainTypes.update(existing.id, { name: serviceName });
     }
   }
   ensureTypeIcons();

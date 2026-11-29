@@ -112,6 +112,8 @@ export type Route = {
   numbers: string[];
   stations: string[];
   notes?: string;
+  typeCode?: string;
+  turnbacks?: string[];
 };
 export type Place = { id: number; name: string; logo_url?: string | null };
 export type Station = { id: number; name: string; short: string; logo_url?: string | null; pre_announce_ogg?: string | null; color: string; sort_order: number };
