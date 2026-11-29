@@ -10,6 +10,7 @@ import WSLogPanel from "../components/admin/WSLogPanel";
 import { CatalogFilterBar, LogoActions, LogoPreview, originOptions } from "../components/admin/CatalogReview";
 import NoticeFields from "../components/admin/NoticeFields";
 import VoiceOptions from "../components/admin/VoiceOptions";
+import RoutePicker from "../components/admin/RoutePicker";
 import { loadOfflineVoices } from "../lib/offlineVoices";
 const RouteMapPanel = lazy(() => import("../components/admin/RouteMapPanel"));
 import { EMPTY_OPERATOR_FILTER, EMPTY_TYPE_FILTER, filterOperators, filterTrainTypes, logoOrigin, networkOfType, typeNetworks, type LogoOrigin } from "../lib/catalogFilters";
@@ -643,9 +644,10 @@ export default function Admin() {
     }
   };
 
+  const [genRouteCode, setGenRouteCode] = useState("");
   const handleGenerateRandomTrain = async () => {
     try {
-      await api.generateRandomTrain(selectedTrainStationId ?? undefined);
+      await api.generateRandomTrain(selectedTrainStationId ?? undefined, genRouteCode || undefined);
       await refreshLive();
       showNotification("success", "Tren generado", "Nuevo tren agregado al panel");
     } catch (err: any) {
@@ -1910,6 +1912,15 @@ export default function Admin() {
                       >
                         <Plus size={16} aria-hidden="true" /> Añadir tren manual
                       </button>
+                      <div className="sm:col-span-2">
+                        <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Ruta para «Generar 1 Tren»</label>
+                        <RoutePicker
+                          routes={routes}
+                          stationName={stations.find((s) => s.id === selectedTrainStationId)?.name}
+                          value={genRouteCode}
+                          onChange={setGenRouteCode}
+                        />
+                      </div>
                       <button
                         onClick={guarded("genOne", handleGenerateRandomTrain)}
                         disabled={busyAction !== null}

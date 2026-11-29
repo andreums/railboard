@@ -872,7 +872,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   const routePool = requestedRegion
     ? routePoolSource.filter((route) => getRouteRegion(route) === requestedRegion)
     : routePoolSource;
-  if (!routePool.length) {
+  if (!routePool.length && !req.body?.route_code) {
     return res.status(400).json({
       error: requestedRegion
         ? `No hay rutas disponibles para la región "${requestedRegion}" en este display.`
@@ -882,7 +882,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   const existing = listTrains().filter((t) => !["Departed", "Arrived"].includes(t.status));
   const routeCounts = new Map();
   for (const train of existing) routeCounts.set(train.type_code, (routeCounts.get(train.type_code) || 0) + 1);
-  const pool = routePool.map((r) => ({ route: r, count: routeCounts.get(routeTypeCode(r)) || 0 }));
+  const pool = (routePool.length ? routePool : railRoutes).map((r) => ({ route: r, count: routeCounts.get(routeTypeCode(r)) || 0 }));
   const weights = pool.map((p) => 1 / (1 + p.count));
   const totalWeight = weights.reduce((s, w) => s + w, 0);
   let pick = Math.random() * totalWeight;
@@ -891,7 +891,11 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
     pick -= weights[i];
     if (pick <= 0) { chosenIndex = i; break; }
   }
-  const route = pool[chosenIndex % pool.length].route;
+  // Ruta elegida por el usuario (route_code) o, si no, una al azar ponderada.
+  const requestedCode = String(req.body?.route_code || "").trim();
+  const requestedRoute = requestedCode ? railRoutes.find((r) => r.code === requestedCode) : null;
+  if (requestedCode && !requestedRoute) return res.status(400).json({ error: `Ruta desconocida: ${requestedCode}` });
+  const route = requestedRoute || pool[chosenIndex % pool.length].route;
   const routeStationIndex = stationIndex(route.stations, station);
   const currentIndex = routeStationIndex >= 0 ? routeStationIndex : 0;
   const direction = currentIndex === 0 ? 1 : currentIndex === route.stations.length - 1 ? -1 : randomItem([-1, 1]);

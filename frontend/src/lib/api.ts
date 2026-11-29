@@ -323,8 +323,12 @@ export const api = {
   deleteTrain: (id: number) => json(`/trains/${id}`, { method: "DELETE" }),
   clearTrains: (stationId?: number) =>
     json(stationId != null ? `/trains?station_id=${stationId}` : "/trains", { method: "DELETE", headers: { "X-Confirm": "yes" } }),
-  generateRandomTrain: (stationId?: number): Promise<Train> =>
-    json("/generate-random-train", { method: "POST", body: JSON.stringify(stationId != null ? { station_id: stationId } : {}) }),
+  /** Genera un tren; con `routeCode`, de esa ruta (si no, una al azar de las que pasan por el display). */
+  generateRandomTrain: (stationId?: number, routeCode?: string): Promise<Train> =>
+    json("/generate-random-train", {
+      method: "POST",
+      body: JSON.stringify({ ...(stationId != null ? { station_id: stationId } : {}), ...(routeCode ? { route_code: routeCode } : {}) }),
+    }),
   generateTrainFromRoute: (code: string, options?: { operator_id?: number; observations?: string }): Promise<Train> =>
     json(`/trains/from-route/${encodeURIComponent(code)}`, { method: "POST", body: JSON.stringify(options || {}) }),
 

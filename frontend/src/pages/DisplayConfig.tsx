@@ -6,6 +6,7 @@ import { LANGUAGES, type Language } from "../lib/i18n";
 import { announceTrain, placeholdersToAsk, stopSpeaking, speak, getVoices, loadVoiceSettings, getVoiceURIForLanguage, renderTemplate, getAnnouncementTemplate, ANNOUNCEMENT_GROUPS, ANNOUNCEMENT_TYPE_LABELS, type AnnouncementType } from "../lib/tts";
 import { loadOfflineVoices } from "../lib/offlineVoices";
 import VoiceOptions from "../components/admin/VoiceOptions";
+import RoutePicker from "../components/admin/RoutePicker";
 import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
 import { fetchRegions } from "../services/routeApi";
@@ -201,12 +202,13 @@ export default function DisplayConfigPage() {
     }
   };
 
+  const [genRouteCode, setGenRouteCode] = useState("");
   const generateTrain = async () => {
     if (!displayedStation) return;
     try {
       setBusy(true);
       setError(null);
-      await api.generateRandomTrain(displayedStation.id);
+      await api.generateRandomTrain(displayedStation.id, genRouteCode || undefined);
       await reloadTrains();
     } catch (err: any) {
       setError(err?.message || "No se pudo generar el tren");
@@ -866,9 +868,12 @@ export default function DisplayConfigPage() {
                 <button onClick={() => openTrainEditor()} disabled={busy || trainSaving} className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
                   Añadir tren
                 </button>
-                <button onClick={generateTrain} disabled={busy} className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
-                  Generar
-                </button>
+                <div className="flex min-w-[16rem] max-w-md flex-1 gap-2">
+                  <RoutePicker stationName={displayedStation?.name} value={genRouteCode} onChange={setGenRouteCode} className="!py-2" />
+                  <button onClick={generateTrain} disabled={busy} className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+                    Generar
+                  </button>
+                </div>
                 <button onClick={exportTrains} disabled={busy} className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
                   Exportar trenes
                 </button>
