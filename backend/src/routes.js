@@ -10,6 +10,7 @@ import { ensureProductLogos, writeProductLogo } from "./services/productLogos.js
 import { typeNameForRoute } from "./services/typeNames.js";
 import { routesGeo } from "./services/routeGeo.js";
 import { stationCatalog, findCatalogStation } from "./services/stationCatalog.js";
+import { listOfflineVoices, synthesize, TtsError } from "./services/offlineTts.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
 import { fileTypeFromBuffer } from "file-type";
@@ -521,6 +522,18 @@ r.delete("/operators/:id/pre-announce", adminAuth, (req, res) => {
 
 // ----- routes (Rodalia, etc) -----
 r.get("/routes", (_req, res) => res.json(getAllRoutes()));
+// Voces sin conexión (Piper). Públicas: el display las usa para la megafonía.
+r.get("/tts/voices", (_req, res) => res.json(listOfflineVoices()));
+r.get("/tts/speak", async (req, res) => {
+  try {
+    const file = await synthesize(String(req.query.voice || ""), String(req.query.text || ""));
+    res.set("Cache-Control", "public, max-age=86400");
+    res.type("audio/wav").sendFile(file);
+  } catch (err) {
+    const status = err instanceof TtsError ? err.status : 500;
+    res.status(status).json({ error: err.message || "Error de síntesis" });
+  }
+});
 // Trazado de las rutas para el mapa (coordenadas de cada parada).
 r.get("/routes/geo", (_req, res) => res.json(routesGeo(getAllRoutes())));
 r.get("/regions", (_req, res) => res.json(getAvailableRegions()));

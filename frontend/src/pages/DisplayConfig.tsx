@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Volume2, X, Monitor, ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { api, fileUrl, type Config, type DisplaySummary, type Operator, type Train, type TrainType } from "../lib/api";
 import { LANGUAGES, type Language } from "../lib/i18n";
-import { announceTrain } from "../lib/tts";
+import { announceTrain, stopSpeaking, renderTemplate, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, type AnnouncementType } from "../lib/tts";
+import { loadOfflineVoices } from "../lib/offlineVoices";
 import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
 import { fetchRegions } from "../services/routeApi";
@@ -99,6 +100,11 @@ export default function DisplayConfigPage() {
   useEffect(() => {
     void load();
   }, [stationId]);
+
+  // Voces sin conexión del servidor (Piper) para la megafonía, si están instaladas.
+  useEffect(() => {
+    void loadOfflineVoices();
+  }, []);
 
   useEffect(() => {
     if (!editingTrain) return;
@@ -248,20 +254,53 @@ export default function DisplayConfigPage() {
     }
   };
 
+  /** Dice la locución en cada idioma elegido, uno detrás de otro. */
+  const announceSeq = useRef(0);
+  const announceConfig = () => ({ ...(globalConfig || {}), ...(displayedConfig || {}) });
+  const runAnnouncement = async (train: any, langs: Language[], type?: AnnouncementType) => {
+    if (!displayedConfig) return;
+    const seq = ++announceSeq.current;
+    stopSpeaking();
+    for (const lang of langs) {
+      if (seq !== announceSeq.current) return; // se ha detenido o empezado otra
+      await announceTrain(train, announceConfig(), undefined, lang, type);
+    }
+  };
+  const stopAnnouncement = () => {
+    announceSeq.current++;
+    stopSpeaking();
+  };
+  /** Con varios idiomas configurados, pregunta en cuáles anunciar. */
+  const [announcePick, setAnnouncePick] = useState<{ train: any } | null>(null);
+  /** Abre el panel de locuciones: un altavoz por idioma y por tipo de anuncio. */
+  const requestAnnouncement = (train: any) => setAnnouncePick({ train });
+
   const announceRow = async (train: Train) => {
     if (!displayedStation || !displayedConfig) return;
     try {
       setAnnouncingId(train.id);
-      announceTrain(
-        train as any,
-        {
-          ...(globalConfig || {}),
-          ...(displayedConfig || {}),
-        }
-      );
+      requestAnnouncement(train);
     } finally {
       window.setTimeout(() => setAnnouncingId((current) => (current === train.id ? null : current)), 1000);
     }
+  };
+
+  /** Locución del tren que se está editando, con los datos del formulario (sin guardar). */
+  const announceEditing = () => {
+    if (!editingTrain || !displayedConfig) return;
+    const type = trainTypes.find((t) => t.id === editingTrain.train_type_id);
+    const op = operators.find((o) => o.id === editingTrain.operator_id);
+    requestAnnouncement(
+      {
+        ...(editingTrain as any),
+        type_name: type?.name ?? (editingTrain as any).type_name,
+        type_code: type?.code ?? (editingTrain as any).type_code,
+        operator_name: op?.name ?? (editingTrain as any).operator_name,
+        type_pre_announce: type?.pre_announce_ogg ?? null,
+        operator_pre_announce: op?.pre_announce_ogg ?? null,
+        stops: editingStopsText.split(/\n|;/).map((s) => s.trim()).filter(Boolean),
+      },
+    );
   };
 
   const openTrainEditor = (train?: Train) => {
@@ -934,6 +973,63 @@ export default function DisplayConfigPage() {
         </div>
       </main>
 
+      {announcePick && (
+        <div className="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="announce-title" className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 id="announce-title" className="text-lg font-bold text-slate-900">Locuciones del tren {announcePick.train.number || ""}</h3>
+                <p className="mt-1 text-sm text-slate-500">Pulsa un altavoz para escuchar esa locución en ese idioma.</p>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" onClick={stopAnnouncement} className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">
+                  Detener
+                </button>
+                <button type="button" onClick={() => { stopAnnouncement(); setAnnouncePick(null); }} className="w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 flex items-center justify-center" aria-label="Cerrar">
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="mt-5 space-y-3">
+              {ANNOUNCEMENT_TYPES.map((type) => (
+                <section key={type} className="rounded-lg border border-slate-200 p-3">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-slate-800">{ANNOUNCEMENT_TYPE_LABELS[type]}</h4>
+                    {displayedLanguages.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => void runAnnouncement(announcePick.train, displayedLanguages, type)}
+                        className="text-xs font-medium text-blue-900 hover:underline"
+                      >
+                        Todos los idiomas seguidos
+                      </button>
+                    )}
+                  </div>
+                  <ul className="space-y-1.5">
+                    {displayedLanguages.map((lang) => {
+                      const text = renderTemplate(getAnnouncementTemplate(announceConfig() as any, type, lang), announcePick.train, lang);
+                      return (
+                        <li key={lang} className="flex items-start gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void runAnnouncement(announcePick.train, [lang], type)}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+                            aria-label={`${ANNOUNCEMENT_TYPE_LABELS[type]} en ${LANGUAGES[lang] || lang}`}
+                          >
+                            <Volume2 size={14} aria-hidden="true" /> {lang.toUpperCase()}
+                          </button>
+                          <span className="pt-1 text-xs text-slate-600 break-words">{text}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {editingTrain && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="dc-train-title" className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
@@ -1071,7 +1167,17 @@ export default function DisplayConfigPage() {
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-2 mt-5">
+              <div className="flex flex-wrap items-center justify-end gap-2 mt-5">
+                <button
+                  type="button"
+                  onClick={announceEditing}
+                  className="mr-auto inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                >
+                  <Volume2 size={16} aria-hidden="true" /> Escuchar locución
+                </button>
+                <button type="button" onClick={stopAnnouncement} className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50" aria-label="Detener la locución">
+                  Detener
+                </button>
                 <button onClick={() => setEditingTrain(null)} disabled={trainSaving} className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
                   Cancelar
                 </button>

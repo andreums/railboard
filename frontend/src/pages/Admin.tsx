@@ -9,10 +9,12 @@ import RoutesPanel from "../components/admin/RoutesPanel";
 import WSLogPanel from "../components/admin/WSLogPanel";
 import { CatalogFilterBar, LogoActions, LogoPreview, originOptions } from "../components/admin/CatalogReview";
 import NoticeFields from "../components/admin/NoticeFields";
+import VoiceOptions from "../components/admin/VoiceOptions";
+import { loadOfflineVoices } from "../lib/offlineVoices";
 const RouteMapPanel = lazy(() => import("../components/admin/RouteMapPanel"));
 import { EMPTY_OPERATOR_FILTER, EMPTY_TYPE_FILTER, filterOperators, filterTrainTypes, logoOrigin, networkOfType, typeNetworks, type LogoOrigin } from "../lib/catalogFilters";
 import { LANGUAGES, type Language } from "../lib/i18n";
-import { speak, loadVoiceSettings, getVoices, defaultTemplate, getAnnouncementTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
+import { speak, stopSpeaking, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, type AnnouncementTemplates, loadVoiceSettings, getVoices, defaultTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
 import { confirmDialog, promptDialog } from "../components/admin/dialogs";
@@ -67,7 +69,8 @@ type AnnouncementScenarioKey =
   | "information";
 
 const SAMPLE_DEPARTURE = {
-  number: "AVE 123",
+  number: "03141",
+  operator_name: "Renfe",
   type_name: "AVE",
   type_code: "AVE",
   origin: "Madrid Puerta de Atocha",
@@ -79,7 +82,8 @@ const SAMPLE_DEPARTURE = {
 };
 
 const SAMPLE_ARRIVAL = {
-  number: "AVE 123",
+  number: "03142",
+  operator_name: "Renfe",
   type_name: "AVE",
   type_code: "AVE",
   origin: "Barcelona Sants",
@@ -98,12 +102,12 @@ const ANNOUNCEMENT_SCENARIOS: Array<{
   {
     key: "departure",
     label: { es: "Salida", ca: "Eixida", en: "Departure", fr: "Départ", eu: "Irteera", gl: "Saída" },
-    build: (language) => renderTemplate(defaultTemplate("departures", language), SAMPLE_DEPARTURE),
+    build: (language) => renderTemplate(defaultTemplate("departures", language), SAMPLE_DEPARTURE, language),
   },
   {
     key: "arrival",
     label: { es: "Llegada", ca: "Arribada", en: "Arrival", fr: "Arrivée", eu: "Iritsiera", gl: "Chegada" },
-    build: (language) => renderTemplate(defaultTemplate("arrivals", language), SAMPLE_ARRIVAL),
+    build: (language) => renderTemplate(defaultTemplate("arrivals", language), SAMPLE_ARRIVAL, language),
   },
   {
     key: "delay",
@@ -212,10 +216,7 @@ const normalizeStationName = (value: string) =>
 
 const LANGUAGE_KEYS = Object.keys(LANGUAGES) as Language[];
 
-type AnnouncementTemplateSet = {
-  departures: string;
-  arrivals: string;
-};
+type AnnouncementTemplateSet = AnnouncementTemplates;
 
 type ValidationIssue = {
   level: "error" | "warning";
@@ -232,10 +233,8 @@ type ImportedRouteSummary = {
   issues: ValidationIssue[];
 };
 
-const buildTemplateDefaults = (language: Language): AnnouncementTemplateSet => ({
-  departures: defaultTemplate("departures", language),
-  arrivals: defaultTemplate("arrivals", language),
-});
+const buildTemplateDefaults = (language: Language): AnnouncementTemplateSet =>
+  Object.fromEntries(ANNOUNCEMENT_TYPES.map((type) => [type, defaultTemplate(type, language)])) as AnnouncementTemplateSet;
 
 const normalizeRouteKey = (value: string) =>
   String(value || "")
@@ -387,6 +386,13 @@ export default function Admin() {
   const [templateMap, setTemplateMap] = useState<Record<string, AnnouncementTemplateSet>>({});
   const [voicePreviewLanguage, setVoicePreviewLanguage] = useState<Language>("es");
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceSample, setVoiceSample] = useState({
+    type_name: "AVE", operator_name: "Renfe", number: "03141",
+    origin: "Madrid Puerta de Atocha", destination: "Barcelona Sants",
+    platform: "1", sector: "A", stops: "Zaragoza Delicias, Camp de Tarragona", status: "Scheduled",
+    scheduled_time: "13:57", expected_time: "14:09",
+  });
   const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>({ rate: 0.95, pitch: 1, volume: 1, voiceURI: "" });
   const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
   const [announcementModalLanguage, setAnnouncementModalLanguage] = useState<Language>("es");
@@ -506,10 +512,9 @@ export default function Admin() {
             const current = parsedTemplateMap?.[language];
             return [
               language,
-              {
-                departures: current?.departures || defaultTemplate("departures", language),
-                arrivals: current?.arrivals || defaultTemplate("arrivals", language),
-              },
+              Object.fromEntries(
+                ANNOUNCEMENT_TYPES.map((type) => [type, current?.[type] || defaultTemplate(type, language)]),
+              ) as AnnouncementTemplateSet,
             ];
           })
         )
@@ -544,6 +549,8 @@ export default function Admin() {
     refresh();
     const loadVoices = () => setVoices(getVoices());
     loadVoices();
+    // Voces sin conexión del servidor (Piper), si están instaladas.
+    loadOfflineVoices().then(loadVoices);
     window.speechSynthesis.onvoiceschanged = loadVoices;
     // Los avisos en directo solo refrescan datos vivos (trenes); nunca pisan
     // formularios con cambios sin guardar (idiomas, plantillas, voces…).
@@ -863,7 +870,9 @@ export default function Admin() {
       config ? { ...config, tts_voice_map: JSON.stringify(ttsVoiceMap) } : null,
       language
     );
-    speak(
+    // Una prueba nueva corta la anterior en lugar de encolarse detrás.
+    stopSpeaking();
+    const utterance = speak(
       text,
       {
         ...voiceSettings,
@@ -871,6 +880,20 @@ export default function Admin() {
       },
       language
     );
+    setSpeaking(true);
+    const done = () => setSpeaking(window.speechSynthesis.speaking);
+    utterance.onend = done;
+    utterance.onerror = done;
+  };
+  const cancelSpeak = () => {
+    stopSpeaking();
+    setSpeaking(false);
+  };
+  /** Tren de prueba para las plantillas (valores editables en la pestaña de voz). */
+  const sampleTrain = {
+    ...voiceSample,
+    type_code: voiceSample.type_name,
+    stops: voiceSample.stops.split(",").map((x) => x.trim()).filter(Boolean),
   };
 
   const buildAnnouncementText = (language: Language, scenario: AnnouncementScenarioKey) =>
@@ -2566,7 +2589,7 @@ export default function Admin() {
                       value={departureTmpl}
                       onChange={(e) => setDepartureTmpl(e.target.value)}
                     />
-                    <p className="text-xs text-slate-500 mt-1">Variables: {"{number}"} {"{type_name}"} {"{destination}"} {"{platform}"}</p>
+                    <p className="text-xs text-slate-500 mt-1">Variables: {"{service}"} (p. ej. «AVE de Renfe») {"{number}"} {"{type_name}"} {"{operator}"} {"{destination}"} {"{platform}"} {"{sector}"}</p>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
@@ -2578,7 +2601,7 @@ export default function Admin() {
                       value={arrivalTmpl}
                       onChange={(e) => setArrivalTmpl(e.target.value)}
                     />
-                    <p className="text-xs text-slate-500 mt-1">Variables: {"{number}"} {"{type_name}"} {"{origin}"} {"{platform}"}</p>
+                    <p className="text-xs text-slate-500 mt-1">Variables: {"{service}"} (p. ej. «AVE de Renfe») {"{number}"} {"{type_name}"} {"{operator}"} {"{origin}"} {"{platform}"} {"{sector}"}</p>
                   </div>
                 </div>
                 <button
@@ -2679,6 +2702,15 @@ export default function Admin() {
                   </p>
                 </div>
                 <div className="min-w-[220px]">
+                  {speaking && (
+                    <button
+                      type="button"
+                      onClick={cancelSpeak}
+                      className="mb-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 shadow-sm hover:bg-red-100"
+                    >
+                      <X size={16} aria-hidden="true" /> Detener la voz
+                    </button>
+                  )}
                   <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Idioma de prueba</label>
                   <select
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
@@ -2701,11 +2733,7 @@ export default function Admin() {
                     onChange={(e) => setConfig({ ...config, tts_voice: e.target.value })}
                   >
                     <option value="">Voz por defecto</option>
-                    {voices.map((v) => (
-                      <option key={v.voiceURI} value={v.voiceURI}>
-                        {v.name} {v.lang ? `· ${v.lang}` : ""}
-                      </option>
-                    ))}
+                    <VoiceOptions voices={voices} selected={config.tts_voice || ""} />
                   </select>
                   <div className="space-y-4 mt-5">
                     <div>
@@ -2757,19 +2785,39 @@ export default function Admin() {
                 </div>
 
                 <div className="lg:col-span-2 space-y-4">
+                  <fieldset className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <legend className="px-1 text-sm font-semibold text-slate-800">Datos de prueba para las plantillas</legend>
+                    <p className="mb-3 text-xs text-slate-500">
+                      Rellenan las variables al probar: {"{service}"} = tipo + operador, {"{number}"}, {"{origin}"}, {"{destination}"}, {"{platform}"}, {"{sector}"}, {"{stops}"}.
+                    </p>
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                      {([
+                        ["type_name", "Tipo ({type_name})"],
+                        ["operator_name", "Operador ({operator})"],
+                        ["number", "Número ({number})"],
+                        ["platform", "Vía ({platform})"],
+                        ["origin", "Origen ({origin})"],
+                        ["destination", "Destino ({destination})"],
+                        ["sector", "Sector ({sector})"],
+                        ["scheduled_time", "Hora programada"],
+                        ["expected_time", "Hora estimada ({delay} = diferencia)"],
+                        ["stops", "Paradas ({stops}), separadas por comas"],
+                      ] as const).map(([key, label]) => (
+                        <label key={key} className={`flex flex-col gap-1 text-xs font-semibold text-slate-600 ${key === "stops" ? "col-span-2 md:col-span-4" : ""}`}>
+                          {label}
+                          <input
+                            value={voiceSample[key]}
+                            onChange={(e) => setVoiceSample((prev) => ({ ...prev, [key]: e.target.value }))}
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-blue-900 focus:outline-none"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                   {LANGUAGE_KEYS.map((language) => {
                     const label = LANGUAGES[language];
                     const currentTemplates = templateMap[language] || buildTemplateDefaults(language);
                     const currentVoice = ttsVoiceMap[language] ?? "";
-                    const previewText = getAnnouncementTemplate(
-                      {
-                        ...config,
-                        tts_voice_map: JSON.stringify(ttsVoiceMap),
-                        announce_templates_map: JSON.stringify(templateMap),
-                      },
-                      "departures",
-                      language
-                    );
                     return (
                       <div
                         key={language}
@@ -2800,49 +2848,45 @@ export default function Admin() {
                               value={currentVoice}
                               onChange={(e) => setTtsVoiceMap((prev) => ({ ...prev, [language]: e.target.value }))}
                             >
-                              <option value="">Usar voz global</option>
-                              {voices.map((v) => (
-                                <option key={`${language}-${v.voiceURI}`} value={v.voiceURI}>
-                                  {v.name} {v.lang ? `· ${v.lang}` : ""}
-                                </option>
-                              ))}
+                              <option value="">Usar voz global (o la local del idioma)</option>
+                              <VoiceOptions voices={voices} language={language} selected={currentVoice} />
                             </select>
                           </div>
                           <div className="text-xs text-slate-500 md:self-end">
                             La voz seleccionada se aplicará automáticamente a los anuncios en este idioma.
                           </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Plantilla salidas</label>
-                            <textarea
-                              rows={4}
-                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 font-mono focus:border-blue-900 focus:outline-none resize-y"
-                              value={currentTemplates.departures}
-                              onChange={(e) =>
-                                setTemplateMap((prev) => ({
-                                  ...prev,
-                                  [language]: { ...(prev[language] || buildTemplateDefaults(language)), departures: e.target.value },
-                                }))
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Plantilla llegadas</label>
-                            <textarea
-                              rows={4}
-                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 font-mono focus:border-blue-900 focus:outline-none resize-y"
-                              value={currentTemplates.arrivals}
-                              onChange={(e) =>
-                                setTemplateMap((prev) => ({
-                                  ...prev,
-                                  [language]: { ...(prev[language] || buildTemplateDefaults(language)), arrivals: e.target.value },
-                                }))
-                              }
-                            />
-                          </div>
-                          <div className="md:col-span-2 text-xs text-slate-600 border border-slate-200 rounded-lg p-3 bg-slate-50">
-                            <span className="font-semibold text-slate-700">Plantilla activa: </span>
-                            <span className="font-mono break-words">{previewText}</span>
-                          </div>
+                          {ANNOUNCEMENT_TYPES.map((type) => {
+                            const rendered = renderTemplate(currentTemplates[type] || defaultTemplate(type, language), sampleTrain, language);
+                            return (
+                              <div key={type} className="md:col-span-2 rounded-lg border border-slate-200 bg-white p-3">
+                                <div className="mb-2 flex items-center justify-between gap-3">
+                                  <label htmlFor={`tpl-${language}-${type}`} className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    {ANNOUNCEMENT_TYPE_LABELS[type]}
+                                  </label>
+                                  <button
+                                    type="button"
+                                    onClick={() => testSpeak(rendered, language)}
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                                  >
+                                    <Volume2 size={14} aria-hidden="true" /> Probar
+                                  </button>
+                                </div>
+                                <textarea
+                                  id={`tpl-${language}-${type}`}
+                                  rows={2}
+                                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 font-mono focus:border-blue-900 focus:outline-none resize-y"
+                                  value={currentTemplates[type] || ""}
+                                  onChange={(e) =>
+                                    setTemplateMap((prev) => ({
+                                      ...prev,
+                                      [language]: { ...(prev[language] || buildTemplateDefaults(language)), [type]: e.target.value },
+                                    }))
+                                  }
+                                />
+                                <p className="mt-1 text-xs text-slate-500 break-words">{rendered}</p>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     );
