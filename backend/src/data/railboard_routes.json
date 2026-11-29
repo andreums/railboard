@@ -299,7 +299,7 @@
             "network": "Rodalies de Catalunya",
             "operator": "Renfe",
             "color": "#4BA6E0",
-            "headwayMin": 18,
+            "headwayMin": 10,
             "platforms": [
                 "1",
                 "2",
@@ -313,10 +313,6 @@
                 "25107"
             ],
             "stations": [
-                "Molins de Rei",
-                "Sant Feliu de Llobregat",
-                "Sant Joan Despí",
-                "Cornellà",
                 "L'Hospitalet de Llobregat",
                 "Barcelona Sants",
                 "Plaça de Catalunya",
@@ -344,6 +340,12 @@
                 "Blanes",
                 "Tordera",
                 "Maçanet-Massanes"
+            ],
+            "turnbacks": [
+                "Mataró",
+                "Arenys de Mar",
+                "Calella",
+                "Blanes"
             ]
         },
         {
@@ -519,7 +521,7 @@
             "network": "Rodalies de Catalunya",
             "operator": "Renfe",
             "color": "#F4A236",
-            "headwayMin": 20,
+            "headwayMin": 12,
             "platforms": [
                 "3",
                 "4",
@@ -572,6 +574,12 @@
                 "Castellbell i el Vilar-Monistrol de Montserrat",
                 "Sant Vicenç de Castellet",
                 "Manresa"
+            ],
+            "turnbacks": [
+                "Vilafranca del Penedès",
+                "Martorell Central",
+                "L'Hospitalet de Llobregat",
+                "Terrassa Estació del Nord"
             ]
         },
         {
