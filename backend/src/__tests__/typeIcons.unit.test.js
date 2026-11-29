@@ -61,6 +61,7 @@ describe("badgeStyleOf", () => {
     [{ code: "RT1", name: "Regional" }, null, "rodalies"],
     [{ code: "CA-T1", name: "Trambahía T1" }, { network: "Cercanías Cádiz" }, "generic"],
     [{ code: "AVE", name: "Alta Velocidad" }, null, "generic"],
+    [{ code: "ER02", name: "Media Distancia ER02" }, { network: "Cercanías / Media Distancia València" }, "generic"],
   ])("%o → %s", (type, route, style) => expect(badgeStyleOf(type, route)).toBe(style));
 
   it("uses the route colour over the type colour", () => {

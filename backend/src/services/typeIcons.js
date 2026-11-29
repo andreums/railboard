@@ -129,7 +129,9 @@ export function badgeStyleOf(type, route = null) {
   if (/^rodalies de catalunya/i.test(network) || /^R(G|L|T)?\d+[NS]?$/.test(code) || name.includes("rodalies")) {
     return "rodalies";
   }
-  if (/^cercan/i.test(network) || name.includes("cercan")) {
+  // Cercanías: el nombre lo dice, o la red es de cercanías y el código es C<n>.
+  // Así un "Media Distancia ER02" de la red "Cercanías / Media Distancia" no entra.
+  if (name.includes("cercan") || (/^cercan/i.test(network) && /^C/.test(code))) {
     // Los tranvías (Trambahía T-1) mantienen el estilo genérico.
     return /^T-?\d/.test(code) ? "generic" : "cercanias";
   }
