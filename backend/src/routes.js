@@ -8,6 +8,7 @@ import { ensureOperatorLogos, writeOperatorLogo } from "./services/operatorLogos
 import { ensureTypeIcons, writeTypeIcon, routeForType } from "./services/typeIcons.js";
 import { ensureProductLogos, writeProductLogo } from "./services/productLogos.js";
 import { typeNameForRoute } from "./services/typeNames.js";
+import { pickScheduledOffset } from "./services/scheduleOffsets.js";
 import { routesGeo } from "./services/routeGeo.js";
 import { stationCatalog, findCatalogStation } from "./services/stationCatalog.js";
 import { listOfflineVoices, synthesize, TtsError } from "./services/offlineTts.js";
@@ -918,10 +919,14 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
     .map((t) => minutesUntilHHMM(t.scheduled_time, clockBase))
     .filter((offset) => offset > -5)
     .sort((a, b) => a - b);
-  const lastOffset = sameLineUpcoming.length ? sameLineUpcoming[sameLineUpcoming.length - 1] : randomInt(2, 10);
+  // Trenes de este panel (cualquier línea) para no repetir minuto
+  const stationUpcoming = existing
+    .filter((t) => (stationRow ? t.station_id === stationRow.id : true))
+    .map((t) => minutesUntilHHMM(t.scheduled_time, clockBase))
+    .filter((offset) => offset > -5);
   const scheduledOffset = Math.random() < 0.14
     ? -randomInt(2, 25)
-    : Math.min(240, Math.max(3, lastOffset + route.headwayMin + randomInt(-3, 4)));
+    : pickScheduledOffset({ sameLine: sameLineUpcoming, others: stationUpcoming, headwayMin: route.headwayMin });
   const profile = profileForType(typeCode);
   const rawStatus = statusForOffset(scheduledOffset, profile, mode);
   const expectedOffset = rawStatus === "Delayed"

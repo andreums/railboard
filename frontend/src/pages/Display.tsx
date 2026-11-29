@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { api, connectWS, fileUrl, type Config, type Train, type Place, type Station } from "../lib/api";
 import { useParams } from "react-router-dom";
 import Clock from "../components/Clock";
-import SteamTrain from "../components/SteamTrain";
+import BoardLoader from "../components/BoardLoader";
 import { t, type Language } from "../lib/i18n";
 import { resolveDisplayLanguage } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
@@ -345,7 +345,7 @@ export default function Display() {
     );
   }
 
-  if (loading) return <SteamTrain />;
+  if (loading) return <BoardLoader />;
 
   // Como en ADIF ("show-all-trains"): se listan TODOS los trenes y la tabla
   // se desplaza (rueda/táctil) con la cabecera fija.
