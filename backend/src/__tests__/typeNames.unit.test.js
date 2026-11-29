@@ -7,6 +7,7 @@ describe("typeNameForRoute", () => {
     [{ code: "SA-R2", name: "Regional Cantabria R-2 Santander – Oviedo", network: "Regionales Cantabria" }, "Regional"],
     [{ code: "SE-MDHU", name: "Media Distancia Sevilla – Huelva", network: "Media Distancia Andalucía" }, "Media Distancia"],
     [{ code: "MA-C7", name: "Cercanías Madrid C-7", network: "Cercanías Madrid" }, "Cercanías Madrid C-7"],
+    [{ code: "OUIGO-BCN", typeCode: "OUIGO", name: "OUIGO Madrid – Barcelona", network: "Alta Velocidad" }, "OUIGO"],
     [{ code: "AVANT", name: "Avant", network: "Media Distancia" }, "Avant"],
     [{ code: "R1", name: "R1 Rodalies Barcelona", network: "Rodalies de Catalunya" }, "R1 Rodalies Barcelona"],
   ])("%o → %s", (route, name) => expect(typeNameForRoute(route)).toBe(name));

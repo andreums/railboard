@@ -14,5 +14,7 @@ export function typeNameForRoute(route = {}) {
   const isTrip = /\s[–-]\s/.test(name);
   if (isTrip && /regional/i.test(network)) return "Regional";
   if (isTrip && /^media distancia/i.test(network)) return "Media Distancia";
+  // Alta velocidad con varias rutas bajo un mismo tipo (OUIGO): el tipo es la marca.
+  if (isTrip && /alta velocidad/i.test(network) && route.typeCode) return String(route.typeCode);
   return name || String(route.code || "");
 }

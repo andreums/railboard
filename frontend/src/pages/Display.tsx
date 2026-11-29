@@ -524,7 +524,8 @@ export default function Display() {
 
               {/* PRODUCTO (logo) — alineado a la derecha, junto al número */}
               <div style={cell(C.product, UP, { fontSize: "30%", justifyContent: "flex-end" })}>
-                {!isCercanias(train) && (
+                {/* Cercanías: solo su logo de producto si lo tiene; sin logo no se pone nada en su lugar. */}
+                {(train.type_logo || !isCercanias(train)) && (
                   train.type_logo ? (
                     <img
                       src={fileUrl(train.type_logo)!}

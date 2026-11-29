@@ -2998,6 +2998,341 @@
                 "Zaragoza Portillo",
                 "Zaragoza Delicias"
             ]
+        },
+        {
+            "code": "OUIGO-BCN",
+            "typeCode": "OUIGO",
+            "name": "OUIGO Madrid – Barcelona",
+            "network": "Alta Velocidad",
+            "operator": "Ouigo",
+            "color": "#E6007E",
+            "headwayMin": 200,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "06101",
+                "06103",
+                "06105",
+                "06107",
+                "06109",
+                "06111",
+                "06113",
+                "06115",
+                "06117",
+                "06119"
+            ],
+            "stations": [
+                "Madrid Puerta de Atocha",
+                "Zaragoza Delicias",
+                "Camp de Tarragona",
+                "Barcelona Sants"
+            ]
+        },
+        {
+            "code": "OUIGO-VLC",
+            "typeCode": "OUIGO",
+            "name": "OUIGO Madrid – València",
+            "network": "Alta Velocidad",
+            "operator": "Ouigo",
+            "color": "#E6007E",
+            "headwayMin": 240,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "06201",
+                "06203",
+                "06205",
+                "06207",
+                "06209",
+                "06211",
+                "06213",
+                "06215"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Cuenca Fernando Zóbel",
+                "València Joaquín Sorolla"
+            ]
+        },
+        {
+            "code": "OUIGO-ALC",
+            "typeCode": "OUIGO",
+            "name": "OUIGO Madrid – Alacant",
+            "network": "Alta Velocidad",
+            "operator": "Ouigo",
+            "color": "#E6007E",
+            "headwayMin": 300,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "06301",
+                "06303",
+                "06305",
+                "06307",
+                "06309",
+                "06311"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Cuenca Fernando Zóbel",
+                "Albacete Los Llanos",
+                "Alacant/Alicante Terminal"
+            ]
+        },
+        {
+            "code": "OUIGO-MUR",
+            "typeCode": "OUIGO",
+            "name": "OUIGO Madrid – Murcia",
+            "network": "Alta Velocidad",
+            "operator": "Ouigo",
+            "color": "#E6007E",
+            "headwayMin": 300,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "06401",
+                "06403",
+                "06405",
+                "06407",
+                "06409",
+                "06411"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Cuenca Fernando Zóbel",
+                "Albacete Los Llanos",
+                "Elx/Elche AV",
+                "Murcia del Carmen"
+            ]
+        },
+        {
+            "code": "OUIGO-VLL",
+            "typeCode": "OUIGO",
+            "name": "OUIGO Madrid – Valladolid",
+            "network": "Alta Velocidad",
+            "operator": "Ouigo",
+            "color": "#E6007E",
+            "headwayMin": 360,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "06501",
+                "06503",
+                "06505",
+                "06507"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Segovia Guiomar",
+                "Valladolid-Campo Grande"
+            ]
+        },
+        {
+            "code": "IRYO-BCN",
+            "typeCode": "IRYO",
+            "name": "iryo Madrid – Barcelona",
+            "network": "Alta Velocidad",
+            "operator": "Iryo",
+            "color": "#C8102E",
+            "headwayMin": 120,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "07101",
+                "07103",
+                "07105",
+                "07107",
+                "07109",
+                "07111",
+                "07113",
+                "07115",
+                "07117",
+                "07119",
+                "07121",
+                "07123",
+                "07125",
+                "07127",
+                "07129",
+                "07131"
+            ],
+            "stations": [
+                "Madrid Puerta de Atocha",
+                "Zaragoza Delicias",
+                "Camp de Tarragona",
+                "Barcelona Sants"
+            ]
+        },
+        {
+            "code": "IRYO-VLC",
+            "typeCode": "IRYO",
+            "name": "iryo Madrid – València",
+            "network": "Alta Velocidad",
+            "operator": "Iryo",
+            "color": "#C8102E",
+            "headwayMin": 180,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "07201",
+                "07203",
+                "07205",
+                "07207",
+                "07209",
+                "07211",
+                "07213",
+                "07215",
+                "07217",
+                "07219",
+                "07221",
+                "07223"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Cuenca Fernando Zóbel",
+                "València Joaquín Sorolla"
+            ]
+        },
+        {
+            "code": "IRYO-ALC",
+            "typeCode": "IRYO",
+            "name": "iryo Madrid – Alacant",
+            "network": "Alta Velocidad",
+            "operator": "Iryo",
+            "color": "#C8102E",
+            "headwayMin": 240,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "07301",
+                "07303",
+                "07305",
+                "07307",
+                "07309",
+                "07311",
+                "07313",
+                "07315"
+            ],
+            "stations": [
+                "Madrid Chamartín-Clara Campoamor",
+                "Cuenca Fernando Zóbel",
+                "Albacete Los Llanos",
+                "Alacant/Alicante Terminal"
+            ]
+        },
+        {
+            "code": "IRYO-MLG",
+            "typeCode": "IRYO",
+            "name": "iryo Madrid – Málaga",
+            "network": "Alta Velocidad",
+            "operator": "Iryo",
+            "color": "#C8102E",
+            "headwayMin": 240,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "07401",
+                "07403",
+                "07405",
+                "07407",
+                "07409",
+                "07411",
+                "07413",
+                "07415"
+            ],
+            "stations": [
+                "Madrid Puerta de Atocha",
+                "Córdoba",
+                "Antequera Santa Ana",
+                "Málaga María Zambrano"
+            ]
+        },
+        {
+            "code": "IRYO-SVQ",
+            "typeCode": "IRYO",
+            "name": "iryo Madrid – Sevilla",
+            "network": "Alta Velocidad",
+            "operator": "Iryo",
+            "color": "#C8102E",
+            "headwayMin": 200,
+            "platforms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "numbers": [
+                "07501",
+                "07503",
+                "07505",
+                "07507",
+                "07509",
+                "07511",
+                "07513",
+                "07515",
+                "07517",
+                "07519"
+            ],
+            "stations": [
+                "Madrid Puerta de Atocha",
+                "Córdoba",
+                "Sevilla Santa Justa"
+            ]
         }
     ]
 }
