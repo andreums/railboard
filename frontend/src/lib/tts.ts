@@ -334,6 +334,33 @@ export function defaultTemplate(mode: string, language = "es"): string {
   return (templates as Record<string, string>)[mode] || (mode === "arrivals" ? templates.arrivals : templates.departures);
 }
 
+/**
+ * Hora para decirla en voz alta: "19:45" → "19 horas y 45 minutos" (es),
+ * "19 hores i 45 minuts" (ca/va)… Sin minutos, solo la hora ("19 horas").
+ */
+export function spokenTime(value?: string | null, language = "es"): string {
+  const m = String(value || "").match(/^(\d{1,2})[:.h](\d{2})/);
+  if (!m) return String(value || "").trim();
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  const one = (n: number, sing: string, plur: string) => `${n} ${n === 1 ? sing : plur}`;
+  switch (language) {
+    case "ca":
+    case "va":
+      return min ? `${one(h, "hora", "hores")} i ${one(min, "minut", "minuts")}` : one(h, "hora", "hores");
+    case "gl":
+      return min ? `${one(h, "hora", "horas")} e ${one(min, "minuto", "minutos")}` : one(h, "hora", "horas");
+    case "fr":
+      return min ? `${one(h, "heure", "heures")} ${min}` : one(h, "heure", "heures");
+    case "en":
+      return min ? `${h} ${String(min).padStart(2, "0")}` : `${h} hundred`;
+    case "eu":
+      return min ? `${h}:${String(min).padStart(2, "0")}` : `${h}:00`;
+    default:
+      return min ? `${one(h, "hora", "horas")} y ${one(min, "minuto", "minutos")}` : one(h, "hora", "horas");
+  }
+}
+
 /** Minutos de retraso (estimada − programada, "HH:MM"); "" si no hay. */
 export function delayMinutes(train: Trainish): string {
   const toMin = (t?: string | null) => {
@@ -352,24 +379,51 @@ export function delayMinutes(train: Trainish): string {
 const COMMUTER_WORD: Record<string, string> = { ca: "Rodalies", va: "Rodalia", eu: "Aldirikoak" };
 export function localizeCommuter(name: string, language = "es"): string {
   const word = COMMUTER_WORD[language];
-  return word ? name.replace(/^Cercan[ií]as\b/i, word) : name;
+  return word ? name.replace(/^(Cercan[ií]as|Rodalies)\b/i, word) : name;
+}
+
+/**
+ * Cercanías y Rodalies sin el lugar: "Cercanías València C-3" → "Cercanías C-3",
+ * "R1 Rodalies Barcelona" → "Rodalies R1", "R2 Nord" → "Rodalies R2 Nord".
+ */
+export function commuterName(train: Trainish): string {
+  const name = String(train.type_name || "").trim();
+  const code = String(train.type_code || "").trim().toUpperCase().replace(/^[A-Z]{2}-/, "");
+  const isRodalies = /rodalies|rodalia/i.test(name) || /^R\d/.test(code);
+  const word = isRodalies ? "Rodalies" : "Cercanías";
+  if (isRodalies) {
+    const nordSud = name.match(/\b(R\d+)\s+(Nord|Sud)\b/i);
+    if (nordSud) return `${word} ${nordSud[1].toUpperCase()} ${nordSud[2]}`;
+    const line = name.match(/\bR\d+[NS]?\b/i)?.[0] || code;
+    return line ? `${word} ${line.toUpperCase()}` : word;
+  }
+  const line = name.match(/\bC-?\d+[a-z]?\b/i)?.[0] || code.match(/^C-?\d+[A-Z]?$/)?.[0] || "";
+  const pretty = line ? line.replace(/^c-?/i, "C-").replace(/(\d)([A-Z])$/, (_, d, l) => d + l.toLowerCase()) : "";
+  return pretty ? `${word} ${pretty}` : word;
 }
 
 /** Tipo y operador sin "de": "Euromed Renfe", "AVE Renfe"; sin operador, solo el tipo. */
 export function serviceLabel(train: Trainish, language = "es"): string {
   const name = String(train.type_name || train.type_code || "").trim();
   const op = String(train.operator_name || "").trim();
-  if (!op) return localizeCommuter(name, language);
+  if (isCommuterTrain(train)) return localizeCommuter(commuterName(train), language);
+  if (!op) return name;
   if (!name) return op;
   if (name.toLowerCase().includes(op.toLowerCase())) return name; // "OUIGO" de Ouigo
-  if (/^(cercan|rodalies|rodalia)/i.test(name)) return localizeCommuter(name, language); // el operador sobra
+  if (isCommuterTrain(train)) return localizeCommuter(commuterName(train), language); // sin operador ni lugar
   return `${name} ${op}`;
 }
 
 /** ¿Cercanías o Rodalies? (por el nombre o el código del tipo: "Cercanías València C-3", "R1 Rodalies…", "MA-C4A") */
 export const isCommuterTrain = (train: Trainish) =>
   /cercan[ií]as|rodalies|rodalia/i.test(String(train.type_name || "")) ||
-  /^([A-Z]{2}-)?C-?\d/i.test(String(train.type_code || ""));
+  /^([A-Z]{2}-)?C-?\d/i.test(String(train.type_code || "")) ||
+  /^R[1-8][NS]?$/i.test(String(train.type_code || "").trim()); // R1…R8, R2 Nord/Sud
+
+/** ¿Regional o Media Distancia? ("Regional Exprés", "Media Distancia", MD, REG, R11–R17, RG1, RL4, RT1, ER…) */
+export const isRegionalTrain = (train: Trainish) =>
+  /regional|media distancia/i.test(String(train.type_name || "")) ||
+  /^(MD|REG|REGIONAL|R1[1-7]|RG\d|RL\d|RT\d|ER\d*)$/i.test(String(train.type_code || "").trim());
 
 /** Número sin el tipo delante ("AVE 123" → "123"), para no decir "AVE AVE". */
 const bareNumber = (train: Trainish) => {
@@ -438,11 +492,11 @@ export function placeholdersToAsk(template: string, train: Trainish, language = 
 
 function trainVars(train: Trainish, language: string): Record<string, string> {
   return {
-    // En Cercanías y Rodalies no se dice el número de tren.
-    number: isCommuterTrain(train) ? "" : bareNumber(train),
+    // En Cercanías, Rodalies, regionales y Media Distancia no se dice el número de tren.
+    number: isCommuterTrain(train) || isRegionalTrain(train) ? "" : bareNumber(train),
     service: serviceLabel(train, language),
     delay: delayMinutes(train),
-    time: String(train.scheduled_time || "").slice(0, 5),
+    time: spokenTime(train.scheduled_time, language),
     type_name: train.type_name || "",
     type_code: train.type_code || "",
     operator: train.operator_name || "",
@@ -463,7 +517,9 @@ function trainVars(train: Trainish, language: string): Record<string, string> {
 export function renderTemplate(template: string, train: Trainish, language = "es", answers: Record<string, string> = {}): string {
   const vars: Record<string, string> = { ...trainVars(train, language) };
   for (const [k, v] of Object.entries(answers)) {
-    if (String(v ?? "").trim() !== "") vars[k] = k === "platform" ? String(v).trim().replace(/^0+(?=\d)/, "") : String(v).trim();
+    if (String(v ?? "").trim() === "") continue;
+    const val = String(v).trim();
+    vars[k] = k === "platform" ? val.replace(/^0+(?=\d)/, "") : k === "time" ? spokenTime(val, language) : val;
   }
   return withoutMissingPlace(template, vars.platform, vars.sector, language)
     .replace(/\{(\??\w+)\}/g, (_, key) => vars[key] || "")

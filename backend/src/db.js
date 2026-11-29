@@ -240,6 +240,13 @@ export function getTrain(id) {
   return rowToTrain(db.prepare("SELECT * FROM trains WHERE id = ?").get(id));
 }
 
+/** Sin vía (o vía BUS) no hay sector: el sector solo tiene sentido dentro de una vía. */
+export function sectorFor(platform, sector) {
+  const p = String(platform ?? "").trim();
+  if (!p || p === "-" || p === "?" || p.toUpperCase() === "BUS") return "-";
+  return sector || "-";
+}
+
 export function createTrain(t) {
   const stmt = db.prepare(`
     INSERT INTO trains
@@ -259,7 +266,7 @@ export function createTrain(t) {
     scheduled_time: t.scheduled_time,
     expected_time: t.expected_time || t.scheduled_time,
     platform: t.platform || "-",
-    sector: t.sector || "-",
+    sector: sectorFor(t.platform, t.sector),
     status: t.status || "Scheduled",
     observations: t.observations || "",
     station_id: t.station_id ?? null,
@@ -292,7 +299,7 @@ export function updateTrain(id, t) {
     scheduled_time: next.scheduled_time,
     expected_time: next.expected_time,
     platform: next.platform || "-",
-    sector: next.sector || "-",
+    sector: sectorFor(next.platform, next.sector),
     status: next.status,
     observations: next.observations || "",
     station_id: next.station_id ?? null,

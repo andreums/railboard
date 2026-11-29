@@ -3117,7 +3117,7 @@ export default function Admin() {
                 <select
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                   value={editFormData.platform && editFormData.platform !== "-" ? editFormData.platform : ""}
-                  onChange={(e) => setEditFormData({ ...editFormData, platform: e.target.value })}
+                  onChange={(e) => setEditFormData({ ...editFormData, platform: e.target.value, ...(!e.target.value || e.target.value.toUpperCase() === "BUS" ? { sector: "" } : {}) })}
                 >
                   {editingPlatformOptions.map((platform) => (
                     <option key={platform || "empty"} value={platform}>
@@ -3129,9 +3129,11 @@ export default function Admin() {
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Sector</label>
                 <select
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                   value={editFormData.sector && editFormData.sector !== "-" ? editFormData.sector : ""}
                   onChange={(e) => setEditFormData({ ...editFormData, sector: e.target.value })}
+                  disabled={!editFormData.platform || editFormData.platform === "-" || String(editFormData.platform).toUpperCase() === "BUS"}
+                  title="El sector necesita una vía"
                 >
                   {editingSectorOptions.map((sector) => (
                     <option key={sector || "empty"} value={sector}>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS } from "../tts";
+import { commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS } from "../tts";
 
 const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_name: "Renfe", destination: "Barcelona Sants", platform: "1", sector: "A" };
 
@@ -44,16 +44,16 @@ describe("announcement templates", () => {
     }
   });
   it("fills {time} with the scheduled time", () => {
-    expect(renderTemplate("{time}", { ...train, scheduled_time: "13:57:00" })).toBe("13:57");
+    expect(renderTemplate("{time}", { ...train, scheduled_time: "13:57:00" })).toBe("13 horas y 57 minutos");
   });
   it("handles a commuter train without platform like the board does", () => {
     const c3 = { number: "76626", type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", origin: "València Estació del Nord", platform: "", sector: "D", scheduled_time: "13:00", expected_time: "13:04" };
-    expect(renderTemplate(defaultTemplate("departures", "es"), c3, "es")).toBe("Cercanías València C-3 con destino a Buñol.");
-    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies València C-3 amb destinació Buñol.");
-    expect(renderTemplate(defaultTemplate("delay", "eu"), c3, "eu")).toContain("Aldirikoak València C-3 trenak");
+    expect(renderTemplate(defaultTemplate("departures", "es"), c3, "es")).toBe("Cercanías C-3 con destino a Buñol.");
+    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3 amb destinació Buñol.");
+    expect(renderTemplate(defaultTemplate("delay", "eu"), c3, "eu")).toContain("Aldirikoak C-3 trenak");
     expect(renderTemplate(defaultTemplate("platform_change", "es"), c3, "es")).toContain("por vía pendiente de asignar");
     expect(renderTemplate(defaultTemplate("departures", "es"), { ...c3, platform: "2" }, "es")).toBe(
-      "Cercanías València C-3 con destino a Buñol, efectuará su salida por vía 2, sector D.",
+      "Cercanías C-3 con destino a Buñol, efectuará su salida por vía 2, sector D.",
     );
   });
   it("ignores a display copy of the old single-language template for other languages", () => {
@@ -77,7 +77,37 @@ describe("announcement templates", () => {
   });
   it("speaks Valencian with its own forms and Catalan voices", () => {
     const c3 = { type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", platform: "2", sector: "" };
-    expect(renderTemplate(defaultTemplate("departures", "va"), c3, "va")).toBe("Rodalia València C-3 amb destinació Buñol, efectuarà l'eixida per la via 2.");
-    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies València C-3 amb destinació Buñol, efectuarà la sortida per la via 2.");
+    expect(renderTemplate(defaultTemplate("departures", "va"), c3, "va")).toBe("Rodalia C-3 amb destinació Buñol, efectuarà l'eixida per la via 2.");
+    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3 amb destinació Buñol, efectuarà la sortida per la via 2.");
+  });
+  it("says times in words per language", () => {
+    expect(spokenTime("19:45", "es")).toBe("19 horas y 45 minutos");
+    expect(spokenTime("19:00", "es")).toBe("19 horas");
+    expect(spokenTime("01:01", "es")).toBe("1 hora y 1 minuto");
+    expect(spokenTime("19:45", "ca")).toBe("19 hores i 45 minuts");
+    expect(spokenTime("19:45", "va")).toBe("19 hores i 45 minuts");
+    expect(spokenTime("19:45", "gl")).toBe("19 horas e 45 minutos");
+    expect(spokenTime("19:45", "fr")).toBe("19 heures 45");
+    expect(spokenTime("19:05", "en")).toBe("19 05");
+    expect(renderTemplate("a las {time}", {}, "es", { time: "07:30" })).toBe("a las 7 horas y 30 minutos");
+  });
+  it("does not say the number for regional and medium-distance trains", () => {
+    const tpl = "{service} {number} con destino a {destination}.";
+    expect(renderTemplate(tpl, { type_name: "Regional Exprés", type_code: "R16", operator_name: "Renfe", number: "18093", destination: "Tortosa" })).toBe("Regional Exprés Renfe con destino a Tortosa.");
+    expect(renderTemplate(tpl, { type_name: "Media Distancia", type_code: "MD", operator_name: "Renfe", number: "18021", destination: "Xàtiva" })).toBe("Media Distancia Renfe con destino a Xàtiva.");
+    expect(renderTemplate(tpl, { type_name: "Avant", type_code: "AVANT", operator_name: "Renfe", number: "08132", destination: "Toledo" })).toBe("Avant Renfe 08132 con destino a Toledo.");
+  });
+  it("never says the number for any commuter train", () => {
+    const tpl = "{service} {number} a {destination}.";
+    for (const [type_name, type_code] of [["Cercanías Madrid C-7", "MA-C7"], ["Cercanías València C-1", "C-1"], ["R2 Nord", "R2N"], ["R1 Rodalies Barcelona", "R1"], ["Cercanías Asturias C-5a", "AS-C5A"]]) {
+      expect(renderTemplate(tpl, { type_name, type_code, operator_name: "Renfe", number: "12345", destination: "X" })).not.toContain("12345");
+    }
+  });
+  it("drops the place from commuter names", () => {
+    expect(commuterName({ type_name: "Cercanías Madrid C-4A", type_code: "MA-C4A" })).toBe("Cercanías C-4a");
+    expect(commuterName({ type_name: "Cercanías Asturias C-5a", type_code: "AS-C5A" })).toBe("Cercanías C-5a");
+    expect(commuterName({ type_name: "R1 Rodalies Barcelona", type_code: "R1" })).toBe("Rodalies R1");
+    expect(commuterName({ type_name: "R2 Nord", type_code: "R2N" })).toBe("Rodalies R2 Nord");
+    expect(serviceLabel({ type_name: "Cercanías Madrid C-7", type_code: "MA-C7", operator_name: "Renfe" }, "eu")).toBe("Aldirikoak C-7");
   });
 });

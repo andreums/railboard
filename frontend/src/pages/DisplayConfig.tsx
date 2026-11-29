@@ -1217,7 +1217,7 @@ export default function DisplayConfigPage() {
                 </label>
                 <label className="block">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Vía</div>
-                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.platform && editingTrain.platform !== "-" ? editingTrain.platform : ""} onChange={(e) => setEditingTrain({ ...editingTrain, platform: e.target.value })}>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.platform && editingTrain.platform !== "-" ? editingTrain.platform : ""} onChange={(e) => setEditingTrain({ ...editingTrain, platform: e.target.value, ...(!e.target.value || e.target.value.toUpperCase() === "BUS" ? { sector: "" } : {}) })}>
                     {modalPlatformOptions.map((platform) => (
                       <option key={platform || "empty"} value={platform}>
                         {platformLabel(platform)}
@@ -1227,7 +1227,7 @@ export default function DisplayConfigPage() {
                 </label>
                 <label className="block">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Sector</div>
-                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.sector && editingTrain.sector !== "-" ? editingTrain.sector : ""} onChange={(e) => setEditingTrain({ ...editingTrain, sector: e.target.value })}>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.sector && editingTrain.sector !== "-" ? editingTrain.sector : ""} onChange={(e) => setEditingTrain({ ...editingTrain, sector: e.target.value })} disabled={!editingTrain.platform || editingTrain.platform === "-" || String(editingTrain.platform).toUpperCase() === "BUS"} title="El sector necesita una vía">
                     {modalSectorOptions.map((sector) => (
                       <option key={sector || "empty"} value={sector}>
                         {sector ? `Sector ${sector}` : "— Sin sector —"}
