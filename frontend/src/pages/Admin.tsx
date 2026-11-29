@@ -49,7 +49,7 @@ interface Notification {
 
 const TEST_TEXTS: Record<string, string> = {
   es: "Prueba de voz del sistema de megafonía. Velocidad, tono y volumen configurados correctamente.",
-  ca: "Prova de veu del sistema de megafonia. Velocitat, to i volum configurats correctament.",
+  ca: "Prova de veu del sistema de megafonia. Velocitat, to i volum configurats correctament.", va: "Prova de veu del sistema de megafonia. Velocitat, to i volum configurats correctament.",
   en: "Voice test of the public address system. Speed, pitch and volume configured correctly.",
   fr: "Test vocal du système de sonorisation. Vitesse, ton et volume configurés correctement.",
   eu: "Megafonia sistemaren ahots proba. Abiadura, tonua eta bolumena behar bezala konfiguratuta.",
@@ -101,20 +101,20 @@ const ANNOUNCEMENT_SCENARIOS: Array<{
 }> = [
   {
     key: "departure",
-    label: { es: "Salida", ca: "Eixida", en: "Departure", fr: "Départ", eu: "Irteera", gl: "Saída" },
+    label: { es: "Salida", ca: "Sortida", va: "Eixida", en: "Departure", fr: "Départ", eu: "Irteera", gl: "Saída" },
     build: (language) => renderTemplate(defaultTemplate("departures", language), SAMPLE_DEPARTURE, language),
   },
   {
     key: "arrival",
-    label: { es: "Llegada", ca: "Arribada", en: "Arrival", fr: "Arrivée", eu: "Iritsiera", gl: "Chegada" },
+    label: { es: "Llegada", ca: "Arribada", va: "Arribada", en: "Arrival", fr: "Arrivée", eu: "Iritsiera", gl: "Chegada" },
     build: (language) => renderTemplate(defaultTemplate("arrivals", language), SAMPLE_ARRIVAL, language),
   },
   {
     key: "delay",
-    label: { es: "Retraso", ca: "Retard", en: "Delay", fr: "Retard", eu: "Atzerapena", gl: "Retraso" },
+    label: { es: "Retraso", ca: "Retard", va: "Retard", en: "Delay", fr: "Retard", eu: "Atzerapena", gl: "Retraso" },
     build: (language) => ({
       es: "Atención. El tren AVE 123 con destino a Barcelona Sants presenta un retraso de 12 minutos por una incidencia en la infraestructura.",
-      ca: "Atenció. El tren AVE 123 amb destinació a Barcelona Sants presenta un retard de 12 minuts per una incidència a la infraestructura.",
+      ca: "Atenció. El tren AVE 123 amb destinació a Barcelona Sants presenta un retard de 12 minuts per una incidència a la infraestructura.", va: "Atenció. El tren AVE 123 amb destinació a Barcelona Sants presenta un retard de 12 minuts per una incidència a la infraestructura.",
       en: "Attention. Train AVE 123 to Barcelona Sants is running 12 minutes late due to an infrastructure incident.",
       fr: "Attention. Le train AVE 123 à destination de Barcelone-Sants accuse un retard de 12 minutes en raison d’un incident d’infrastructure.",
       eu: "Adi. Barcelona Santsera doan AVE 123 trenak 12 minutuko atzerapena du azpiegiturako gorabehera baten ondorioz.",
@@ -123,10 +123,10 @@ const ANNOUNCEMENT_SCENARIOS: Array<{
   },
   {
     key: "cancelled",
-    label: { es: "Cancelación", ca: "Cancel·lació", en: "Cancellation", fr: "Annulation", eu: "Ezeztapena", gl: "Cancelación" },
+    label: { es: "Cancelación", ca: "Cancel·lació", va: "Cancel·lació", en: "Cancellation", fr: "Annulation", eu: "Ezeztapena", gl: "Cancelación" },
     build: (language) => ({
       es: "Atención. El tren AVE 123 ha sido cancelado por motivos operativos. Rogamos disculpen las molestias.",
-      ca: "Atenció. El tren AVE 123 ha estat cancel·lat per motius operatius. Disculpeu les molèsties.",
+      ca: "Atenció. El tren AVE 123 ha estat cancel·lat per motius operatius. Disculpeu les molèsties.", va: "Atenció. El tren AVE 123 ha estat cancel·lat per motius operatius. Disculpeu les molèsties.",
       en: "Attention. Train AVE 123 has been cancelled for operational reasons. We apologise for the inconvenience.",
       fr: "Attention. Le train AVE 123 a été annulé pour des raisons opérationnelles. Nous vous prions de nous excuser pour la gêne occasionnée.",
       eu: "Adi. AVE 123 trena arrazoi operatiboengatik ezeztatu da. Barkatu eragozpenak.",
@@ -135,10 +135,10 @@ const ANNOUNCEMENT_SCENARIOS: Array<{
   },
   {
     key: "maintenance",
-    label: { es: "Obras", ca: "Obres", en: "Maintenance", fr: "Travaux", eu: "Mantentzea", gl: "Obras" },
+    label: { es: "Obras", ca: "Obres", va: "Obres", en: "Maintenance", fr: "Travaux", eu: "Mantentzea", gl: "Obras" },
     build: (language) => ({
       es: "Atención. Rogamos disculpen las molestias. Se están realizando trabajos de mantenimiento en la infraestructura.",
-      ca: "Atenció. Disculpeu les molèsties. S’estan realitzant treballs de manteniment a la infraestructura.",
+      ca: "Atenció. Disculpeu les molèsties. S’estan realitzant treballs de manteniment a la infraestructura.", va: "Atenció. Disculpeu les molèsties. S’estan realitzant treballs de manteniment a la infraestructura.",
       en: "Attention. We apologise for the inconvenience. Maintenance work is being carried out on the infrastructure.",
       fr: "Attention. Nous vous prions de nous excuser pour la gêne occasionnée. Des travaux de maintenance sont en cours sur l’infrastructure.",
       eu: "Adi. Barkatu eragozpenak. Azpiegituran mantentze lanak egiten ari dira.",
@@ -147,10 +147,10 @@ const ANNOUNCEMENT_SCENARIOS: Array<{
   },
   {
     key: "platform_change",
-    label: { es: "Cambio de vía", ca: "Canvi de via", en: "Platform change", fr: "Changement de voie", eu: "Nasa aldaketa", gl: "Cambio de vía" },
+    label: { es: "Cambio de vía", ca: "Canvi de via", va: "Canvi de via", en: "Platform change", fr: "Changement de voie", eu: "Nasa aldaketa", gl: "Cambio de vía" },
     build: (language) => ({
       es: "Atención. El tren AVE 123 efectuará su salida por la vía 4, sector B. Les rogamos consulten el panel.",
-      ca: "Atenció. El tren AVE 123 efectuarà la sortida per la via 4, sector B. Consulteu el panell.",
+      ca: "Atenció. El tren AVE 123 efectuarà la sortida per la via 4, sector B. Consulteu el panell.", va: "Atenció. El tren AVE 123 efectuarà la eixida per la via 4, sector B. Consulteu el panell.",
       en: "Attention. Train AVE 123 will depart from platform 4, sector B. Please check the information board.",
       fr: "Attention. Le train AVE 123 partira voie 4, secteur B. Veuillez consulter le panneau.",
       eu: "Adi. AVE 123 trena 4. bidetik, B sektorean, irtengo da. Mesedez, kontsultatu panela.",
@@ -159,10 +159,10 @@ const ANNOUNCEMENT_SCENARIOS: Array<{
   },
   {
     key: "service_normal",
-    label: { es: "Servicio normal", ca: "Servei normal", en: "Normal service", fr: "Service normal", eu: "Zerbitzu arrunta", gl: "Servizo normal" },
+    label: { es: "Servicio normal", ca: "Servei normal", va: "Servei normal", en: "Normal service", fr: "Service normal", eu: "Zerbitzu arrunta", gl: "Servizo normal" },
     build: (language) => ({
       es: "Atención. Servicio habitual. No se registran incidencias en la circulación.",
-      ca: "Atenció. Servei habitual. No es registren incidències en la circulació.",
+      ca: "Atenció. Servei habitual. No es registren incidències en la circulació.", va: "Atenció. Servei habitual. No es registren incidències en la circulació.",
       en: "Attention. Normal service is operating. No incidents have been reported.",
       fr: "Attention. Service normal en cours. Aucun incident n’a été signalé.",
       eu: "Adi. Zerbitzu arrunta martxan dago. Ez da gorabeherarik jakinarazi.",
@@ -171,10 +171,10 @@ const ANNOUNCEMENT_SCENARIOS: Array<{
   },
   {
     key: "welcome",
-    label: { es: "Bienvenida", ca: "Benvinguda", en: "Welcome", fr: "Bienvenue", eu: "Ongi etorri", gl: "Benvida" },
+    label: { es: "Bienvenida", ca: "Benvinguda", va: "Benvinguda", en: "Welcome", fr: "Bienvenue", eu: "Ongi etorri", gl: "Benvida" },
     build: (language) => ({
       es: "Bienvenidos a la estación. Mantengan su billete a mano y no crucen las vías.",
-      ca: "Benvinguts a l’estació. Mantingueu el vostre bitllet a mà i no creueu les vies.",
+      ca: "Benvinguts a l’estació. Mantingueu el vostre bitllet a mà i no creueu les vies.", va: "Benvinguts a l’estació. Mantingueu el vostre bitllet a mà i no creueu les vies.",
       en: "Welcome to the station. Please keep your ticket handy and do not cross the tracks.",
       fr: "Bienvenue en gare. Gardez votre billet à portée de main et ne traversez pas les voies.",
       eu: "Ongi etorri geltokira. Gorde txartela eskura eta ez gurutzatu bideak.",
@@ -183,10 +183,10 @@ const ANNOUNCEMENT_SCENARIOS: Array<{
   },
   {
     key: "closing",
-    label: { es: "Cierre", ca: "Tancament", en: "Closing", fr: "Fermeture", eu: "Itxiera", gl: "Peche" },
+    label: { es: "Cierre", ca: "Tancament", va: "Tancament", en: "Closing", fr: "Fermeture", eu: "Itxiera", gl: "Peche" },
     build: (language) => ({
       es: "Atención. La estación va a cerrar en breve. Asegúrense de recoger todas sus pertenencias.",
-      ca: "Atenció. L’estació tancarà en breu. Assegureu-vos de recollir totes les vostres pertinences.",
+      ca: "Atenció. L’estació tancarà en breu. Assegureu-vos de recollir totes les vostres pertinences.", va: "Atenció. L’estació tancarà en breu. Assegureu-vos de recollir totes les vostres pertinences.",
       en: "Attention. The station will close shortly. Please make sure you have all your belongings.",
       fr: "Attention. La gare va fermer prochainement. Veuillez vérifier que vous avez bien toutes vos affaires.",
       eu: "Adi. Geltokia laster itxiko da. Ziurtatu zure gauza guztiak jasotzen dituzula.",
@@ -195,10 +195,10 @@ const ANNOUNCEMENT_SCENARIOS: Array<{
   },
   {
     key: "information",
-    label: { es: "Información", ca: "Informació", en: "Information", fr: "Information", eu: "Informazioa", gl: "Información" },
+    label: { es: "Información", ca: "Informació", va: "Informació", en: "Information", fr: "Information", eu: "Informazioa", gl: "Información" },
     build: (language) => ({
       es: "Atención. Para información adicional, consulten los paneles de salida o al personal de estación.",
-      ca: "Atenció. Per a informació addicional, consulteu els panells de sortida o el personal de l’estació.",
+      ca: "Atenció. Per a informació addicional, consulteu els panells de sortida o el personal de l’estació.", va: "Atenció. Per a informació addicional, consulteu els panells de eixida o el personal de l’estació.",
       en: "Attention. For further information, please check the departure boards or ask station staff.",
       fr: "Attention. Pour toute information complémentaire, veuillez consulter les panneaux de départ ou le personnel en gare.",
       eu: "Adi. Informazio gehiago nahi izanez gero, kontsultatu irteera panelak edo geltokiko langileak.",
@@ -2589,7 +2589,7 @@ export default function Admin() {
                       value={departureTmpl}
                       onChange={(e) => setDepartureTmpl(e.target.value)}
                     />
-                    <p className="text-xs text-slate-500 mt-1">Variables: {"{service}"} (p. ej. «AVE de Renfe») {"{number}"} {"{type_name}"} {"{operator}"} {"{destination}"} {"{platform}"} {"{sector}"}</p>
+                    <p className="text-xs text-slate-500 mt-1">Variables: {"{service}"} (p. ej. «AVE Renfe») {"{number}"} {"{type_name}"} {"{operator}"} {"{destination}"} {"{platform}"} {"{sector}"}</p>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
@@ -2601,7 +2601,7 @@ export default function Admin() {
                       value={arrivalTmpl}
                       onChange={(e) => setArrivalTmpl(e.target.value)}
                     />
-                    <p className="text-xs text-slate-500 mt-1">Variables: {"{service}"} (p. ej. «AVE de Renfe») {"{number}"} {"{type_name}"} {"{operator}"} {"{origin}"} {"{platform}"} {"{sector}"}</p>
+                    <p className="text-xs text-slate-500 mt-1">Variables: {"{service}"} (p. ej. «AVE Renfe») {"{number}"} {"{type_name}"} {"{operator}"} {"{origin}"} {"{platform}"} {"{sector}"}</p>
                   </div>
                 </div>
                 <button
@@ -2788,7 +2788,8 @@ export default function Admin() {
                   <fieldset className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <legend className="px-1 text-sm font-semibold text-slate-800">Datos de prueba para las plantillas</legend>
                     <p className="mb-3 text-xs text-slate-500">
-                      Rellenan las variables al probar: {"{service}"} = tipo + operador, {"{number}"}, {"{origin}"}, {"{destination}"}, {"{platform}"}, {"{sector}"}, {"{stops}"}.
+                      Rellenan las variables al probar: {"{service}"} = tipo + operador, {"{number}"}, {"{origin}"}, {"{destination}"}, {"{platform}"}, {"{sector}"}, {"{stops}"}, {"{delay}"}, {"{time}"}.
+                      Escribe {"{?lo_que_sea}"} (p. ej. {"{?motivo}"}) para que la megafonía lo pregunte al anunciar; también pregunta {"{delay}"} y {"{time}"} si el tren no los tiene.
                     </p>
                     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                       {([

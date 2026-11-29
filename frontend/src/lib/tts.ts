@@ -29,6 +29,7 @@ type Trainish = {
 const LANG_TO_BCP47: Record<string, string> = {
   es: "es-ES",
   ca: "ca-ES",
+  va: "ca-ES",
   en: "en-US",
   fr: "fr-FR",
   eu: "eu-ES",
@@ -91,48 +92,70 @@ export type AnnouncementTemplates = Record<AnnouncementType, string>;
 
 const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   es: {
-    departures: "{service} {number} con destino a {destination}, efectuará su salida por la vía {platform}, sector {sector}.",
-    arrivals: "{service} {number} procedente de {origin}, efectuará su llegada por la vía {platform}, sector {sector}.",
-    delay: "{service} {number} con destino a {destination} circula con un retraso aproximado de {delay} minutos. Rogamos disculpen las molestias.",
-    cancelled: "{service} {number} con destino a {destination} ha sido cancelado. Rogamos disculpen las molestias.",
-    platform_change: "Cambio de vía. {service} {number} con destino a {destination} efectuará su salida por la vía {platform}.",
-    approaching: "Próxima llegada: {service} {number} con destino a {destination}, por la vía {platform}, sector {sector}.",
-    arriving: "{service} {number} procedente de {origin} está entrando por la vía {platform}, sector {sector}.",
-    at_platform: "{service} {number} con destino a {destination} se encuentra en la vía {platform}.",
-    standing_by: "Estacionado en la vía {platform}, sector {sector}, {service} {number} con destino a {destination}.",
-    ready_for_boarding: "{service} {number} con destino a {destination}, vía {platform}, sector {sector}. Se ruega a los viajeros que se preparen para embarcar.",
-    boarding: "{service} {number} con destino a {destination}, vía {platform}, sector {sector}. Está realizando el embarque.",
-    ready_to_depart: "{service} {number} con destino a {destination}, estacionado en la vía {platform}, está a punto de efectuar su salida.",
-    imminent_departure: "{service} {number} con destino a {destination} va a efectuar su salida inmediatamente.",
-    departing: "{service} {number} con destino a {destination} está saliendo de la vía {platform}.",
-    departed: "{service} {number} con destino a {destination} ha salido de la vía {platform}.",
-    terminates_here: "{service} {number} procedente de {origin} finaliza aquí su recorrido. Rogamos a los viajeros que desembarquen.",
-    ld_departure: "{service} {number} con destino a {destination}, con salida a las {time}, efectuará su salida por la vía {platform}, sector {sector}. Este tren efectúa parada en {stops}.",
-    ld_boarding: "{service} {number} con destino a {destination}, con salida a las {time}. Está realizando el embarque por la vía {platform}, sector {sector}.",
-    ld_ready_to_depart: "{service} {number} con destino a {destination}, con salida a las {time}, estacionado en la vía {platform}, va a efectuar su salida. Rogamos a los acompañantes que abandonen el tren.",
-    ld_imminent_departure: "{service} {number} con destino a {destination} va a efectuar su salida inmediatamente por la vía {platform}. Rogamos a los acompañantes que abandonen el tren.",
+    departures: "{service} {number} con destino a {destination}, efectuará su salida por vía {platform}, sector {sector}.",
+    arrivals: "{service} {number} procedente de {origin}, efectuará su entrada por vía {platform}, sector {sector}.",
+    delay: "{service} {number} con destino a {destination}, con salida prevista a las {time}, circula con un retraso aproximado de {delay} minutos. Rogamos disculpen las molestias.",
+    cancelled: "{service} {number} con destino a {destination}, con salida prevista a las {time}, ha sido cancelado. Rogamos disculpen las molestias.",
+    platform_change: "Cambio de vía. {service} {number} con destino a {destination} efectuará su salida por vía {platform}.",
+    approaching: "{service} {number} con destino a {destination} va a efectuar su entrada por vía {platform}. Por favor, aléjense del borde del andén.",
+    arriving: "{service} {number} procedente de {origin} está efectuando su entrada por vía {platform}. Por favor, aléjense del borde del andén.",
+    at_platform: "{service} {number} con destino a {destination} se encuentra estacionado en vía {platform}.",
+    standing_by: "{service} {number} con destino a {destination}, estacionado en vía {platform}, sector {sector}.",
+    ready_for_boarding: "{service} {number} con destino a {destination}, con salida a las {time}, estacionado en vía {platform}, sector {sector}. Pueden acceder al andén.",
+    boarding: "{service} {number} con destino a {destination} está efectuando el embarque por vía {platform}, sector {sector}.",
+    ready_to_depart: "{service} {number} con destino a {destination}, estacionado en vía {platform}, va a efectuar su salida.",
+    imminent_departure: "{service} {number} con destino a {destination}, estacionado en vía {platform}, va a efectuar su salida inmediatamente. Por favor, no intenten acceder al tren.",
+    departing: "{service} {number} con destino a {destination} está efectuando su salida por vía {platform}. Por favor, aléjense del borde del andén.",
+    departed: "{service} {number} con destino a {destination} ha efectuado su salida.",
+    terminates_here: "{service} {number} procedente de {origin}, estacionado en vía {platform}, finaliza aquí su recorrido. Rogamos a los viajeros que abandonen el tren.",
+    ld_departure: "{service} {number} con destino a {destination}, con salida a las {time}, efectuará su salida por vía {platform}, sector {sector}. Este tren efectúa parada en {stops}.",
+    ld_boarding: "{service} {number} con destino a {destination}, con salida a las {time}, está efectuando el embarque por vía {platform}, sector {sector}. Les rogamos tengan preparados su billete y su documentación.",
+    ld_ready_to_depart: "{service} {number} con destino a {destination}, estacionado en vía {platform}, va a efectuar su salida. Rogamos a los acompañantes que abandonen el tren.",
+    ld_imminent_departure: "{service} {number} con destino a {destination}, estacionado en vía {platform}, va a efectuar su salida inmediatamente. Rogamos a los acompañantes que abandonen el tren.",
   },
   ca: {
-    departures: "{service} {number} amb destinació a {destination}, efectuarà la seva sortida per la via {platform}, sector {sector}.",
-    arrivals: "{service} {number} procedent de {origin}, efectuarà la seva arribada per la via {platform}, sector {sector}.",
-    delay: "{service} {number} amb destinació a {destination} circula amb un retard aproximat de {delay} minuts. Disculpeu les molèsties.",
-    cancelled: "{service} {number} amb destinació a {destination} ha estat cancel·lat. Disculpeu les molèsties.",
-    platform_change: "Canvi de via. {service} {number} amb destinació a {destination} efectuarà la seva sortida per la via {platform}.",
-    approaching: "Propera arribada: {service} {number} amb destinació a {destination}, per la via {platform}, sector {sector}.",
-    arriving: "{service} {number} procedent de {origin} està entrant per la via {platform}, sector {sector}.",
-    at_platform: "{service} {number} amb destinació a {destination} es troba a la via {platform}.",
-    standing_by: "Estacionat a la via {platform}, sector {sector}, {service} {number} amb destinació a {destination}.",
-    ready_for_boarding: "{service} {number} amb destinació a {destination}, via {platform}, sector {sector}. Es prega als viatgers que es preparin per pujar al tren.",
-    boarding: "{service} {number} amb destinació a {destination}, via {platform}, sector {sector}. S'està efectuant l'embarcament.",
-    ready_to_depart: "{service} {number} amb destinació a {destination}, estacionat a la via {platform}, està a punt d'efectuar la sortida.",
-    imminent_departure: "{service} {number} amb destinació a {destination} efectuarà la sortida immediatament.",
-    departing: "{service} {number} amb destinació a {destination} està sortint de la via {platform}.",
-    departed: "{service} {number} amb destinació a {destination} ha sortit de la via {platform}.",
-    terminates_here: "{service} {number} procedent de {origin} finalitza aquí el seu recorregut. Preguem als viatgers que baixin del tren.",
-    ld_departure: "{service} {number} amb destinació a {destination}, amb sortida a les {time}, efectuarà la sortida per la via {platform}, sector {sector}. Aquest tren efectua parada a {stops}.",
-    ld_boarding: "{service} {number} amb destinació a {destination}, amb sortida a les {time}. S'està efectuant l'embarcament per la via {platform}, sector {sector}.",
-    ld_ready_to_depart: "{service} {number} amb destinació a {destination}, amb sortida a les {time}, estacionat a la via {platform}, efectuarà la sortida. Preguem als acompanyants que baixin del tren.",
-    ld_imminent_departure: "{service} {number} amb destinació a {destination} efectuarà la sortida immediatament per la via {platform}. Preguem als acompanyants que baixin del tren.",
+    departures: "{service} {number} amb destinació {destination}, efectuarà la sortida per la via {platform}, sector {sector}.",
+    arrivals: "{service} {number} procedent de {origin}, efectuarà l'entrada per la via {platform}, sector {sector}.",
+    delay: "{service} {number} amb destinació {destination}, amb sortida prevista a les {time}, circula amb un retard aproximat de {delay} minuts. Disculpin les molèsties.",
+    cancelled: "{service} {number} amb destinació {destination}, amb sortida prevista a les {time}, ha estat cancel·lat. Disculpin les molèsties.",
+    platform_change: "Canvi de via. {service} {number} amb destinació {destination} efectuarà la sortida per la via {platform}.",
+    approaching: "{service} {number} amb destinació {destination} efectuarà l'entrada per la via {platform}. Si us plau, allunyin-se de la vora de l'andana.",
+    arriving: "{service} {number} procedent de {origin} està efectuant l'entrada per la via {platform}. Si us plau, allunyin-se de la vora de l'andana.",
+    at_platform: "{service} {number} amb destinació {destination} es troba estacionat a la via {platform}.",
+    standing_by: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, sector {sector}.",
+    ready_for_boarding: "{service} {number} amb destinació {destination}, amb sortida a les {time}, estacionat a la via {platform}, sector {sector}. Poden accedir a l'andana.",
+    boarding: "{service} {number} amb destinació {destination} està efectuant l'embarcament per la via {platform}, sector {sector}.",
+    ready_to_depart: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, efectuarà la sortida.",
+    imminent_departure: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, efectuarà la sortida immediatament. Si us plau, no intentin pujar al tren.",
+    departing: "{service} {number} amb destinació {destination} està efectuant la sortida per la via {platform}. Si us plau, allunyin-se de la vora de l'andana.",
+    departed: "{service} {number} amb destinació {destination} ha efectuat la sortida.",
+    terminates_here: "{service} {number} procedent de {origin}, estacionat a la via {platform}, finalitza aquí el seu recorregut. Preguem als viatgers que baixin del tren.",
+    ld_departure: "{service} {number} amb destinació {destination}, amb sortida a les {time}, efectuarà la sortida per la via {platform}, sector {sector}. Aquest tren efectua parada a {stops}.",
+    ld_boarding: "{service} {number} amb destinació {destination}, amb sortida a les {time}, està efectuant l'embarcament per la via {platform}, sector {sector}. Preguem que tinguin preparats el bitllet i la documentació.",
+    ld_ready_to_depart: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, efectuarà la sortida. Preguem als acompanyants que baixin del tren.",
+    ld_imminent_departure: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, efectuarà la sortida immediatament. Preguem als acompanyants que baixin del tren.",
+  },
+  va: {
+    departures: "{service} {number} amb destinació {destination}, efectuarà l'eixida per la via {platform}, sector {sector}.",
+    arrivals: "{service} {number} procedent de {origin}, efectuarà l'entrada per la via {platform}, sector {sector}.",
+    delay: "{service} {number} amb destinació {destination}, amb eixida prevista a les {time}, circula amb un retard aproximat de {delay} minuts. Disculpen les molèsties.",
+    cancelled: "{service} {number} amb destinació {destination}, amb eixida prevista a les {time}, ha estat cancel·lat. Disculpen les molèsties.",
+    platform_change: "Canvi de via. {service} {number} amb destinació {destination} efectuarà l'eixida per la via {platform}.",
+    approaching: "{service} {number} amb destinació {destination} efectuarà l'entrada per la via {platform}. Si us plau, allunyen-se de la vora de l'andana.",
+    arriving: "{service} {number} procedent de {origin} està efectuant l'entrada per la via {platform}. Si us plau, allunyen-se de la vora de l'andana.",
+    at_platform: "{service} {number} amb destinació {destination} es troba estacionat a la via {platform}.",
+    standing_by: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, sector {sector}.",
+    ready_for_boarding: "{service} {number} amb destinació {destination}, amb eixida a les {time}, estacionat a la via {platform}, sector {sector}. Poden accedir a l'andana.",
+    boarding: "{service} {number} amb destinació {destination} està efectuant l'embarcament per la via {platform}, sector {sector}.",
+    ready_to_depart: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, efectuarà l'eixida.",
+    imminent_departure: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, efectuarà l'eixida immediatament. Si us plau, no intenten pujar al tren.",
+    departing: "{service} {number} amb destinació {destination} està efectuant l'eixida per la via {platform}. Si us plau, allunyen-se de la vora de l'andana.",
+    departed: "{service} {number} amb destinació {destination} ha efectuat l'eixida.",
+    terminates_here: "{service} {number} procedent de {origin}, estacionat a la via {platform}, finalitza aquí el seu recorregut. Preguem als viatgers que baixen del tren.",
+    ld_departure: "{service} {number} amb destinació {destination}, amb eixida a les {time}, efectuarà l'eixida per la via {platform}, sector {sector}. Aquest tren efectua parada a {stops}.",
+    ld_boarding: "{service} {number} amb destinació {destination}, amb eixida a les {time}, està efectuant l'embarcament per la via {platform}, sector {sector}. Preguem que tinguen preparats el bitllet i la documentació.",
+    ld_ready_to_depart: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, efectuarà l'eixida. Preguem als acompanyants que baixen del tren.",
+    ld_imminent_departure: "{service} {number} amb destinació {destination}, estacionat a la via {platform}, efectuarà l'eixida immediatament. Preguem als acompanyants que baixen del tren.",
   },
   en: {
     departures: "{service} {number} to {destination} will depart from platform {platform}, sector {sector}.",
@@ -260,7 +283,7 @@ const DEFAULT_PRESETS: AnnouncePreset[] = [
   { id: "photo", label: "Foto", text: "Atención. Dentro de 10 minutos realizaremos la foto de grupo. Les rogamos se acerquen al área central." },
 ];
 
-const SUPPORTED_LANGUAGES = new Set(["es", "ca", "en", "fr", "eu", "gl"]);
+const SUPPORTED_LANGUAGES = new Set(["es", "ca", "va", "en", "fr", "eu", "gl"]);
 
 function normalizeLanguageCode(value?: string | null) {
   const lang = String(value || "").toLowerCase().trim();
@@ -325,17 +348,28 @@ export function delayMinutes(train: Trainish): string {
   return d > 0 ? String(d) : "";
 }
 
-/** "AVE de Renfe" (o "Renfe AVE" en inglés); sin operador, solo el tipo. */
+/** "Cercanías" en el idioma de la locución: Rodalies (ca), Aldirikoak (eu). */
+const COMMUTER_WORD: Record<string, string> = { ca: "Rodalies", va: "Rodalia", eu: "Aldirikoak" };
+export function localizeCommuter(name: string, language = "es"): string {
+  const word = COMMUTER_WORD[language];
+  return word ? name.replace(/^Cercan[ií]as\b/i, word) : name;
+}
+
+/** Tipo y operador sin "de": "Euromed Renfe", "AVE Renfe"; sin operador, solo el tipo. */
 export function serviceLabel(train: Trainish, language = "es"): string {
   const name = String(train.type_name || train.type_code || "").trim();
   const op = String(train.operator_name || "").trim();
-  if (!op) return name;
+  if (!op) return localizeCommuter(name, language);
   if (!name) return op;
   if (name.toLowerCase().includes(op.toLowerCase())) return name; // "OUIGO" de Ouigo
-  if (language === "en") return `${op} ${name}`;
-  if (language === "eu") return `${op}-ren ${name}`;
-  return `${name} de ${op}`;
+  if (/^(cercan|rodalies|rodalia)/i.test(name)) return localizeCommuter(name, language); // el operador sobra
+  return `${name} ${op}`;
 }
+
+/** ¿Cercanías o Rodalies? (por el nombre o el código del tipo: "Cercanías València C-3", "R1 Rodalies…", "MA-C4A") */
+export const isCommuterTrain = (train: Trainish) =>
+  /cercan[ií]as|rodalies|rodalia/i.test(String(train.type_name || "")) ||
+  /^([A-Z]{2}-)?C-?\d/i.test(String(train.type_code || ""));
 
 /** Número sin el tipo delante ("AVE 123" → "123"), para no decir "AVE AVE". */
 const bareNumber = (train: Trainish) => {
@@ -347,9 +381,65 @@ const bareNumber = (train: Trainish) => {
   return num;
 };
 
-export function renderTemplate(template: string, train: Trainish, language = "es"): string {
-  const vars: Record<string, string> = {
-    number: bareNumber(train),
+const hasValue = (v?: string | null) => {
+  const t = String(v ?? "").trim();
+  return t !== "" && t !== "-" && t !== "?";
+};
+
+const PENDING_PLATFORM: Record<string, string> = {
+  es: "pendiente de asignar", ca: "pendent d'assignar", va: "pendent d'assignar", en: "to be confirmed",
+  fr: "à confirmer", eu: "zehazteke", gl: "pendente de asignar",
+};
+
+/**
+ * Sin vía o sin sector no se dice "por la vía sin vía asignada": se quita esa
+ * parte de la frase. Si la vía va en una frase sin coma antes (p. ej. "Cambio de
+ * vía. … por la vía {platform}."), se dice "pendiente de asignar".
+ */
+function withoutMissingPlace(template: string, platform: string, sector: string, language: string): string {
+  let t = template;
+  if (!sector) t = t.replace(/,\s*[^,.:]*\{sector\}[^,.]*/g, "").replace(/\s*\{sector\}\s*/g, " ");
+  if (!platform && t.includes("{platform}")) {
+    const cut = t.replace(/,[^,.]*\{platform\}[^.]*/, "");
+    t = cut.includes("{platform}") ? t.replace(/\{platform\}/g, PENDING_PLATFORM[language] || PENDING_PLATFORM.es) : cut;
+  }
+  return t;
+}
+
+/**
+ * Datos que el tren puede no tener y que, si faltan, se preguntan antes de
+ * anunciar (p. ej. los minutos de un retraso). Además, en una plantilla se puede
+ * escribir {?lo_que_sea} para que se pregunte siempre ("{?motivo}").
+ */
+export const ASKABLE_PLACEHOLDERS: Record<string, string> = {
+  delay: "Minutos de retraso",
+  time: "Hora de salida (HH:MM)",
+  destination: "Destino",
+  origin: "Origen",
+  stops: "Paradas (separadas por comas)",
+};
+
+/** Datos por preguntar para una plantilla y un tren: [{ key, label }]. */
+export function placeholdersToAsk(template: string, train: Trainish, language = "es", type?: string): { key: string; label: string }[] {
+  const out: { key: string; label: string }[] = [];
+  const seen = new Set<string>();
+  const filled = trainVars(train, language);
+  for (const m of template.matchAll(/\{(\??)(\w+)\}/g)) {
+    const [, ask, key] = m;
+    const id = ask ? `?${key}` : key;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    if (ask) out.push({ key: id, label: key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()) });
+    else if (ASKABLE_PLACEHOLDERS[key] && !filled[key]) out.push({ key, label: ASKABLE_PLACEHOLDERS[key] });
+    else if (key === "platform" && type === "platform_change" && !filled.platform) out.push({ key, label: "Nueva vía" });
+  }
+  return out;
+}
+
+function trainVars(train: Trainish, language: string): Record<string, string> {
+  return {
+    // En Cercanías y Rodalies no se dice el número de tren.
+    number: isCommuterTrain(train) ? "" : bareNumber(train),
     service: serviceLabel(train, language),
     delay: delayMinutes(train),
     time: String(train.scheduled_time || "").slice(0, 5),
@@ -358,12 +448,28 @@ export function renderTemplate(template: string, train: Trainish, language = "es
     operator: train.operator_name || "",
     origin: train.origin || "",
     destination: train.destination || "",
-    platform: train.platform && train.platform !== "-" ? train.platform : "sin vía asignada",
-    sector: train.sector && train.sector !== "-" ? train.sector : "sin sector",
+    // "07" se dice "7": sin ceros a la izquierda en las vías numéricas.
+    platform: hasValue(train.platform) ? String(train.platform).trim().replace(/^0+(?=\d)/, "") : "",
+    sector: hasValue(train.sector) ? String(train.sector) : "",
     status: train.status || "",
     stops: train.stops?.join(", ") || "",
   };
-  return template.replace(/\{(\w+)\}/g, (_, key) => vars[key] || "");
+}
+
+/**
+ * Rellena la plantilla. `answers` son los datos preguntados al usuario
+ * (claves como "delay" o "?motivo") y tienen prioridad sobre los del tren.
+ */
+export function renderTemplate(template: string, train: Trainish, language = "es", answers: Record<string, string> = {}): string {
+  const vars: Record<string, string> = { ...trainVars(train, language) };
+  for (const [k, v] of Object.entries(answers)) {
+    if (String(v ?? "").trim() !== "") vars[k] = k === "platform" ? String(v).trim().replace(/^0+(?=\d)/, "") : String(v).trim();
+  }
+  return withoutMissingPlace(template, vars.platform, vars.sector, language)
+    .replace(/\{(\??\w+)\}/g, (_, key) => vars[key] || "")
+    .replace(/\s+([,.])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 export function loadVoiceSettings(config: Configish | null): VoiceSettings {
@@ -394,16 +500,77 @@ export function getAnnouncementTemplate(config: Configish | null, mode: Announce
   const lang = resolveDisplayLanguage(config, language);
   const templateMap = safeParse<Record<string, AnnouncementTemplates>>(config?.announce_templates_map, {});
   const byLang = templateMap[lang];
-  if (byLang && typeof byLang === "object") {
-    const saved = (byLang as Record<string, string | undefined>)[mode];
-    const legacyText = (LEGACY_DEFAULT_TEMPLATES[lang] as Record<string, string | undefined> | undefined)?.[mode] ?? null;
-    // Copias guardadas de plantillas por defecto anteriores ({type_name} o {service} con "Atención. Tren") → la actual.
-    const isOldDefault = legacyText != null && (saved === legacyText || saved === legacyText.replace("{type_name}", "{service}"));
-    return saved && !isOldDefault ? saved : defaultTemplate(mode, lang);
+  const saved = byLang && typeof byLang === "object" ? (byLang as Record<string, string | undefined>)[mode] : undefined;
+  if (saved && !isOldDefaultTemplate(saved, mode, lang)) return saved;
+  // Plantilla antigua de un solo idioma (announce_departure/arrival): era en castellano,
+  // así que solo vale para "es" y solo si alguien la personalizó.
+  if (!saved && lang === "es" && (mode === "departures" || mode === "arrivals")) {
+    const legacy = mode === "arrivals" ? config?.announce_arrival : config?.announce_departure;
+    if (legacy && !isOldDefaultTemplate(legacy, mode, "es")) return legacy;
   }
-  if (mode !== "departures" && mode !== "arrivals") return defaultTemplate(mode, lang);
-  const legacy = mode === "arrivals" ? config?.announce_arrival : config?.announce_departure;
-  return legacy || defaultTemplate(mode, lang);
+  return defaultTemplate(mode, lang);
+}
+
+/** Textos por defecto de la versión anterior (es/ca): una copia guardada se trata como "por defecto". */
+const PREVIOUS_DEFAULT_TEMPLATES: Record<string, Partial<AnnouncementTemplates>> = {
+  "es": {
+    "departures": "{service} {number} con destino a {destination}, efectuará su salida por la vía {platform}, sector {sector}.",
+    "arrivals": "{service} {number} procedente de {origin}, efectuará su llegada por la vía {platform}, sector {sector}.",
+    "delay": "{service} {number} con destino a {destination} circula con un retraso aproximado de {delay} minutos. Rogamos disculpen las molestias.",
+    "cancelled": "{service} {number} con destino a {destination} ha sido cancelado. Rogamos disculpen las molestias.",
+    "platform_change": "Cambio de vía. {service} {number} con destino a {destination} efectuará su salida por la vía {platform}.",
+    "approaching": "Próxima llegada: {service} {number} con destino a {destination}, por la vía {platform}, sector {sector}.",
+    "arriving": "{service} {number} procedente de {origin} está entrando por la vía {platform}, sector {sector}.",
+    "at_platform": "{service} {number} con destino a {destination} se encuentra en la vía {platform}.",
+    "standing_by": "Estacionado en la vía {platform}, sector {sector}, {service} {number} con destino a {destination}.",
+    "ready_for_boarding": "{service} {number} con destino a {destination}, vía {platform}, sector {sector}. Se ruega a los viajeros que se preparen para embarcar.",
+    "boarding": "{service} {number} con destino a {destination}, vía {platform}, sector {sector}. Está realizando el embarque.",
+    "ready_to_depart": "{service} {number} con destino a {destination}, estacionado en la vía {platform}, está a punto de efectuar su salida.",
+    "imminent_departure": "{service} {number} con destino a {destination} va a efectuar su salida inmediatamente.",
+    "departing": "{service} {number} con destino a {destination} está saliendo de la vía {platform}.",
+    "departed": "{service} {number} con destino a {destination} ha salido de la vía {platform}.",
+    "terminates_here": "{service} {number} procedente de {origin} finaliza aquí su recorrido. Rogamos a los viajeros que desembarquen.",
+    "ld_departure": "{service} {number} con destino a {destination}, con salida a las {time}, efectuará su salida por la vía {platform}, sector {sector}. Este tren efectúa parada en {stops}.",
+    "ld_boarding": "{service} {number} con destino a {destination}, con salida a las {time}. Está realizando el embarque por la vía {platform}, sector {sector}.",
+    "ld_ready_to_depart": "{service} {number} con destino a {destination}, con salida a las {time}, estacionado en la vía {platform}, va a efectuar su salida. Rogamos a los acompañantes que abandonen el tren.",
+    "ld_imminent_departure": "{service} {number} con destino a {destination} va a efectuar su salida inmediatamente por la vía {platform}. Rogamos a los acompañantes que abandonen el tren."
+  },
+  "ca": {
+    "departures": "{service} {number} amb destinació a {destination}, efectuarà la seva sortida per la via {platform}, sector {sector}.",
+    "arrivals": "{service} {number} procedent de {origin}, efectuarà la seva arribada per la via {platform}, sector {sector}.",
+    "delay": "{service} {number} amb destinació a {destination} circula amb un retard aproximat de {delay} minuts. Disculpeu les molèsties.",
+    "cancelled": "{service} {number} amb destinació a {destination} ha estat cancel·lat. Disculpeu les molèsties.",
+    "platform_change": "Canvi de via. {service} {number} amb destinació a {destination} efectuarà la seva sortida per la via {platform}.",
+    "approaching": "Propera arribada: {service} {number} amb destinació a {destination}, per la via {platform}, sector {sector}.",
+    "arriving": "{service} {number} procedent de {origin} està entrant per la via {platform}, sector {sector}.",
+    "at_platform": "{service} {number} amb destinació a {destination} es troba a la via {platform}.",
+    "standing_by": "Estacionat a la via {platform}, sector {sector}, {service} {number} amb destinació a {destination}.",
+    "ready_for_boarding": "{service} {number} amb destinació a {destination}, via {platform}, sector {sector}. Es prega als viatgers que es preparin per pujar al tren.",
+    "boarding": "{service} {number} amb destinació a {destination}, via {platform}, sector {sector}. S'està efectuant l'embarcament.",
+    "ready_to_depart": "{service} {number} amb destinació a {destination}, estacionat a la via {platform}, està a punt d'efectuar la sortida.",
+    "imminent_departure": "{service} {number} amb destinació a {destination} efectuarà la sortida immediatament.",
+    "departing": "{service} {number} amb destinació a {destination} està sortint de la via {platform}.",
+    "departed": "{service} {number} amb destinació a {destination} ha sortit de la via {platform}.",
+    "terminates_here": "{service} {number} procedent de {origin} finalitza aquí el seu recorregut. Preguem als viatgers que baixin del tren.",
+    "ld_departure": "{service} {number} amb destinació a {destination}, amb sortida a les {time}, efectuarà la sortida per la via {platform}, sector {sector}. Aquest tren efectua parada a {stops}.",
+    "ld_boarding": "{service} {number} amb destinació a {destination}, amb sortida a les {time}. S'està efectuant l'embarcament per la via {platform}, sector {sector}.",
+    "ld_ready_to_depart": "{service} {number} amb destinació a {destination}, amb sortida a les {time}, estacionat a la via {platform}, efectuarà la sortida. Preguem als acompanyants que baixin del tren.",
+    "ld_imminent_departure": "{service} {number} amb destinació a {destination} efectuarà la sortida immediatament per la via {platform}. Preguem als acompanyants que baixin del tren."
+  }
+};
+
+/** ¿Es una copia de una plantilla por defecto de versiones anteriores? (entonces se usa la actual) */
+function isOldDefaultTemplate(text: string, mode: string, lang: string): boolean {
+  if ((PREVIOUS_DEFAULT_TEMPLATES[lang] as Record<string, string | undefined> | undefined)?.[mode] === text.trim()) return true;
+  const old = (LEGACY_DEFAULT_TEMPLATES[lang] as Record<string, string | undefined> | undefined)?.[mode];
+  if (!old) return false;
+  const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+  const t = norm(text);
+  const prefixLess = (s: string) => s.replace(/^(Atención\.|Atenció\.|Attention\.|Adi\.)\s*(Tren|Train|Le train|O tren)?\s*/i, "");
+  return [old, old.replace("{type_name}", "{service}")].some((v) => {
+    const n = norm(v);
+    return t === n || t === prefixLess(n);
+  });
 }
 
 /** Locución en curso: avisa al terminar (voz del navegador o audio de Piper). */
@@ -467,11 +634,11 @@ function resolvePreAnnounce(train: Trainish): string | null {
  * Locución de un tren. `language` fuerza el idioma (si no, el principal del
  * display). La promesa se resuelve al terminar (o fallar), para encadenar idiomas.
  */
-export function announceTrain(train: Trainish, config: Configish | null, template?: string, language?: string, type?: AnnouncementType): Promise<void> {
+export function announceTrain(train: Trainish, config: Configish | null, template?: string, language?: string, type?: AnnouncementType, answers: Record<string, string> = {}): Promise<void> {
   const lang = resolveDisplayLanguage(config, language);
   const mode = type || (config?.mode === "arrivals" ? "arrivals" : "departures");
   const resolvedTemplate = template || getAnnouncementTemplate(config, mode, lang);
-  const text = renderTemplate(resolvedTemplate, train, lang);
+  const text = renderTemplate(resolvedTemplate, train, lang, answers);
   const vs = {
     ...loadVoiceSettings(config),
     voiceURI: getVoiceURIForLanguage(config, lang),

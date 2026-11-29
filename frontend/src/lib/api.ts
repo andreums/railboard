@@ -188,6 +188,7 @@ export type Config = {
   /** Avisos de texto libre por idioma (ver lib/notices.ts). */
   notice_es?: string;
   notice_ca?: string;
+  notice_va?: string;
   notice_en?: string;
   notice_fr?: string;
   notice_eu?: string;

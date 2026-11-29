@@ -10,8 +10,9 @@ describe("i18n", () => {
     expect(t("departures", "en")).toBe("DEPARTURES");
   });
 
-  it("returns Catalan translation for 'departures'", () => {
-    expect(t("departures", "ca")).toBe("EIXIDES");
+  it("returns Catalan and Valencian translations for 'departures'", () => {
+    expect(t("departures", "ca")).toBe("SORTIDES");
+    expect(t("departures", "va")).toBe("EIXIDES");
   });
 
   it("returns French translation for 'departures'", () => {

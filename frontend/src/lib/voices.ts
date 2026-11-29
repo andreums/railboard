@@ -9,7 +9,8 @@ export const voiceLangPrefix = (lang: string) => String(lang || "").toLowerCase(
 
 export function voicesForLanguage<T extends VoiceLike>(voices: T[], language?: string): T[] {
   if (!language) return voices;
-  const want = language.toLowerCase();
+  // El valenciano usa las voces catalanas (ca-ES).
+  const want = language.toLowerCase() === "va" ? "ca" : language.toLowerCase();
   return voices.filter((v) => voiceLangPrefix(v.lang) === want);
 }
 

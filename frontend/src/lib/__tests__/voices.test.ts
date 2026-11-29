@@ -34,3 +34,10 @@ describe("voices", () => {
     expect(pickVoiceForLanguage([...voices, piper], "eu")?.voiceURI).toBe("piper:eu_ES-antton-medium");
   });
 });
+
+describe("valencian voices", () => {
+  it("uses Catalan voices for Valencian", () => {
+    const montse = { name: "Montse", lang: "ca-ES", voiceURI: "Montse", localService: true, default: false } as SpeechSynthesisVoice;
+    expect(voicesForLanguage([montse], "va")).toEqual([montse]);
+  });
+});

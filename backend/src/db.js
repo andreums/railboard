@@ -417,7 +417,7 @@ const parseConfigJson = (value) => {
   }
 };
 
-const SUPPORTED_DISPLAY_LANGUAGES = new Set(["es", "ca", "en", "fr", "eu", "gl"]);
+const SUPPORTED_DISPLAY_LANGUAGES = new Set(["es", "ca", "va", "en", "fr", "eu", "gl"]);
 
 const normalizeDisplayLanguage = (value) => {
   const lang = String(value || "").toLowerCase().trim();
