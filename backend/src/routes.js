@@ -156,7 +156,11 @@ const ping = () => broadcast({ type: "update", at: Date.now() });
 
 function ensureLearnedRailData() {
   const railRoutes = getAllRoutes();
-  const baseOperators = ["Renfe", "Iryo", "Ouigo", "SNCF"];
+  // Operadores base y los que aparecen en el dataset (p. ej. "Renfe Histórico")
+  const routeOperators = railRoutes
+    .map((r) => String(r.operator || "").trim())
+    .filter((name) => name && !name.includes("/") && !/ficticio/i.test(name));
+  const baseOperators = [...new Set(["Renfe", "Iryo", "Ouigo", "SNCF", ...routeOperators])];
   const knownOperators = new Set(operators.list().map((o) => o.name));
   for (const opName of baseOperators) {
     if (!knownOperators.has(opName)) {
