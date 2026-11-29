@@ -6,6 +6,8 @@
  * En cercanías y rodalies el nombre de la ruta ya es el del servicio
  * ("Cercanías Madrid C-7"), así que se conserva.
  */
+const PRODUCT_NAMES = { IC: "Intercity", EMD: "Euromed", AVANT: "Avant", MD: "Media Distancia" };
+
 export function typeNameForRoute(route = {}) {
   const network = String(route.network || "");
   const name = String(route.name || "");
@@ -14,7 +16,9 @@ export function typeNameForRoute(route = {}) {
   const isTrip = /\s[–-]\s/.test(name);
   if (isTrip && /regional/i.test(network)) return "Regional";
   if (isTrip && /^media distancia/i.test(network)) return "Media Distancia";
-  // Alta velocidad con varias rutas bajo un mismo tipo (OUIGO): el tipo es la marca.
-  if (isTrip && /alta velocidad/i.test(network) && route.typeCode) return String(route.typeCode);
+  // Varias rutas bajo un mismo tipo (OUIGO, AVE, Intercity…): el tipo es el producto.
+  if (isTrip && route.typeCode && /alta velocidad|larga distancia/i.test(network)) {
+    return PRODUCT_NAMES[String(route.typeCode).toUpperCase()] || String(route.typeCode);
+  }
   return name || String(route.code || "");
 }
