@@ -3,6 +3,7 @@ import { Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, Monito
 import { api, connectWS, fileUrl, type Config, type Place, type Train, type Route, type Operator, type TrainType, type Station, type DisplaySummary } from "../lib/api";
 import { fetchNetworks, fetchStations, reloadRailwayRoutes, type RailwayReloadStats } from "../services/routeApi";
 import GenerationPanel from "../components/admin/GenerationPanel";
+import LogoImportPanel from "../components/admin/LogoImportPanel";
 import ServicesPanel from "../components/admin/ServicesPanel";
 import RoutesPanel from "../components/admin/RoutesPanel";
 import WSLogPanel from "../components/admin/WSLogPanel";
@@ -2095,6 +2096,7 @@ export default function Admin() {
 
           {activeTab === "import" && (
             <div className="space-y-6">
+              <LogoImportPanel onImported={refresh} />
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <p className="text-xs uppercase tracking-[0.24em] text-slate-500">Importación JSON</p>
                 <h2 className="mt-2 text-xl font-bold text-slate-900">Carga y validación del dataset</h2>

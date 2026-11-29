@@ -54,6 +54,13 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
   return response.ok;
 }
 
+export type LogoImportReport = {
+  types: string[];
+  lines: string[];
+  operators: string[];
+  skipped: { file: string; reason: string }[];
+};
+
 export type Train = {
   id: number;
   number: string;
@@ -382,6 +389,15 @@ export const api = {
   saveStationDisplayConfig: (stationId: number, config: Partial<Config>): Promise<Config> =>
     json(`/stations/${stationId}/config`, { method: "PUT", body: JSON.stringify(config) }),
   exportRailwayRoutes: () => downloadBlob("/routes/export", "railboard_routes.json"),
+  /** Importa un paquete .zip de logos (types/, lines/, operators/). */
+  importLogos: async (file: File): Promise<LogoImportReport> => {
+    const fd = new FormData();
+    fd.append("package", file);
+    const response = await authFetch("/logos/import", { method: "POST", body: fd });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body?.error || `HTTP ${response.status}`);
+    return body as LogoImportReport;
+  },
   exportTrains: (stationId?: number) =>
     downloadBlob(
       `/trains/export${stationId != null ? `?station_id=${stationId}` : ""}`,

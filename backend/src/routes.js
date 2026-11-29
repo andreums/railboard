@@ -6,6 +6,8 @@ import { fileURLToPath } from "url";
 import { nextTrainNumber } from "./services/trainNumbers.js";
 import { ensureOperatorLogos, writeOperatorLogo } from "./services/operatorLogos.js";
 import { ensureTypeIcons } from "./services/typeIcons.js";
+import { ensureProductLogos } from "./services/productLogos.js";
+import { importLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
 import { fileTypeFromBuffer } from "file-type";
 import fs from "fs/promises";
@@ -169,6 +171,7 @@ function ensureLearnedRailData() {
     }
   }
   ensureTypeIcons();
+  ensureProductLogos();
 
   const knownPlaces = new Set(places.list().map((p) => p.name));
   for (const route of railRoutes) {
@@ -537,6 +540,30 @@ r.delete("/train-icons/:id", adminAuth, (req, res) => {
 });
 
 // ----- train types -----
+// ----- importación de logos (.zip) -----
+// Se procesa en memoria (nunca se escriben las rutas del zip) y con límites de tamaño.
+const uploadZip = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: LOGO_IMPORT_LIMITS.zipBytes, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    const ok = path.extname(file.originalname).toLowerCase() === ".zip";
+    if (ok) return cb(null, true);
+    const err = new Error("Sube un archivo .zip");
+    err.code = "FILE_TYPE_NOT_ALLOWED";
+    cb(err, false);
+  },
+});
+r.post("/logos/import", adminAuth, uploadZip.single("package"), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: "Falta el archivo .zip" });
+  try {
+    const report = await importLogoPackage(req.file.buffer);
+    ping();
+    res.json(report);
+  } catch (err) {
+    res.status(400).json({ error: err.message || "No se pudo importar el paquete" });
+  }
+});
+
 r.get("/train-types", (_req, res) => res.json(trainTypes.list()));
 
 const uploadFields = upload.fields([
@@ -570,6 +597,7 @@ r.post("/train-types", adminAuth, uploadFields, validateImageContent, (req, res)
     });
   }
   ensureTypeIcons();
+  ensureProductLogos();
   ping();
   res.status(statusCode).json(trainTypes.list());
 });

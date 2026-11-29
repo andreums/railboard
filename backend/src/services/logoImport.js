@@ -1,0 +1,175 @@
+/**
+ * Importador de paquetes de logos (.zip).
+ *
+ * Estructura del paquete (manifest.json es opcional):
+ *
+ *   types/<CÓDIGO>.<ext>       logo de producto del tipo de tren   (types/R15.png)
+ *   lines/<CÓDIGO>.<ext>       icono pequeño de línea (destino)    (lines/MA-C1.svg)
+ *   operators/<Nombre>.<ext>   logo de operador                    (operators/Renfe.png)
+ *
+ *   manifest.json: {
+ *     "types":     { "R15": { "logo": "files/x.png", "destination_icon": "files/y.svg" } },
+ *     "operators": { "Renfe": "files/renfe.png" }
+ *   }
+ *
+ * Formatos: PNG, JPEG, GIF, WebP (comprobados por su contenido) y SVG saneado.
+ * Los archivos se guardan en uploads/ con nombre generado por el servidor (nunca
+ * se usan las rutas del zip) y solo se actualizan tipos/operadores existentes.
+ */
+import fs from "fs";
+import path from "path";
+import crypto from "crypto";
+import { fileURLToPath } from "url";
+import AdmZip from "adm-zip";
+import { fileTypeFromBuffer } from "file-type";
+import { trainTypes, operators } from "../db.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Configurable para los tests (por defecto, la carpeta uploads/ del backend)
+const UPLOADS_DIR = process.env.UPLOADS_DIR || path.resolve(__dirname, "../../uploads");
+
+export const LIMITS = {
+  zipBytes: 25 * 1024 * 1024,
+  entries: 600,
+  entryBytes: 3 * 1024 * 1024,
+  totalBytes: 80 * 1024 * 1024,
+};
+
+const RASTER = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+
+/** SVG aceptable: es un <svg> y no contiene nada ejecutable ni recursos externos. */
+export function isSafeSvg(text) {
+  const t = String(text);
+  if (!/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(t)) return false;
+  if (/<script|<foreignObject|<iframe|<embed|<object|<!ENTITY/i.test(t)) return false;
+  if (/\son[a-z]+\s*=/i.test(t)) return false;
+  if (/javascript:|vbscript:/i.test(t)) return false;
+  // Solo referencias internas (#id) o imágenes incrustadas (data:image/…)
+  const hrefs = t.match(/(?:xlink:)?href\s*=\s*["']([^"']*)["']/gi) || [];
+  for (const h of hrefs) {
+    const v = h.replace(/^[^=]*=\s*["']|["']$/g, "");
+    if (!(v.startsWith("#") || /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(v))) return false;
+  }
+  if (/url\(\s*["']?(?!#|data:image\/)/i.test(t)) return false;
+  return true;
+}
+
+/** Devuelve la extensión segura del contenido o null si no es una imagen admitida. */
+async function detectImage(buffer) {
+  const type = await fileTypeFromBuffer(buffer);
+  if (type && RASTER.has(type.mime)) return type.ext === "jpg" ? "jpg" : type.ext;
+  if (!type || type.mime === "application/xml") {
+    const text = buffer.toString("utf8");
+    if (isSafeSvg(text)) return "svg";
+  }
+  return null;
+}
+
+const slugify = (value) =>
+  String(value || "logo")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "logo";
+
+function saveImport(kind, key, ext, buffer) {
+  if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  const filename = `import-${kind}-${slugify(key)}-${crypto.randomBytes(4).toString("hex")}.${ext}`;
+  fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
+  return `/uploads/${filename}`;
+}
+
+const stem = (entryName) => path.basename(entryName).replace(/\.[^.]+$/, "");
+
+/**
+ * Importa un paquete. Devuelve un informe con lo aplicado y lo omitido.
+ * @param {Buffer} zipBuffer
+ */
+export async function importLogoPackage(zipBuffer) {
+  if (!Buffer.isBuffer(zipBuffer) || zipBuffer.length === 0) throw new Error("Paquete vacío");
+  if (zipBuffer.length > LIMITS.zipBytes) throw new Error("El paquete supera el tamaño máximo (25 MB)");
+
+  let zip;
+  try {
+    zip = new AdmZip(zipBuffer);
+  } catch {
+    throw new Error("El archivo no es un .zip válido");
+  }
+  const entries = zip.getEntries().filter((e) => !e.isDirectory && !e.entryName.startsWith("__MACOSX/") && !path.basename(e.entryName).startsWith("."));
+  if (entries.length > LIMITS.entries) throw new Error(`Demasiados archivos en el paquete (máximo ${LIMITS.entries})`);
+  let total = 0;
+  for (const e of entries) {
+    const size = e.header.size;
+    if (size > LIMITS.entryBytes) throw new Error(`"${e.entryName}" supera 3 MB`);
+    total += size;
+  }
+  if (total > LIMITS.totalBytes) throw new Error("El contenido descomprimido es demasiado grande");
+
+  const byName = new Map(entries.map((e) => [e.entryName.replace(/^\.?\//, ""), e]));
+  const report = { types: [], lines: [], operators: [], skipped: [] };
+
+  // Peticiones: { kind: "types"|"lines"|"operators", key, entryName }
+  const requests = [];
+  const manifestEntry = byName.get("manifest.json");
+  if (manifestEntry) {
+    let manifest;
+    try {
+      manifest = JSON.parse(manifestEntry.getData().toString("utf8"));
+    } catch {
+      throw new Error("manifest.json no es JSON válido");
+    }
+    for (const [code, spec] of Object.entries(manifest?.types || {})) {
+      if (spec?.logo) requests.push({ kind: "types", key: code, entryName: String(spec.logo) });
+      if (spec?.destination_icon) requests.push({ kind: "lines", key: code, entryName: String(spec.destination_icon) });
+    }
+    for (const [name, file] of Object.entries(manifest?.operators || {})) {
+      requests.push({ kind: "operators", key: name, entryName: String(file) });
+    }
+  }
+  for (const [name] of byName) {
+    const m = name.match(/^(types|lines|operators)\/([^/]+)$/);
+    if (m) requests.push({ kind: m[1], key: stem(m[2]), entryName: name });
+  }
+
+  const typeList = trainTypes.list();
+  const opList = operators.list();
+  const findType = (code) => typeList.find((t) => t.code.toLowerCase() === String(code).toLowerCase());
+  const findOperator = (name) => opList.find((o) => o.name.toLowerCase() === String(name).toLowerCase());
+  const done = new Set();
+
+  for (const req of requests) {
+    const id = `${req.kind}:${req.key.toLowerCase()}`;
+    if (done.has(id)) continue; // el manifest manda sobre la convención
+    const entry = byName.get(req.entryName.replace(/^\.?\//, ""));
+    if (!entry) {
+      report.skipped.push({ file: req.entryName, reason: "No está en el paquete" });
+      continue;
+    }
+    const target = req.kind === "operators" ? findOperator(req.key) : findType(req.key);
+    if (!target) {
+      report.skipped.push({ file: req.entryName, reason: req.kind === "operators" ? `No existe el operador "${req.key}"` : `No existe el tipo "${req.key}"` });
+      continue;
+    }
+    const buffer = entry.getData();
+    const ext = await detectImage(buffer);
+    if (!ext) {
+      report.skipped.push({ file: req.entryName, reason: "No es una imagen admitida (PNG, JPEG, GIF, WebP o SVG sin scripts)" });
+      continue;
+    }
+    const url = saveImport(req.kind, req.key, ext, buffer);
+    if (req.kind === "operators") {
+      operators.update(target.id, { logo_url: url });
+      report.operators.push(target.name);
+    } else if (req.kind === "types") {
+      trainTypes.update(target.id, { logo_url: url });
+      report.types.push(target.code);
+    } else {
+      trainTypes.update(target.id, { destination_icon_url: url });
+      report.lines.push(target.code);
+    }
+    done.add(id);
+  }
+  return report;
+}

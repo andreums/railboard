@@ -13,6 +13,7 @@
  */
 import { db, operators, trainTypes, stations, createTrain, setConfig } from "./db.js";
 import { writeOperatorLogo } from "./services/operatorLogos.js";
+import { ensureProductLogos } from "./services/productLogos.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -35,17 +36,6 @@ const lineBadge = (label, bg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBo
   <text x="60" y="68" font-size="56" font-weight="700" text-anchor="middle" fill="white" font-family="Arial, sans-serif">${esc(label)}</text>
 </svg>`;
 
-/** Logo de producto: pastilla blanca con el nombre del servicio. */
-const productLogo = (line1, line2, accent) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 265 80">
-  <rect width="265" height="80" rx="10" fill="white"/>
-  <rect x="10" y="10" width="60" height="60" rx="6" fill="${accent}"/>
-  <text x="40" y="54" font-size="40" font-weight="700" text-anchor="middle" fill="white" font-family="Arial, sans-serif">R</text>
-  ${line2
-    ? `<text x="84" y="36" font-size="27" fill="#4b5354" font-family="Arial, sans-serif">${esc(line1)}</text>
-  <text x="84" y="66" font-size="27" fill="#4b5354" font-family="Arial, sans-serif">${esc(line2)}</text>`
-    : `<text x="84" y="51" font-size="27" font-weight="700" fill="#4b5354" font-family="Arial, sans-serif">${esc(line1)}</text>`}
-</svg>`;
-
 console.log("Seeding Tarragona…");
 
 db.exec("DELETE FROM trains; DELETE FROM train_types; DELETE FROM operators;");
@@ -60,27 +50,25 @@ const stationId = stations.list()[0].id;
 operators.create({ name: "Renfe", logo_url: writeOperatorLogo("Renfe") });
 const renfeId = operators.list().find((o) => o.name === "Renfe").id;
 
-// Líneas de Regional Exprés + Regional sin línea
-const rexLogo = saveSvg("tgn-product-rexpres", productLogo("Regional", "Exprés", "#f08a24"));
-const regLogo = saveSvg("tgn-product-regional", productLogo("REGIONAL", null, "#8b5fa8"));
+// Líneas de Regional Exprés + Regional (el logo de producto lo genera productLogos.js)
 const LINES = {
-  R14: { color: "#7b5ea7", logo: rexLogo },
-  R15: { color: "#9a8a6e", logo: rexLogo },
-  R16: { color: "#b5121b", logo: rexLogo },
-  R17: { color: "#f08a24", logo: rexLogo },
-  RT1: { color: "#1f9e9a", logo: regLogo },
-  RT2: { color: "#d6337a", logo: regLogo },
+  R14: { color: "#7b5ea7", rex: true },
+  R15: { color: "#9a8a6e", rex: true },
+  R16: { color: "#b5121b", rex: true },
+  R17: { color: "#f08a24", rex: true },
+  RT1: { color: "#1f9e9a", rex: false },
+  RT2: { color: "#d6337a", rex: false },
 };
 for (const [code, l] of Object.entries(LINES)) {
   trainTypes.create({
     code,
-    name: l.logo === rexLogo ? "Regional Exprés" : "Regional",
+    name: l.rex ? "Regional Exprés" : "Regional",
     color: l.color,
-    logo_url: l.logo,
+    logo_url: null,
     destination_icon_url: saveSvg(`tgn-line-${code.toLowerCase()}`, lineBadge(code, l.color)),
   });
 }
-trainTypes.create({ code: "REG", name: "Regional", color: "#8b5fa8", logo_url: regLogo, destination_icon_url: saveSvg("tgn-line-reg", lineBadge("REG", "#8b5fa8")) });
+trainTypes.create({ code: "REG", name: "Regional", color: "#8b5fa8", logo_url: null, destination_icon_url: saveSvg("tgn-line-reg", lineBadge("REG", "#8b5fa8")) });
 const typeId = (code) => trainTypes.list().find((t) => t.code === code)?.id;
 
 // ── Foto del panel: 30 primeras salidas (fixtures/tarragona-snapshot.json) ──
@@ -121,4 +109,5 @@ for (const t of snapshot.trains) {
   });
 }
 
+ensureProductLogos();
 console.log(`Seed Tarragona completo — ${snapshot.trains.length} trenes.`);

@@ -15,6 +15,7 @@ import { logRouteStats } from "./services/routeService.js";
 import { startAutoDepart } from "./services/autoDepart.js";
 import { ensureOperatorLogos } from "./services/operatorLogos.js";
 import { ensureTypeIcons } from "./services/typeIcons.js";
+import { ensureProductLogos } from "./services/productLogos.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -126,6 +127,9 @@ if (operatorLogosFilled) console.log(`[operators] ${operatorLogosFilled} logo(s)
 // Todo tipo de tren tiene icono pequeño de línea (el que va delante del destino)
 const typeIconsFilled = ensureTypeIcons();
 if (typeIconsFilled) console.log(`[train-types] ${typeIconsFilled} icono(s) de línea generado(s)`);
+// Logo de producto propio para los tipos sin logo (los subidos no se tocan)
+const productLogosWritten = ensureProductLogos();
+if (productLogosWritten) console.log(`[train-types] ${productLogosWritten} logo(s) de producto generado(s)`);
 
 server.listen(PORT, () => {
   logRouteStats();
