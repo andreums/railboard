@@ -14,7 +14,7 @@ describe("teleindicador AESYS", () => {
   it("línea, paradas que quedan y minutos", () => {
     expect(lineText(train({}))).toBe("C-6");
     expect(lineText(train({ type_code: "MD" }))).toBe("MD");
-    expect(aesysStops(train({}), "La Llosa")).toEqual(["Les Valls", "Pucol", "El Puig", "Massalfassar", "Valencia Nord"]);
+    expect(aesysStops(train({}), "La Llosa")).toEqual(["LES VALLS", "PUCOL", "EL PUIG", "MASSALFASSAR", "VALENCIA NORD"]);
     expect(minutesLeft(train({}), new Date(2026, 11, 12, 16, 46, 30))).toBe(6);
   });
   it("el tren de la vía pedida, el primero que no ha salido", () => {
@@ -30,23 +30,22 @@ describe("teleindicador AESYS", () => {
     const dest = aesysGrid(t, stops, now, 1);
     expect(dest[0 * COLS + 0]).toBe(BLUE);
     expect(dest[10 * COLS + 186]).not.toBe(BLUE);
-    const firstStop = aesysGrid(t, stops, now, HOLD.destination + 32 / RISE_SPEED);
+    const firstStop = aesysGrid(t, stops, now, HOLD.destination + 32 / RISE_SPEED + 0.2);
     expect(firstStop[0 * COLS + BLOCK - 1]).toBe(BLUE);
     expect(firstStop[0 * COLS + 186]).toBe(BLUE);
     expect(count(firstStop, WHITE)).toBeGreaterThan(60);
   });
-  it("la subida: quieta en el destino y luego sube sin parar por las paradas", () => {
+  it("la subida: quieta en el destino, sube, y se para un momento en cada parada", () => {
     expect(windowTop(1, 3)).toBe(0);
-    expect(windowTop(HOLD.destination + 1, 3)).toBe(RISE_SPEED);
-    expect(windowTop(HOLD.destination + 2, 3)).toBe(2 * RISE_SPEED);
-    expect(windowTop(HOLD.destination + 3, 3)).toBe(3 * RISE_SPEED);
-    // Tras la última parada vuelve la pantalla de destino.
-    const cycle = HOLD.destination + (32 + 3 * 32) / RISE_SPEED;
+    expect(windowTop(HOLD.destination + 0.4, 3)).toBe(16);
+    expect(windowTop(HOLD.destination + 0.8 + 0.5, 3)).toBe(32);
+    expect(windowTop(HOLD.destination + 0.8 + HOLD.stop + 0.4, 3)).toBe(48);
+    const cycle = HOLD.destination + 3 * HOLD.stop + (32 + 3 * 32) / RISE_SPEED;
     expect(windowTop(cycle + 1, 3)).toBe(0);
   });
-  it("paradas con minúsculas sin acentos; destino en dos líneas", () => {
-    expect(stopName("Vilassar de Mar")).toBe("Vilassar de Mar");
-    expect(stopName("Puçol")).toBe("Pucol");
+  it("paradas en mayúsculas sin acentos; destino en dos líneas", () => {
+    expect(stopName("Virgen del Rocío")).toBe("VIRGEN DEL ROCIO");
+    expect(stopName("Puçol")).toBe("PUCOL");
     expect(wrapTwo("L'HOSPITALET DE LLOBREGAT", 80)).toEqual(["L'HOSPITALET", "DE LLOBREGAT"]);
   });
   it("sin tren, la hora", () => {

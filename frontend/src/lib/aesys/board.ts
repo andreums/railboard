@@ -6,11 +6,12 @@
  *   sobre el color de la línea.
  * - Primero, «Destino» y el destino (en dos líneas si no cabe), un separador
  *   y «Min» con los minutos que faltan.
- * - Luego todo sube y pasan las paradas que quedan, una sola a la vez y
- *   centrada, con minúsculas («Cabrera de Mar»), alineadas a la derecha,
- *   subiendo sin parar a velocidad constante. Una marca con una
- *   banderita la señala y se cierra en «└» en la última. Al acabar, vuelve a
- *   subir la pantalla de destino.
+ * - Luego todo sube y pasan las paradas que quedan, una sola a la vez, en
+ *   mayúsculas, alineadas a la derecha y en dos líneas si no caben en una
+ *   («VIRGEN DEL» / «ROCIO»). Cada una se queda quieta un momento y sube para
+ *   dejar paso a la siguiente. A la derecha, una línea vertical con una
+ *   banderita a la altura de cada parada. Tras la última vuelve a subir la
+ *   pantalla de destino.
  * - Sin tren, la hora (el panel real muestra además el logotipo de Renfe).
  * Es de LED de color: azul el bloque, los rótulos y la marca; blanco el texto.
  */
@@ -72,7 +73,7 @@ export function aesysTrain(rows: Train[], platform: string | null | undefined, n
   return pool[0] ?? null;
 }
 
-/** Paradas que quedan, sin acentos y con minúsculas, acabando en el destino. */
+/** Paradas que quedan, en mayúsculas sin acentos, acabando en el destino. */
 export function aesysStops(train: Train, station: string): string[] {
   const after = callsAfter(train, station).map((c) => c.place.name);
   const dest = String(train.destination ?? "").trim();
@@ -158,20 +159,49 @@ function drawDestination(g: Grid, train: Train, now: Date, top: number): void {
 
 /** Cada parada ocupa el panel entero: se ve una sola a la vez, centrada, y para pasar a la siguiente todo sube. */
 const STOP_PITCH = ROWS;
-/** Fila de arriba de la letra de una parada dentro de su pantalla (14 filas de alto, centrada). */
+/** Fila de arriba de la letra de una parada de una línea (14 filas de alto, centrada). */
 const STOP_TEXT_ROW = 9;
-/** Filas por segundo de la subida: las paradas no se paran, pasan subiendo sin detenerse. */
-export const RISE_SPEED = 20;
-/** Segundos quieta la pantalla de destino; las paradas, ninguno. */
-export const HOLD = { destination: 5, stop: 0, last: 0 };
+/** Filas de la banderita de la marca, dentro de la pantalla de cada parada. */
+const FLAG = { top: 12, bottom: 19 };
 
-/** Las paradas tal como se escriben, sin acentos pero con minúsculas: «Cabrera de Mar». */
-export const stopName = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+/**
+ * Una parada en su pantalla, alineada a la derecha: en letra doble si cabe en
+ * una línea; si no, en dos líneas («VIRGEN DEL» / «ROCIO»); si tampoco, en
+ * letra estrecha.
+ */
+function drawStopScreen(g: Grid, name: string, top: number): void {
+  const room = TEXT_TO - TEXT_FROM + 1;
+  const clip: [number, number] = [TEXT_FROM, TEXT_TO];
+  const right = (text: string, row: number, sx: number, gap: number) =>
+    drawText(g, text, TEXT_TO + 1 - textWidth(text, sx, gap), row, sx, 2, gap, WHITE, clip);
+  if (textWidth(name, 2, 2) <= room) return void right(name, top + STOP_TEXT_ROW, 2, 2);
+  const words = name.split(" ");
+  for (let cut = words.length - 1; cut > 0; cut--) {
+    const a = words.slice(0, cut).join(" ");
+    const b = words.slice(cut).join(" ");
+    if (textWidth(a, 2, 2) <= room && textWidth(b, 2, 2) <= room) {
+      right(a, top + 1, 2, 2);
+      right(b, top + 17, 2, 2);
+      return;
+    }
+  }
+  if (textWidth(name, 1, 1) <= room) return void right(name, top + STOP_TEXT_ROW, 1, 1);
+  const [a, b] = wrapTwo(name, room);
+  right(a, top + 1, 1, 1);
+  right(b, top + 17, 1, 1);
+}
+/** Filas por segundo de la subida entre pantalla y pantalla. */
+export const RISE_SPEED = 40;
+/** Segundos quieta la pantalla de destino y cada parada. */
+export const HOLD = { destination: 6, stop: 1.5, last: 1.5 };
+
+/** Las paradas, en mayúsculas sin acentos: «VIRGEN DEL ROCIO». */
+export const stopName = (name: string) => plain(name).replace(/\s+/g, " ").trim();
 
 /**
  * Fila de la tira virtual (destino, paradas, destino otra vez) que está arriba
- * del panel en el segundo `t`: quieta en el destino y luego subiendo sin
- * parar por todas las paradas; al llegar al segundo destino vuelve a empezar.
+ * del panel en el segundo `t`: quieta en el destino y luego subiendo, sin
+ * pararse un momento en cada parada; al llegar al segundo destino vuelve a empezar.
  */
 export function windowTop(t: number, stops: number): number {
   const stopsAt = Array.from({ length: stops }, (_, k) => ROWS + k * STOP_PITCH);
@@ -213,15 +243,16 @@ export function aesysGrid(train: Train | null, stops: string[], now: Date, t: nu
   const top = windowTop(t, list.length);
   // La tira: destino, paradas y otra vez el destino, para que el ciclo empalme subiendo.
   drawDestination(g, train, now, -top);
-  list.forEach((name, k) => drawFitted(g, name, TEXT_FROM, TEXT_TO, ROWS + k * STOP_PITCH + STOP_TEXT_ROW - top, WHITE, true));
+  list.forEach((name, k) => drawStopScreen(g, name, ROWS + k * STOP_PITCH - top));
   drawDestination(g, train, now, ROWS + list.length * STOP_PITCH - top);
-  // La marca de la parada en curso, cuando el destino ya ha subido.
-  if (list.length && top >= ROWS / 2 && top < ROWS + list.length * STOP_PITCH) {
-    const last = top >= ROWS + (list.length - 1) * STOP_PITCH;
-    const flagTop = STOP_TEXT_ROW + 6;
-    const flagBottom = STOP_TEXT_ROW + 13;
-    for (let r = 0; r <= (last ? flagBottom : ROWS - 1); r++) for (let c = 0; c < 2; c++) set(g, r, MARK.col + c, BLUE);
-    for (let r = flagTop; r <= flagBottom; r++) for (let c = 0; c < MARK.w; c++) set(g, r, MARK.col + c, BLUE);
+  // La marca: una línea vertical con una banderita a la altura de cada parada,
+  // que sube con ella (en la subida se ven dos y forman un «[»).
+  if (list.length && top > ROWS / 2 && top < ROWS + list.length * STOP_PITCH + ROWS / 2) {
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < 2; c++) set(g, r, MARK.col + c, BLUE);
+    list.forEach((_, k) => {
+      const at = ROWS + k * STOP_PITCH - top;
+      for (let r = at + FLAG.top; r <= at + FLAG.bottom; r++) for (let c = 0; c < MARK.w; c++) set(g, r, MARK.col + c, BLUE);
+    });
   }
   return g;
 }
