@@ -38,18 +38,32 @@ export function weightedIndex(weights, rand = Math.random) {
 }
 
 /**
- * Peso de cada ruta: menos cuantos más trenes de su tipo y, sobre todo, cuantos
- * más hacia alguno de sus extremos haya ya en el display. Un destino repetido
- * pesa el doble que un tipo repetido.
+ * Peso de cada ruta, para que el display no se llene de trenes al mismo sitio:
+ *
+ * - Solo cuentan los extremos que no son la propia estación (antes contaba
+ *   también Madrid-Chamartín en un display de Chamartín, o un extremo sin usar
+ *   de una ruta que pasa por la estación, y el destino repetido no pesaba).
+ * - Cada destino pesa lo mismo tenga las rutas que tenga: si cuatro rutas (AVE,
+ *   AVLO, iryo, OUIGO) van a València, se reparten el peso de un destino.
+ * - Un destino ya repetido pesa mucho menos (al cuadrado); un tipo repetido,
+ *   algo menos.
  */
-export function routeWeights(routes, existingHere, typeCodeOf) {
+export function routeWeights(routes, existingHere, typeCodeOf, station = "") {
+  const here = norm(station);
   const types = tally(existingHere.map((t) => t.type_code));
-  const places = tally(existingHere.flatMap((t) => [t.destination, t.origin]));
-  return routes.map((route) => {
+  const places = tally(existingHere.flatMap((t) => [t.destination, t.origin]).filter((name) => norm(name) !== here));
+  const farEnds = (route) => {
     const stations = route.stations || [];
-    const ends = [stations[0], stations[stations.length - 1]];
-    const endUse = Math.min(...ends.map((name) => places.get(norm(name)) || 0));
-    return 1 / (1 + (types.get(norm(typeCodeOf(route))) || 0) + 2 * endUse);
+    const ends = [stations[0], stations[stations.length - 1]].filter((name) => norm(name) && norm(name) !== here);
+    return ends.length ? ends : [stations[0]];
+  };
+  const destinationKey = (route) => farEnds(route).map(norm).sort().join("|");
+  const routesPerDestination = tally(routes.map(destinationKey));
+  return routes.map((route) => {
+    const endUse = Math.min(...farEnds(route).map((name) => places.get(norm(name)) || 0));
+    const typeUse = types.get(norm(typeCodeOf(route))) || 0;
+    const share = 1 / (routesPerDestination.get(destinationKey(route)) || 1);
+    return share / ((1 + 0.5 * typeUse) * (1 + 2 * endUse) ** 2);
   });
 }
 

@@ -21,6 +21,14 @@ const UNLIT = "#3a3a40";
 /** Columnas por segundo de los avisos sin tren. */
 const SPEED = 30;
 
+/** Un LED no luce oscuro: los colores de línea muy oscuros se aclaran hacia el blanco hasta que se leen. */
+export function ledColor(hex: string): string {
+  let [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = () => (0.2126 * r! + 0.7152 * g! + 0.0722 * b!) / 255;
+  for (let k = 0; k < 10 && lum() < 0.3; k++) [r, g, b] = [r!, g!, b!].map((v) => Math.round(v + (255 - v) * 0.15));
+  return `#${[r, g, b].map((v) => v!.toString(16).padStart(2, "0")).join("")}`;
+}
+
 export function AesysBoard({ data, platform }: { data: BoardData; platform?: string | null }) {
   const { rows, loading, config, displayLanguages, boardStationName } = data;
   const [t, setT] = useState(0);
@@ -47,6 +55,8 @@ export function AesysBoard({ data, platform }: { data: BoardData; platform?: str
   const train = useMemo(() => aesysTrain(rows, via, new Date()), [rows, via, minute]); // eslint-disable-line react-hooks/exhaustive-deps
   const stops = useMemo(() => (train ? aesysStops(train, boardStationName || "") : []), [train, boardStationName]);
   const notice = plain(activeNotices(config, displayLanguages).map((n) => n.text).join(" - "));
+  // El bloque, los rótulos y la marca, del color de la línea (el cian de la R1, el azul por defecto).
+  const lineColor = /^#[0-9a-f]{6}$/i.test(String(train?.type_color ?? "")) ? ledColor(String(train!.type_color)) : LIT_BLUE;
   const grid = aesysGrid(train, stops, now, t, notice, t * SPEED);
   const unlit = useMemo(() => gridPath(new Uint8Array(ROWS * COLS), PAD, PAD, PITCH, DOT, 0), []);
 
@@ -59,7 +69,7 @@ export function AesysBoard({ data, platform }: { data: BoardData; platform?: str
         <rect x={4} y={6} width={W} height={H} fill="#141416" />
         <g transform="translate(4,6)">
           <path d={unlit} fill={UNLIT} />
-          <path d={gridPath(grid, PAD, PAD, PITCH, DOT, BLUE)} fill={LIT_BLUE} />
+          <path d={gridPath(grid, PAD, PAD, PITCH, DOT, BLUE)} fill={lineColor} />
           <path d={gridPath(grid, PAD, PAD, PITCH, DOT, WHITE)} fill={LIT} />
         </g>
       </svg>

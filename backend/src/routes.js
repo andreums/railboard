@@ -890,7 +890,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   // tipo de tren (ver services/trainVariety.js).
   const existingHere = existing.filter((t) => (stationRow ? t.station_id === stationRow.id : true));
   const pool = (routePool.length ? routePool : railRoutes).map((r) => ({ route: r }));
-  const chosenIndex = weightedIndex(routeWeights(pool.map((p) => p.route), existingHere, routeTypeCode));
+  const chosenIndex = weightedIndex(routeWeights(pool.map((p) => p.route), existingHere, routeTypeCode, station));
   // Ruta elegida por el usuario (route_code) o, si no, una al azar ponderada.
   const requestedCode = String(req.body?.route_code || "").trim();
   const requestedRoute = requestedCode ? railRoutes.find((r) => r.code === requestedCode) : null;

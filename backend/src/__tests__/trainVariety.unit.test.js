@@ -14,6 +14,22 @@ describe("trainVariety", () => {
     const [leon, valencia] = routeWeights(routes, here, (r) => (r.code.startsWith("AVANT") ? "AVANT" : "AVE"));
     expect(valencia).toBeGreaterThan(leon * 3);
   });
+  it("cada destino pesa lo mismo aunque lo sirvan varias rutas, y no cuenta la propia estación", () => {
+    const routes = [
+      { code: "AVE-VLC", stations: ["Madrid", "Cuenca", "València"] },
+      { code: "AVLO-VLC", stations: ["Madrid", "València"] },
+      { code: "IRYO-VLC", stations: ["Madrid", "València"] },
+      { code: "OUIGO-VLC", stations: ["Madrid", "València"] },
+      { code: "AVE-LEON", stations: ["Madrid", "Valladolid", "León"] },
+    ];
+    const w = routeWeights(routes, [], () => "AVE", "Madrid");
+    const valencia = w.slice(0, 4).reduce((a, b) => a + b, 0);
+    expect(valencia).toBeCloseTo(w[4], 6);
+    // Muchos trenes desde Madrid no penalizan a nadie; dos a València sí.
+    const here = [t({ origin: "Madrid", destination: "València" }), t({ origin: "Madrid", destination: "València" })];
+    const w2 = routeWeights(routes, here, () => "AVE", "Madrid");
+    expect(w2[4]).toBeGreaterThan(w2.slice(0, 4).reduce((a, b) => a + b, 0) * 10);
+  });
   it("en una estación intermedia elige el sentido hacia el extremo menos repetido", () => {
     const stations = ["Alicante", "Madrid", "Santiago"];
     const here = [t({ destination: "Alicante" }), t({ destination: "Alicante" })];

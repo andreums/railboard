@@ -2,13 +2,14 @@
  * Teleindicador de andén AESYS de Cercanías y Media Distancia (Renfe, por
  * ejemplo La Llosa, C-6): una matriz de LED de color de 192 × 32.
  *
- * - A la izquierda, un bloque encendido con el texto en negativo que alterna
- *   la línea («C-6») con los minutos que faltan («Min» y «7»).
- * - A la derecha, las paradas que quedan hasta el destino, una a una,
- *   alineadas a la derecha y subiendo de abajo arriba, junto a una marca azul
- *   en «L» (una línea que baja hasta un bloque).
- * - Antes de las paradas, una pantalla con «Destino», el destino, un
- *   separador y «Min» con los minutos.
+ * - A la izquierda, fijo, el bloque con la línea («R1», «C-6») en blanco
+ *   sobre el color de la línea.
+ * - Primero, «Destino» y el destino (en dos líneas si no cabe), un separador
+ *   y «Min» con los minutos que faltan.
+ * - Luego todo sube y pasan las paradas que quedan, de dos en dos, con
+ *   minúsculas («Cabrera de Mar»), alineadas a la derecha; una marca con una
+ *   banderita señala la de arriba y se cierra en «└» en la última. Al acabar,
+ *   vuelve a subir la pantalla de destino.
  * - Sin tren, la hora (el panel real muestra además el logotipo de Renfe).
  * Es de LED de color: azul el bloque, los rótulos y la marca; blanco el texto.
  */
@@ -32,8 +33,6 @@ export const BLOCK = 38;
 const TEXT_FROM = 42;
 const TEXT_TO = 183;
 const MARK = { col: 186, w: 6 };
-/** Segundos de cada pantalla del bloque y de cada parada; lo que tarda en subir. */
-export const TIMING = { block: 3, stop: 1.8, rise: 0.45 };
 
 export type Grid = Uint8Array; // ROWS × COLS, 1 = encendido
 
@@ -72,11 +71,11 @@ export function aesysTrain(rows: Train[], platform: string | null | undefined, n
   return pool[0] ?? null;
 }
 
-/** Paradas que quedan, en mayúsculas sin acentos, acabando en el destino. */
+/** Paradas que quedan, sin acentos y con minúsculas, acabando en el destino. */
 export function aesysStops(train: Train, station: string): string[] {
   const after = callsAfter(train, station).map((c) => c.place.name);
   const dest = String(train.destination ?? "").trim();
-  return [...after, ...(dest && dest !== "—" ? [dest] : [])].map((s) => plain(s).replace(/\s+/g, " ").trim()).filter(Boolean);
+  return [...after, ...(dest && dest !== "—" ? [dest] : [])].map(stopName).filter(Boolean);
 }
 
 /** La línea del bloque: «C-6», «MD», «R-14»... */
@@ -94,53 +93,8 @@ export function minutesLeft(train: Train, now: Date): number {
   return Number.isFinite(m) ? Math.max(0, Math.floor(m)) : 0;
 }
 
-/** Colores de los puntos: 0 apagado, 1 blanco, 2 azul (bloque, rótulos, marca de la parada). */
+/** Colores de los puntos: 0 apagado, 1 blanco, 2 el color de la línea (bloque, rótulos, marca de la parada). */
 export const OFF = 0, WHITE = 1, BLUE = 2;
-
-function fillBlock(g: Grid): void {
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < BLOCK; c++) set(g, r, c, BLUE);
-}
-
-/** La línea en el bloque azul, en blanco: «C-6»; en letra pequeña si no cabe. */
-function drawLine(g: Grid, train: Train): void {
-  const line = lineText(train);
-  const big = textWidth(line, 2, 1) <= BLOCK - 2;
-  const w = big ? textWidth(line, 2, 1) : textWidth(line, 1, 1);
-  drawText(g, line, Math.floor((BLOCK - w) / 2), big ? 9 : 12, big ? 2 : 1, big ? 2 : 1, 1, WHITE);
-}
-
-/** El bloque mientras pasan las paradas: alterna la línea con «Min» y los minutos. */
-function drawBlock(g: Grid, train: Train, now: Date, t: number): void {
-  fillBlock(g);
-  if (Math.floor(t / TIMING.block) % 2 === 0) return drawLine(g, train);
-  const min = minutesLeft(train, now);
-  const top = min > 99 ? "Hora" : "Min";
-  const value = min > 99 ? String(train.expected_time || train.scheduled_time || "").slice(0, 5) : String(min);
-  drawText(g, top, Math.floor((BLOCK - textWidth(top, 1, 1)) / 2), 3, 1, 1, 1, WHITE);
-  const big = textWidth(value, 2, 2) <= BLOCK - 2;
-  const w = big ? textWidth(value, 2, 2) : textWidth(value, 1, 1);
-  drawText(g, value, Math.floor((BLOCK - w) / 2), big ? 14 : 18, big ? 2 : 1, big ? 2 : 1, big ? 2 : 1, WHITE);
-}
-
-/** Escribe `text` alineado a la derecha en `to`, letra doble si cabe en `room` columnas; si no, estrecha y alta. */
-function drawFitted(g: Grid, text: string, to: number, room: number, row: number, value: number, clip: [number, number], alignLeft = false): void {
-  const big = textWidth(text, 2, 2) <= room;
-  const shown = big ? text : fitNarrow(text, room);
-  const w = big ? textWidth(shown, 2, 2) : textWidth(shown, 1, 1);
-  const col = alignLeft ? to - room + 1 : to + 1 - w;
-  drawText(g, shown, col, row, big ? 2 : 1, 2, big ? 2 : 1, value, clip);
-}
-
-/** Una parada, en blanco, alineada a la derecha junto a la marca azul. */
-function drawStop(g: Grid, name: string, row: number): void {
-  drawFitted(g, name, TEXT_TO, TEXT_TO - TEXT_FROM + 1, row, WHITE, [TEXT_FROM, TEXT_TO]);
-}
-
-/** La marca azul de la parada: una línea que baja desde arriba hasta un bloque a la altura de la letra. */
-function drawMark(g: Grid): void {
-  for (let r = 0; r <= STOP_ROW + 13; r++) for (let c = 0; c < 2; c++) set(g, r, MARK.col + c, BLUE);
-  for (let r = STOP_ROW + 6; r <= STOP_ROW + 13; r++) for (let c = 0; c < MARK.w; c++) set(g, r, MARK.col + c, BLUE);
-}
 
 const fitNarrow = (name: string, room: number) => {
   let s = name;
@@ -148,33 +102,92 @@ const fitNarrow = (name: string, room: number) => {
   return s;
 };
 
-/** Fila de la parada en curso (la mitad de abajo); al cambiar, la de fuera sube a la de arriba y desaparece. */
-const STOP_ROW = 16;
-const RISE = 16;
-
-/** Pantalla de destino: bloque con la línea, «Destino» y el destino, separador y «Min» con los minutos. */
-const SEP = 158;
-function drawDestination(g: Grid, train: Train, now: Date): void {
-  fillBlock(g);
-  drawLine(g, train);
-  drawText(g, "Destino", TEXT_FROM, 3, 1, 1, 1, BLUE);
-  const dest = plain(String(train.destination ?? "")).replace(/\s+/g, " ").trim();
-  drawFitted(g, dest, SEP - 4, SEP - 4 - TEXT_FROM + 1, 14, WHITE, [TEXT_FROM, SEP - 3], true);
-  for (let r = 1; r < ROWS - 1; r++) set(g, r, SEP, BLUE);
-  const min = minutesLeft(train, now);
-  const top = min > 99 ? "Hora" : "Min";
-  const value = min > 99 ? String(train.expected_time || train.scheduled_time || "").slice(0, 5) : String(min);
-  const mid = Math.floor((SEP + 1 + COLS) / 2);
-  drawText(g, top, mid - Math.floor(textWidth(top, 1, 1) / 2), 3, 1, 1, 1, BLUE);
-  const big = textWidth(value, 2, 2) <= COLS - SEP - 3;
-  const w = big ? textWidth(value, 2, 2) : textWidth(value, 1, 1);
-  drawText(g, value, mid - Math.floor(w / 2), 14, big ? 2 : 1, 2, big ? 2 : 1, WHITE);
+/** El bloque de la línea, fijo a la izquierda: «R1», «C-6» en blanco sobre el color de la línea. */
+function drawBlock(g: Grid, train: Train): void {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < BLOCK; c++) set(g, r, c, BLUE);
+  const line = lineText(train);
+  const big = textWidth(line, 2, 1) <= BLOCK - 2;
+  const w = big ? textWidth(line, 2, 1) : textWidth(line, 1, 1);
+  drawText(g, line, Math.floor((BLOCK - w) / 2), big ? 9 : 12, big ? 2 : 1, big ? 2 : 1, 1, WHITE);
 }
 
-/** Duración de la pantalla de destino y de una vuelta por las paradas. */
-export function cycleLength(stops: number): { destination: number; total: number } {
-  const destination = 5;
-  return { destination, total: destination + Math.max(1, stops) * (TIMING.stop + TIMING.rise) };
+/** Escribe `text` desde `from` (o alineado a la derecha en `to`), letra doble si cabe; si no, estrecha y alta. */
+function drawFitted(g: Grid, text: string, from: number, to: number, row: number, value: number, alignRight: boolean): void {
+  const room = to - from + 1;
+  const big = textWidth(text, 2, 2) <= room;
+  const shown = big ? text : fitNarrow(text, room);
+  const w = big ? textWidth(shown, 2, 2) : textWidth(shown, 1, 1);
+  drawText(g, shown, alignRight ? to + 1 - w : from, row, big ? 2 : 1, 2, big ? 2 : 1, value, [from, to]);
+}
+
+/** Corta el destino en dos líneas por palabras: «L'HOSPITALET DE» / «LLOBREGAT». */
+export function wrapTwo(text: string, room: number): [string, string] {
+  const words = text.split(" ");
+  let first = "";
+  while (words.length && textWidth(first ? `${first} ${words[0]}` : words[0]!, 1, 1) <= room) first = first ? `${first} ${words.shift()}` : words.shift()!;
+  if (!first) first = fitNarrow(words.shift() ?? "", room);
+  return [first, fitNarrow(words.join(" "), room)];
+}
+
+/** Separador de la pantalla de destino y la columna de los minutos. */
+const SEP = 158;
+
+/** La pantalla de destino a partir de la fila `top` (puede quedar fuera por arriba al subir). */
+function drawDestination(g: Grid, train: Train, now: Date, top: number): void {
+  drawText(g, "Destino", TEXT_FROM, top + 1, 1, 1, 1, BLUE);
+  const dest = plain(String(train.destination ?? "")).replace(/\s+/g, " ").trim();
+  const room = SEP - 4 - TEXT_FROM + 1;
+  if (textWidth(dest, 1, 1) <= room) {
+    drawFitted(g, dest, TEXT_FROM, SEP - 4, top + 14, WHITE, false);
+  } else {
+    const [a, b] = wrapTwo(dest, room);
+    drawText(g, a, TEXT_FROM, top + 12, 1, 1, 1, WHITE);
+    drawText(g, b, TEXT_FROM, top + 22, 1, 1, 1, WHITE);
+  }
+  for (let r = top + 1; r < top + ROWS - 1; r++) set(g, r, SEP, BLUE);
+  const min = minutesLeft(train, now);
+  const label = min > 99 ? "Hora" : "Min";
+  const value = min > 99 ? String(train.expected_time || train.scheduled_time || "").slice(0, 5) : String(min);
+  const mid = Math.floor((SEP + 1 + COLS) / 2);
+  drawText(g, label, mid - Math.floor(textWidth(label, 1, 1) / 2), top + 1, 1, 1, 1, BLUE);
+  const big = textWidth(value, 2, 2) <= COLS - SEP - 3;
+  const w = big ? textWidth(value, 2, 2) : textWidth(value, 1, 1);
+  drawText(g, value, mid - Math.floor(w / 2), top + 13, big ? 2 : 1, 2, big ? 2 : 1, WHITE);
+}
+
+/** Cada parada ocupa 16 filas: se ven dos a la vez. */
+const STOP_PITCH = 16;
+/** Filas por segundo de la subida. */
+const RISE_SPEED = 40;
+/** Segundos quieta la pantalla de destino, cada parada y la última. */
+export const HOLD = { destination: 5, stop: 1.6, last: 3 };
+
+/** Las paradas tal como se escriben, sin acentos pero con minúsculas: «Cabrera de Mar». */
+export const stopName = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+
+/**
+ * Fila de la tira virtual (destino, paradas, destino otra vez) que está arriba
+ * del panel en el segundo `t`: quieta en el destino y en cada parada, subiendo
+ * entre medias; al llegar al segundo destino vuelve a empezar.
+ */
+export function windowTop(t: number, stops: number): number {
+  const stopsAt = Array.from({ length: stops }, (_, k) => ROWS + k * STOP_PITCH);
+  const rests = [0, ...stopsAt];
+  const holds = [HOLD.destination, ...stopsAt.map((_, k) => (k === stops - 1 ? HOLD.last : HOLD.stop))];
+  const end = ROWS + stops * STOP_PITCH;
+  const legs = rests.map((pos, i) => {
+    const next = i + 1 < rests.length ? rests[i + 1]! : end;
+    return { pos, hold: holds[i]!, move: (next - pos) / RISE_SPEED };
+  });
+  const cycle = legs.reduce((sum, l) => sum + l.hold + l.move, 0);
+  let at = ((t % cycle) + cycle) % cycle;
+  for (const leg of legs) {
+    if (at < leg.hold) return leg.pos;
+    at -= leg.hold;
+    if (at < leg.move) return leg.pos + Math.round(at * RISE_SPEED);
+    at -= leg.move;
+  }
+  return 0;
 }
 
 /** El panel entero en el segundo `t` (desde que se montó). */
@@ -192,28 +205,22 @@ export function aesysGrid(train: Train | null, stops: string[], now: Date, t: nu
     }
     return g;
   }
-  const list = stops.length ? stops : [""];
-  const { destination, total } = cycleLength(list.length);
-  const at = t % total;
-  if (at < destination) {
-    drawDestination(g, train, now);
-    return g;
-  }
-  const st = at - destination;
-  drawBlock(g, train, now, st);
-  drawMark(g);
-  const cycle = TIMING.stop + TIMING.rise;
-  const i = Math.min(list.length - 1, Math.floor(st / cycle));
-  const into = st - i * cycle;
-  if (i === list.length - 1 || into < TIMING.stop) {
-    drawStop(g, list[i]!, STOP_ROW);
-  } else {
-    const shift = Math.round(((into - TIMING.stop) / TIMING.rise) * RISE);
-    drawStop(g, list[i]!, STOP_ROW - shift);
-    drawStop(g, list[i + 1]!, STOP_ROW + RISE - shift);
+  drawBlock(g, train);
+  const list = stops.map(stopName);
+  const top = windowTop(t, list.length);
+  // La tira: destino, paradas y otra vez el destino, para que el ciclo empalme subiendo.
+  drawDestination(g, train, now, -top);
+  list.forEach((name, k) => drawFitted(g, name, TEXT_FROM, TEXT_TO, ROWS + k * STOP_PITCH + 1 - top, WHITE, true));
+  drawDestination(g, train, now, ROWS + list.length * STOP_PITCH - top);
+  // La marca de la parada en curso, cuando el destino ya ha subido.
+  if (list.length && top >= ROWS / 2 && top < ROWS + list.length * STOP_PITCH) {
+    const last = top >= ROWS + (list.length - 1) * STOP_PITCH;
+    for (let r = 0; r <= (last ? 13 : ROWS - 1); r++) for (let c = 0; c < 2; c++) set(g, r, MARK.col + c, BLUE);
+    for (let r = 6; r <= 13; r++) for (let c = 0; c < MARK.w; c++) set(g, r, MARK.col + c, BLUE);
   }
   return g;
 }
+
 /** Trazado SVG de los puntos de la rejilla con valor `value`. */
 export function gridPath(g: Grid, x: number, y: number, pitch: number, dot: number, value = 1): string {
   let d = "";
