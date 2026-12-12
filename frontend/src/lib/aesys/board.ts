@@ -8,8 +8,7 @@
  *   y «Min» con los minutos que faltan.
  * - Luego todo sube y pasan las paradas que quedan, una sola a la vez, en
  *   mayúsculas, alineadas a la derecha y en dos líneas si no caben en una
- *   («VIRGEN DEL» / «ROCIO»). Cada una se queda quieta un momento y sube para
- *   dejar paso a la siguiente. A la derecha, una línea vertical con una
+ *   («VIRGEN DEL» / «ROCIO»), subiendo de forma continua, sin pausas. A la derecha, una línea vertical con una
  *   banderita a la altura de cada parada. Tras la última vuelve a subir la
  *   pantalla de destino.
  * - Sin tren, la hora (el panel real muestra además el logotipo de Renfe).
@@ -190,10 +189,10 @@ function drawStopScreen(g: Grid, name: string, top: number): void {
   right(a, top + 1, 1, 1);
   right(b, top + 17, 1, 1);
 }
-/** Filas por segundo de la subida entre pantalla y pantalla. */
-export const RISE_SPEED = 40;
-/** Segundos quieta la pantalla de destino y cada parada. */
-export const HOLD = { destination: 6, stop: 1.5, last: 1.5 };
+/** Filas por segundo de la subida: continua, un segundo por parada. */
+export const RISE_SPEED = 32;
+/** Segundos quieta la pantalla de destino; las paradas no se paran, suben sin pausa. */
+export const HOLD = { destination: 6, stop: 0, last: 0 };
 
 /** Las paradas, en mayúsculas sin acentos: «VIRGEN DEL ROCIO». */
 export const stopName = (name: string) => plain(name).replace(/\s+/g, " ").trim();
@@ -201,7 +200,7 @@ export const stopName = (name: string) => plain(name).replace(/\s+/g, " ").trim(
 /**
  * Fila de la tira virtual (destino, paradas, destino otra vez) que está arriba
  * del panel en el segundo `t`: quieta en el destino y luego subiendo, sin
- * pararse un momento en cada parada; al llegar al segundo destino vuelve a empezar.
+ * pausas por todas las paradas; al llegar al segundo destino vuelve a empezar.
  */
 export function windowTop(t: number, stops: number): number {
   const stopsAt = Array.from({ length: stops }, (_, k) => ROWS + k * STOP_PITCH);

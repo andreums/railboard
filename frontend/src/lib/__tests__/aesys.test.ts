@@ -35,12 +35,10 @@ describe("teleindicador AESYS", () => {
     expect(firstStop[0 * COLS + 186]).toBe(BLUE);
     expect(count(firstStop, WHITE)).toBeGreaterThan(60);
   });
-  it("la subida: quieta en el destino, sube, y se para un momento en cada parada", () => {
+  it("la subida: quieta en el destino y luego continua, sin pausas en las paradas", () => {
     expect(windowTop(1, 3)).toBe(0);
-    expect(windowTop(HOLD.destination + 0.4, 3)).toBe(16);
-    expect(windowTop(HOLD.destination + 0.8 + 0.5, 3)).toBe(32);
-    expect(windowTop(HOLD.destination + 0.8 + HOLD.stop + 0.4, 3)).toBe(48);
-    const cycle = HOLD.destination + 3 * HOLD.stop + (32 + 3 * 32) / RISE_SPEED;
+    for (const sec of [0.5, 1, 1.6, 2, 3.2]) expect(windowTop(HOLD.destination + sec, 3)).toBe(Math.round(sec * RISE_SPEED));
+    const cycle = HOLD.destination + (32 + 3 * 32) / RISE_SPEED;
     expect(windowTop(cycle + 1, 3)).toBe(0);
   });
   it("paradas en mayúsculas sin acentos; destino en dos líneas", () => {
