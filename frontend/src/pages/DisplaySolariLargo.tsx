@@ -1,0 +1,124 @@
+/**
+ * Salidas de largo recorrido del vestíbulo de Chamartín: dos paneles de
+ * paletas de Solari bajo un mismo marco claro, con el rótulo «SALIDAS LARGO
+ * RECORRIDO» y el nombre del fabricante en el borde inferior. El segundo
+ * panel sigue con los trenes del primero.
+ *
+ * Los paneles son la réplica de destinoteca (código MIT, ver lib/solari).
+ * Las medidas, colores y textos del marco están adaptados de la ficha de
+ * destinoteca, «Salidas de largo recorrido del vestíbulo de Chamartín»
+ * (https://oierlauzi.github.io/destinoteca/catalogo/salidas-largo-recorrido-chamartin/),
+ * con licencia CC BY-SA 4.0. Son proporciones tomadas de fotografías, no
+ * tamaños medidos.
+ */
+import { useEffect, useMemo, useRef } from "react";
+import type { BoardData } from "../hooks/useBoardData";
+import BoardLoader from "../components/BoardLoader";
+import { DEFAULT_OPTIONS } from "../lib/solari/def";
+import { NO_PILLS } from "../lib/solari/drum";
+import { boardBox } from "../lib/solari/geometry";
+import { mount, type MountedSolari } from "../lib/solari/render";
+import { departuresFrame, ROWS, trainCardsOf } from "../lib/solari/railboard";
+import { fileUrl } from "../lib/api";
+import { FrameTicker } from "../lib/solari/ticker";
+import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
+
+/** La instalación, en sus propias unidades (las de la ficha de destinoteca). */
+const SIZE = { width: 586, height: 138 };
+const FRAME = { fill: "#e8e3cc", edge: "#b8b297" };
+const TITLE = { text: "SALIDAS LARGO RECORRIDO", band: 14, size: 10, spacing: 4, color: "#3b3a35" };
+const MAKER = { text: "solari&c. udine, italy", x: 174, y: 130, width: 116, height: 6, size: 1.8, color: "#57554c" };
+const BOARDS = [{ x: 5, y: 14 }, { x: 295.4, y: 14 }];
+const BOARD_WIDTH = 285;
+/** Rotulación impresa: las mayúsculas miden ~0,72 del cuerpo. */
+const CAP = 0.72;
+const PANEL_FONT = "Helvetica, Arial, 'Liberation Sans', sans-serif";
+
+const box = boardBox("largo");
+const BOARD_HEIGHT = (BOARD_WIDTH * box.height) / box.width;
+const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+
+export function SolariLargoBoard({ data, cards: cardsParam }: { data: BoardData; cards?: string | null }) {
+  const hosts = useRef<(HTMLDivElement | null)[]>([]);
+  const boards = useRef<MountedSolari[]>([]);
+  const reduced = usePrefersReducedMotion();
+  const { rows, boardStationName, loading, config } = data;
+
+  // Columna «tren»: rotulada, como en los años 80 (por defecto), o placas con el
+  // logo de cada tipo de tren, como en los 2000. ?tren=imagen|texto la cambia
+  // sin tocar la configuración.
+  const cards = trainCardsOf(cardsParam || config?.solariTrainCards);
+
+  const frames = useMemo(
+    () => BOARDS.map((_, i) => departuresFrame(rows, { station: boardStationName, skip: i * ROWS, cards, logoUrl: (p) => fileUrl(p) ?? p })),
+    [rows, boardStationName, cards],
+  );
+
+  useEffect(() => {
+    const ticker = new FrameTicker();
+    boards.current = hosts.current.flatMap((host) =>
+      host ? [mount("largo", host, { ...DEFAULT_OPTIONS, animate: !reduced }, { ticker }, NO_PILLS)] : [],
+    );
+    return () => {
+      boards.current.forEach((b) => b.destroy());
+      boards.current = [];
+    };
+  }, [reduced]);
+
+  useEffect(() => {
+    boards.current.forEach((b, i) => b.setFrame(frames[i]));
+  }, [frames, reduced]);
+
+  const margin = Math.min(MAKER.width, MAKER.height) * 0.08;
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#000", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div
+        style={{
+          position: "relative",
+          width: `min(98vw, calc(98vh * ${SIZE.width} / ${SIZE.height}))`,
+          aspectRatio: `${SIZE.width} / ${SIZE.height}`,
+        }}
+      >
+        <svg viewBox={`0 0 ${SIZE.width} ${SIZE.height}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} aria-hidden="true">
+          <rect x={0} y={0} width={SIZE.width} height={SIZE.height} fill={FRAME.fill} stroke={FRAME.edge} strokeWidth={0.6} />
+          <text
+            x={SIZE.width / 2}
+            y={(TITLE.band - TITLE.size) / 2 + TITLE.size}
+            textAnchor="middle"
+            fontFamily={PANEL_FONT}
+            fontSize={TITLE.size / CAP}
+            letterSpacing={TITLE.spacing}
+            fill={TITLE.color}
+          >
+            {TITLE.text}
+          </text>
+          <text
+            x={MAKER.x + MAKER.width - margin}
+            y={MAKER.y + (MAKER.height - MAKER.size) / 2 + MAKER.size}
+            textAnchor="end"
+            fontFamily={PANEL_FONT}
+            fontSize={MAKER.size / CAP}
+            fill={MAKER.color}
+          >
+            {MAKER.text}
+          </text>
+        </svg>
+        {BOARDS.map((at, i) => (
+          <div
+            key={i}
+            ref={(el) => (hosts.current[i] = el)}
+            style={{
+              position: "absolute",
+              left: pct(at.x, SIZE.width),
+              top: pct(at.y, SIZE.height),
+              width: pct(BOARD_WIDTH, SIZE.width),
+              height: pct(BOARD_HEIGHT, SIZE.height),
+            }}
+          />
+        ))}
+      </div>
+      {loading && !config && <BoardLoader />}
+    </div>
+  );
+}

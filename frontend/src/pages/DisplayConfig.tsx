@@ -641,6 +641,102 @@ export default function DisplayConfigPage() {
                   {DISPLAY_STYLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </div>
+              {displayedConfig?.displayStyle === "solari_cercanias" && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Rótulo de los trenes</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.solariTrainWord || "TRANVIA"} onChange={(e) => update({ solariTrainWord: e.target.value as Config["solariTrainWord"] })}>
+                    <option value="TRANVIA">TRANVIA (como en las fotos del panel)</option>
+                    <option value="CERC">CERC</option>
+                  </select>
+                </div>
+              )}
+              {displayedConfig?.displayStyle === "solari_largo" && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Columna «tren»</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.solariTrainCards || "text"} onChange={(e) => update({ solariTrainCards: e.target.value as Config["solariTrainCards"] })}>
+                    <option value="text">Texto rotulado (años 80)</option>
+                    <option value="image">Imágenes: logo del tipo de tren (años 2000)</option>
+                  </select>
+                </div>
+              )}
+              {displayedConfig?.displayStyle === "adif_led" && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Color de las filas</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.adifLedColor || "ambar"} onChange={(e) => update({ adifLedColor: e.target.value as Config["adifLedColor"] })}>
+                    <option value="ambar">Ámbar (Madrid)</option>
+                    <option value="verde">Verde (Barcelona Sants)</option>
+                    <option value="rojo">Rojo</option>
+                    <option value="naranja">Naranja, avisos incluidos (València Nord)</option>
+                  </select>
+                  <label className="mt-3 block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Rótulos en otra lengua</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.adifRegional || ""} onChange={(e) => update({ adifRegional: e.target.value as Config["adifRegional"] })}>
+                    <option value="">Solo castellano e inglés</option>
+                    <option value="va">Valenciano (Salidas | Eixides)</option>
+                    <option value="ca">Catalán (Salidas | Sortides)</option>
+                    <option value="eu">Euskera (Salidas | Irteerak)</option>
+                    <option value="gl">Gallego (Salidas | Saídas)</option>
+                  </select>
+                </div>
+              )}
+              {displayedConfig?.displayStyle === "adif_tft" && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Modelo de monitor</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.adifTftModel || "zaragoza"} onChange={(e) => update({ adifTftModel: e.target.value as Config["adifTftModel"] })}>
+                    <option value="zaragoza">Zaragoza-Delicias: letra de máquina, diez trenes</option>
+                    <option value="moderno">Moderno: reloj, tres lenguas y franja de avisos (Cataluña)</option>
+                  </select>
+                  <label className="mt-3 block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Rótulos en otra lengua (modelo moderno)</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.adifRegional ?? ""} onChange={(e) => update({ adifRegional: e.target.value as Config["adifRegional"] })}>
+                    <option value="">Solo castellano e inglés</option>
+                    <option value="ca">Catalán (Salidas | Sortides)</option>
+                    <option value="va">Valenciano (Salidas | Eixides)</option>
+                    <option value="eu">Euskera</option>
+                    <option value="gl">Gallego</option>
+                  </select>
+                </div>
+              )}
+              {displayedConfig?.displayStyle === "adif_anden" && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Modelo de indicador</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.adifAndenModel || "cercanias"} onChange={(e) => update({ adifAndenModel: e.target.value as Config["adifAndenModel"] })}>
+                    <option value="cercanias">Cercanías Madrid: naranja, con los minutos que faltan</option>
+                    <option value="lleida">Lleida: reloj de agujas, ámbar y paradas en rojo</option>
+                  </select>
+                  <label className="mt-3 block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Rótulos en otra lengua</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.adifRegional ?? ""} onChange={(e) => update({ adifRegional: e.target.value as Config["adifRegional"] })}>
+                    <option value="">Solo castellano e inglés</option>
+                    <option value="ca">Catalán (Destino | Destinació)</option>
+                    <option value="va">Valenciano (Destino | Destinació)</option>
+                    <option value="eu">Euskera (Destino | Helmuga)</option>
+                    <option value="gl">Gallego</option>
+                  </select>
+                  <p className="mt-1 text-xs text-slate-500">La vía es la «Vía de la pantalla»; el tren, el próximo de esa vía.</p>
+                </div>
+              )}
+              {displayedConfig?.displayStyle === "metrovalencia" && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Tipo de teleindicador</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.metroType || "lcd"} onChange={(e) => update({ metroType: e.target.value as Config["metroType"] })}>
+                    <option value="lcd">Cristal líquido, con fila de avisos</option>
+                    <option value="led">LED naranja, con reloj</option>
+                    <option value="rojo">LED rojos, 4 trenes y avisos (andenes de superficie)</option>
+                    <option value="rojo_reloj">LED rojos con «Hora · Línia · Destinació» y reloj</option>
+                  </select>
+                </div>
+              )}
+              {displayedConfig?.displayStyle === "ave_led" && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Cara del tablero</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.aveFace || "white"} onChange={(e) => update({ aveFace: e.target.value as Config["aveFace"] })}>
+                    <option value="white">Blanca, «Sortides / Salidas» (2005-2006)</option>
+                    <option value="adif">De ADIF (desde 2009)</option>
+                  </select>
+                  <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+                    <input type="checkbox" checked={displayedConfig?.aveCatalan !== false} onChange={(e) => update({ aveCatalan: e.target.checked })} />
+                    Rótulos también en catalán («Sortides / Arribades»)
+                  </label>
+                </div>
+              )}
               {usesScreenPlatform(displayedConfig?.displayStyle) && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Vía del panel</label>

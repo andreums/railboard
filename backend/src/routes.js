@@ -9,6 +9,7 @@ import { ensureTypeIcons, writeTypeIcon, routeForType } from "./services/typeIco
 import { ensureProductLogos, writeProductLogo } from "./services/productLogos.js";
 import { typeNameForRoute } from "./services/typeNames.js";
 import { pickScheduledOffset } from "./services/scheduleOffsets.js";
+import { pickDirection, pickPlatform, routeWeights, weightedIndex } from "./services/trainVariety.js";
 import { routesGeo } from "./services/routeGeo.js";
 import { stationCatalog, findCatalogStation } from "./services/stationCatalog.js";
 import { listOfflineVoices, synthesize, TtsError } from "./services/offlineTts.js";
@@ -884,17 +885,12 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
     });
   }
   const existing = listTrains().filter((t) => !["Departed", "Arrived"].includes(t.status));
-  const routeCounts = new Map();
-  for (const train of existing) routeCounts.set(train.type_code, (routeCounts.get(train.type_code) || 0) + 1);
-  const pool = (routePool.length ? routePool : railRoutes).map((r) => ({ route: r, count: routeCounts.get(routeTypeCode(r)) || 0 }));
-  const weights = pool.map((p) => 1 / (1 + p.count));
-  const totalWeight = weights.reduce((s, w) => s + w, 0);
-  let pick = Math.random() * totalWeight;
-  let chosenIndex = 0;
-  for (let i = 0; i < weights.length; i++) {
-    pick -= weights[i];
-    if (pick <= 0) { chosenIndex = i; break; }
-  }
+  // Variedad: se cuenta sobre los trenes pendientes de ESTE display (antes,
+  // de todas las estaciones) y se penalizan los destinos repetidos, no solo el
+  // tipo de tren (ver services/trainVariety.js).
+  const existingHere = existing.filter((t) => (stationRow ? t.station_id === stationRow.id : true));
+  const pool = (routePool.length ? routePool : railRoutes).map((r) => ({ route: r }));
+  const chosenIndex = weightedIndex(routeWeights(pool.map((p) => p.route), existingHere, routeTypeCode));
   // Ruta elegida por el usuario (route_code) o, si no, una al azar ponderada.
   const requestedCode = String(req.body?.route_code || "").trim();
   const requestedRoute = requestedCode ? railRoutes.find((r) => r.code === requestedCode) : null;
@@ -902,7 +898,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   const route = requestedRoute || pool[chosenIndex % pool.length].route;
   const routeStationIndex = stationIndex(route.stations, station);
   const currentIndex = routeStationIndex >= 0 ? routeStationIndex : 0;
-  const direction = currentIndex === 0 ? 1 : currentIndex === route.stations.length - 1 ? -1 : randomItem([-1, 1]);
+  const direction = pickDirection({ stations: route.stations, currentIndex, existingHere, mode });
   const terminalIndex = direction === 1 ? route.stations.length - 1 : 0;
   // Terminales intermedios (route.turnbacks): algunos trenes acaban antes del
   // final de línea, p. ej. R15 en Reus o R16 en Tortosa. La C-2 conserva su
@@ -922,7 +918,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
     || randomItem(opList);
   const typeCode = routeTypeCode(route);
   const type = typeList.find((t) => t.code === typeCode) || randomItem(typeList);
-  const sameLineUpcoming = existing
+  const sameLineUpcoming = existingHere
     .filter((t) => t.type_code === typeCode)
     .map((t) => minutesUntilHHMM(t.scheduled_time, clockBase))
     .filter((offset) => offset > -5)
@@ -964,7 +960,11 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
     stops,
     scheduled_time: hhmmFromOffset(scheduledOffset),
     expected_time: hhmmFromOffset(expectedOffset),
-    platform: randomItem(choiceFromConfig(stationConfig, "platform", route.platforms)),
+    platform: pickPlatform({
+      options: choiceFromConfig(stationConfig, "platform", route.platforms),
+      scheduled: hhmmFromOffset(scheduledOffset),
+      existingHere,
+    }),
     sector: randomItem(choiceFromConfig(stationConfig, "sector", [""])),
     status,
     observations,

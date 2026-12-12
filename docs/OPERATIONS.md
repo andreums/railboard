@@ -426,6 +426,6 @@ docker compose logs backend | grep -i "websocket\|ws"
 | `TRUST_PROXY` | — | Saltos de proxy de confianza (p. ej. `1` detrás de nginx) para que el límite de peticiones use la IP real |
 | `API_RATE_LIMIT_MAX` | `600` | Peticiones por minuto e IP al API público `/api` |
 | `NODE_ENV` | (vacío) | `production` activa optimizaciones |
-| `RATE_LIMIT_MAX` | `120` | Máximo de peticiones por minuto |
+| `RATE_LIMIT_MAX` | `300` | Máximo de peticiones por minuto e IP a `/admin` (las lecturas públicas de las pantallas cuentan en `API_RATE_LIMIT_MAX`) |
 | `VITE_API_URL` | (vacío) | URL de la API para el frontend |
 | `HOST_PORT` | `80` | Puerto publicado del contenedor frontend |

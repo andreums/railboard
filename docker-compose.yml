@@ -13,7 +13,7 @@ services:
       - TRUST_PROXY=1
       - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost}
       - DB_PATH=/app/data/data.db
-      - RATE_LIMIT_MAX=120
+      - RATE_LIMIT_MAX=300
     volumes:
       - db-data:/app/data
       - uploads:/app/uploads

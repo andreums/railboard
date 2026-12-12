@@ -14,6 +14,15 @@ import { activeNotices } from "../lib/notices";
 import { useBoardData, type BoardData } from "../hooks/useBoardData";
 import { LedBoard } from "./DisplayLed";
 import { PlatformVistaBoard } from "./DisplayPlatformVista";
+import { SolariCercaniasBoard } from "./DisplaySolari";
+import { SolariLargoBoard } from "./DisplaySolariLargo";
+import { AdifLedBoard } from "./DisplayAdifLed";
+import { AveLedBoard } from "./DisplayAveLed";
+import { isPageModel, PageIbericaBoard } from "./DisplayPageIberica";
+import { AesysBoard } from "./DisplayAesys";
+import { AdifAndenBoard } from "./DisplayAdifAnden";
+import { AdifTftBoard } from "./DisplayAdifTft";
+import { MetrovalenciaBoard } from "./DisplayMetrovalencia";
 import { ScreenBoard, SCREEN_TYPES, type ScreenType } from "./DisplayScreens";
 import { isBusPlatform } from "../lib/trainOptions";
 import { Bus } from "lucide-react";
@@ -102,6 +111,16 @@ export default function Display() {
   // ?style=led|platform|… permite previsualizar un tipo sin cambiar la configuración
   const style = (search.get("style") || data.config?.displayStyle) as Config["displayStyle"];
   if (style === "led") return <LedBoard data={data} />;
+  if (style === "solari_cercanias") return <SolariCercaniasBoard data={data} word={search.get("tren")} />;
+  if (style === "solari_largo") return <SolariLargoBoard data={data} cards={search.get("tren")} />;
+  if (style === "adif_led") return <AdifLedBoard data={data} color={search.get("color")} lang={search.get("lengua")} />;
+  if (style === "ave_led") return <AveLedBoard data={data} face={search.get("cara")} lang={search.get("lengua")} />;
+  if (isPageModel(style)) return <PageIbericaBoard data={data} model={style} platform={search.get("via")} />;
+  if (style === "adif_tft") return <AdifTftBoard data={data} model={search.get("modelo")} lang={search.get("lengua")} />;
+  if (style === "adif_anden")
+    return <AdifAndenBoard data={data} model={search.get("modelo")} platform={search.get("via")} lang={search.get("lengua")} />;
+  if (style === "aesys") return <AesysBoard data={data} platform={search.get("via")} />;
+  if (style === "metrovalencia") return <MetrovalenciaBoard data={data} type={search.get("tipo")} />;
   // ?platform=11 fija la vía sin tocar la configuración
   if (style === "platform_vista") return <PlatformVistaBoard data={data} platform={search.get("platform")} />;
   if (style && SCREEN_TYPES.includes(style as ScreenType)) {

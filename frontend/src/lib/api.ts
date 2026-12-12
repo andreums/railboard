@@ -182,7 +182,24 @@ export type Config = {
   displayMode?: "single" | "multiple";
   /** Tipo de panel: "tft" (ADIF actual, por defecto), "led" (LED ámbar) o uno
    *  de los tipos recuperados del antiguo develop (ver pages/DisplayScreens). */
-  displayStyle?: "tft" | "led" | "platform_vista" | "platform" | "train_info" | "clock" | "disruptions" | "bus" | "custom";
+  /** Panel de paletas Solari: rótulo de los trenes de Cercanías. */
+  solariTrainWord?: "TRANVIA" | "CERC";
+  /** Salidas de largo recorrido Solari: columna «tren» rotulada o con el logo del tipo. */
+  solariTrainCards?: "text" | "image";
+  /** Tablero LED de MP Electronics para ADIF: color de las filas. */
+  adifLedColor?: "ambar" | "verde" | "rojo" | "naranja";
+  /** Tablero LED de ADIF: lengua de los rótulos además del castellano (Eixides, Sortides...). */
+  adifRegional?: "" | "ca" | "va" | "eu" | "gl";
+  /** Indicador de andén de ADIF: el de Cercanías Madrid o el de Lleida (con reloj de agujas). */
+  adifAndenModel?: "cercanias" | "lleida";
+  /** Monitor TFT de ADIF: el de Zaragoza-Delicias o el moderno, con reloj y avisos (Cataluña). */
+  adifTftModel?: "zaragoza" | "moderno";
+  /** Tablero LED AVE Madrid-Barcelona: cara blanca (2005-2006) o de ADIF, y rótulos en catalán. */
+  aveFace?: "white" | "adif";
+  aveCatalan?: boolean;
+  /** Teleindicador de Metrovalencia: de cristal líquido (por defecto) o LED. */
+  metroType?: "lcd" | "led" | "rojo" | "rojo_reloj";
+  displayStyle?: "tft" | "led" | "solari_cercanias" | "solari_largo" | "adif_led" | "ave_led" | "page_anden" | "page_anden_dos_vias" | "page_vestibulo_2" | "page_vestibulo_4" | "metrovalencia" | "aesys" | "adif_anden" | "adif_tft" | "platform_vista" | "platform" | "train_info" | "clock" | "disruptions" | "bus" | "custom";
   /** Vía que muestra el panel de andén (vacío = la próxima salida). */
   screenPlatform?: string;
   routeRegion?: string;
