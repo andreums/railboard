@@ -8,6 +8,9 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=4000
+      # Hora local de las estaciones: sin esto el contenedor va en UTC y los
+      # trenes («16:22», hora de Madrid) se retiraban con una hora de retraso.
+      - TZ=${TZ:-Europe/Madrid}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Define ADMIN_PASSWORD en .env (ver .env.docker)}
       # nginx delante: la IP real del cliente llega en X-Forwarded-For
       - TRUST_PROXY=1
