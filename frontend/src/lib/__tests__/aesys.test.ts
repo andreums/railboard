@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Train } from "../api";
-import { aesysGrid, aesysStops, aesysTrain, BLOCK, BLUE, COLS, HOLD, lineText, minutesLeft, stopName, windowTop, WHITE, wrapTwo } from "../aesys/board";
+import { aesysGrid, aesysStops, aesysTrain, BLOCK, BLUE, COLS, HOLD, RISE_SPEED, lineText, minutesLeft, stopName, windowTop, WHITE, wrapTwo } from "../aesys/board";
 
 const train = (over: Partial<Train>): Train => ({
   id: 1, number: "", operator_id: null, train_type_id: null, type_code: "C6", origin: "Castelló de la Plana", destination: "València Nord",
@@ -30,16 +30,19 @@ describe("teleindicador AESYS", () => {
     const dest = aesysGrid(t, stops, now, 1);
     expect(dest[0 * COLS + 0]).toBe(BLUE);
     expect(dest[10 * COLS + 186]).not.toBe(BLUE);
-    const firstStop = aesysGrid(t, stops, now, HOLD.destination + 1.5);
+    const firstStop = aesysGrid(t, stops, now, HOLD.destination + 32 / RISE_SPEED);
     expect(firstStop[0 * COLS + BLOCK - 1]).toBe(BLUE);
     expect(firstStop[0 * COLS + 186]).toBe(BLUE);
     expect(count(firstStop, WHITE)).toBeGreaterThan(60);
   });
-  it("la subida: quieta, sube, quieta en cada parada y vuelve a empezar", () => {
+  it("la subida: quieta en el destino y luego sube sin parar por las paradas", () => {
     expect(windowTop(1, 3)).toBe(0);
-    expect(windowTop(HOLD.destination + 0.4, 3)).toBe(16);
-    expect(windowTop(HOLD.destination + 0.8 + 0.5, 3)).toBe(32);
-    expect(windowTop(1000 * 0, 3)).toBe(0);
+    expect(windowTop(HOLD.destination + 1, 3)).toBe(RISE_SPEED);
+    expect(windowTop(HOLD.destination + 2, 3)).toBe(2 * RISE_SPEED);
+    expect(windowTop(HOLD.destination + 3, 3)).toBe(3 * RISE_SPEED);
+    // Tras la última parada vuelve la pantalla de destino.
+    const cycle = HOLD.destination + (32 + 3 * 32) / RISE_SPEED;
+    expect(windowTop(cycle + 1, 3)).toBe(0);
   });
   it("paradas con minúsculas sin acentos; destino en dos líneas", () => {
     expect(stopName("Vilassar de Mar")).toBe("Vilassar de Mar");

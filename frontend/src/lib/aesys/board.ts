@@ -6,10 +6,11 @@
  *   sobre el color de la línea.
  * - Primero, «Destino» y el destino (en dos líneas si no cabe), un separador
  *   y «Min» con los minutos que faltan.
- * - Luego todo sube y pasan las paradas que quedan, de dos en dos, con
- *   minúsculas («Cabrera de Mar»), alineadas a la derecha; una marca con una
- *   banderita señala la de arriba y se cierra en «└» en la última. Al acabar,
- *   vuelve a subir la pantalla de destino.
+ * - Luego todo sube y pasan las paradas que quedan, una sola a la vez y
+ *   centrada, con minúsculas («Cabrera de Mar»), alineadas a la derecha,
+ *   subiendo sin parar a velocidad constante. Una marca con una
+ *   banderita la señala y se cierra en «└» en la última. Al acabar, vuelve a
+ *   subir la pantalla de destino.
  * - Sin tren, la hora (el panel real muestra además el logotipo de Renfe).
  * Es de LED de color: azul el bloque, los rótulos y la marca; blanco el texto.
  */
@@ -155,20 +156,22 @@ function drawDestination(g: Grid, train: Train, now: Date, top: number): void {
   drawText(g, value, mid - Math.floor(w / 2), top + 13, big ? 2 : 1, 2, big ? 2 : 1, WHITE);
 }
 
-/** Cada parada ocupa 16 filas: se ven dos a la vez. */
-const STOP_PITCH = 16;
-/** Filas por segundo de la subida. */
-const RISE_SPEED = 40;
-/** Segundos quieta la pantalla de destino, cada parada y la última. */
-export const HOLD = { destination: 5, stop: 1.6, last: 3 };
+/** Cada parada ocupa el panel entero: se ve una sola a la vez, centrada, y para pasar a la siguiente todo sube. */
+const STOP_PITCH = ROWS;
+/** Fila de arriba de la letra de una parada dentro de su pantalla (14 filas de alto, centrada). */
+const STOP_TEXT_ROW = 9;
+/** Filas por segundo de la subida: las paradas no se paran, pasan subiendo sin detenerse. */
+export const RISE_SPEED = 20;
+/** Segundos quieta la pantalla de destino; las paradas, ninguno. */
+export const HOLD = { destination: 5, stop: 0, last: 0 };
 
 /** Las paradas tal como se escriben, sin acentos pero con minúsculas: «Cabrera de Mar». */
 export const stopName = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
 
 /**
  * Fila de la tira virtual (destino, paradas, destino otra vez) que está arriba
- * del panel en el segundo `t`: quieta en el destino y en cada parada, subiendo
- * entre medias; al llegar al segundo destino vuelve a empezar.
+ * del panel en el segundo `t`: quieta en el destino y luego subiendo sin
+ * parar por todas las paradas; al llegar al segundo destino vuelve a empezar.
  */
 export function windowTop(t: number, stops: number): number {
   const stopsAt = Array.from({ length: stops }, (_, k) => ROWS + k * STOP_PITCH);
@@ -210,13 +213,15 @@ export function aesysGrid(train: Train | null, stops: string[], now: Date, t: nu
   const top = windowTop(t, list.length);
   // La tira: destino, paradas y otra vez el destino, para que el ciclo empalme subiendo.
   drawDestination(g, train, now, -top);
-  list.forEach((name, k) => drawFitted(g, name, TEXT_FROM, TEXT_TO, ROWS + k * STOP_PITCH + 1 - top, WHITE, true));
+  list.forEach((name, k) => drawFitted(g, name, TEXT_FROM, TEXT_TO, ROWS + k * STOP_PITCH + STOP_TEXT_ROW - top, WHITE, true));
   drawDestination(g, train, now, ROWS + list.length * STOP_PITCH - top);
   // La marca de la parada en curso, cuando el destino ya ha subido.
   if (list.length && top >= ROWS / 2 && top < ROWS + list.length * STOP_PITCH) {
     const last = top >= ROWS + (list.length - 1) * STOP_PITCH;
-    for (let r = 0; r <= (last ? 13 : ROWS - 1); r++) for (let c = 0; c < 2; c++) set(g, r, MARK.col + c, BLUE);
-    for (let r = 6; r <= 13; r++) for (let c = 0; c < MARK.w; c++) set(g, r, MARK.col + c, BLUE);
+    const flagTop = STOP_TEXT_ROW + 6;
+    const flagBottom = STOP_TEXT_ROW + 13;
+    for (let r = 0; r <= (last ? flagBottom : ROWS - 1); r++) for (let c = 0; c < 2; c++) set(g, r, MARK.col + c, BLUE);
+    for (let r = flagTop; r <= flagBottom; r++) for (let c = 0; c < MARK.w; c++) set(g, r, MARK.col + c, BLUE);
   }
   return g;
 }
