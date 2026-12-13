@@ -464,6 +464,20 @@ Se registran altas, cambios y borrados de usuarios, organizaciones y membresías
 
 Tras 10 fallos por IP y usuario en 15 minutos, las peticiones de esa pareja responden 429 durante la ventana. El contador vive en memoria: un reinicio del backend lo reinicia.
 
+### Voces sin conexión: euskera y gallego
+
+Las voces sin conexión usan Piper y se instalan con `scripts/install-offline-voices.sh` en `~/.railboard/tts` (o `RAILBOARD_TTS_DIR`):
+
+```bash
+scripts/install-offline-voices.sh eu               # euskera, voz masculina (Antton)
+scripts/install-offline-voices.sh eu eu-maider     # y también la femenina (Maider)
+```
+
+Cada voz ocupa unos 60 MB. Reinicia el backend y aparecerán en Admin → Voz e idiomas como «Sin conexión (servidor)».
+
+- **Gallego:** no existe una voz gallega en formato Piper. Las de Proxecto Nós (Celtia, Sabela, Iacia) son checkpoints de Coqui TTS (`.pth`) y Piper no las carga. Usa la voz `gl-ES` del navegador o del sistema: Microsoft Edge trae Sabela y Roi (necesitan conexión). Si consigues una voz Piper gallega (`.onnx` y `.onnx.json`), instálala con `scripts/install-offline-voices.sh --url https://…/gl_ES-nombre-medium`.
+- **Docker:** la imagen del backend es `node:20-alpine` y no incluye Python ni Piper, así que **dentro de Docker las voces sin conexión no están disponibles** (la lista de voces del servidor sale vacía). Funcionan al ejecutar el backend directamente en una máquina con el script instalado. Para tenerlas en la VPS con Docker hay que construir el backend sobre una imagen Debian con Python y montar la carpeta de voces como volumen.
+
 ### Megafonía automática (PWA)
 
 Una pantalla pública anuncia sola los cambios de sus trenes (embarque, retraso, cancelación, cambio de andén) con las plantillas y voces configuradas en el display.

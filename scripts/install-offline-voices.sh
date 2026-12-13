@@ -4,6 +4,8 @@
 #
 #   scripts/install-offline-voices.sh            # instala motor y voces
 #   scripts/install-offline-voices.sh es eu      # solo esas voces
+#   scripts/install-offline-voices.sh eu eu-maider   # las dos voces en euskera
+#   scripts/install-offline-voices.sh --url https://…/gl_ES-xxx-medium   # una voz Piper de otra fuente
 #
 # El backend las encuentra solo si usas la misma carpeta (variable
 # RAILBOARD_TTS_DIR o el valor por defecto). Volver a ejecutarlo no descarga
@@ -12,8 +14,12 @@
 # Voces (huggingface.co/rhasspy/piper-voices; cada una ~60 MB):
 #   es  es_ES-davefx-medium     ca  ca_ES-upc_ona-medium
 #   en  en_US-lessac-medium     fr  fr_FR-siwis-medium
-#   eu  eu_ES-antton-medium     (euskera, CC BY 4.0, HiTZ/Aholab)
-#   gl  — no hay voz gallega compatible con Piper; se usa el navegador.
+#   eu  eu_ES-antton-medium     (euskera, voz masculina, CC BY 4.0, HiTZ/Aholab)
+#   eu-maider  eu_ES-maider-medium  (euskera, voz femenina, CC BY 4.0, HiTZ/Aholab)
+#   gl  — no hay voz gallega en formato Piper. Las de Proxecto Nós (Celtia, Sabela, Iacia)
+#         son checkpoints de Coqui TTS (.pth) y Piper no los carga. Para gallego se usa la
+#         voz del navegador/sistema (gl-ES; Microsoft Edge trae Sabela y Roi). Si consigues una
+#         voz Piper gallega (.onnx + .onnx.json), instálala con --url.
 set -euo pipefail
 
 TTS_DIR="${RAILBOARD_TTS_DIR:-$HOME/.railboard/tts}"
@@ -30,6 +36,7 @@ voice_path() {
     en) echo "en/en_US/lessac/medium/en_US-lessac-medium" ;;
     fr) echo "fr/fr_FR/siwis/medium/fr_FR-siwis-medium" ;;
     eu) echo "eu/eu_ES/antton/medium/eu_ES-antton-medium" ;;
+    eu-maider) echo "eu/eu_ES/maider/medium/eu_ES-maider-medium" ;;
     *) echo "" ;;
   esac
 }
@@ -58,20 +65,40 @@ if ! "$VENV/bin/python" -c "import piper" >/dev/null 2>&1; then
   "$VENV/bin/pip" install -q "piper-tts==$PIPER_VERSION"
 fi
 
-if [ $# -gt 0 ]; then langs="$*"; else langs="es ca en fr eu"; fi
-
-for lang in $langs; do
-  path=$(voice_path "$lang")
-  if [ -z "$path" ]; then echo "  · $lang: sin voz Piper disponible, se omite"; continue; fi
-  name=$(basename "$path")
+# Descarga NOMBRE.onnx y NOMBRE.onnx.json desde una URL base (sin extensión).
+download_voice() {
+  url_base="$1"; name=$(basename "$url_base")
   for ext in onnx onnx.json; do
     out="$VOICES_DIR/$name.$ext"
     if [ -s "$out" ]; then continue; fi
     echo "→ Descargando $name.$ext"
-    curl -fL --retry 3 -o "$out.part" "$BASE/$path.$ext"
+    curl -fL --retry 3 -o "$out.part" "$url_base.$ext"
     mv "$out.part" "$out"
   done
-  echo "  ✓ $lang: $name"
+}
+
+# --url BASE: instala una voz Piper de cualquier origen (BASE sin .onnx). El nombre del fichero
+# debe seguir el patrón idioma_PAÍS-nombre-calidad (p. ej. gl_ES-nombre-medium).
+if [ "${1:-}" = "--url" ]; then
+  [ -n "${2:-}" ] || { echo "Uso: $0 --url https://…/gl_ES-nombre-medium" >&2; exit 1; }
+  download_voice "${2%.onnx}"
+  echo "  ✓ instalada: $(basename "${2%.onnx}")"
+  echo "Reinicia el backend; aparecerá en Admin → Voz e idiomas."
+  exit 0
+fi
+
+if [ $# -gt 0 ]; then langs="$*"; else langs="es ca en fr eu"; fi
+
+for lang in $langs; do
+  if [ "$lang" = "gl" ]; then
+    echo "  · gl: no existe voz gallega en formato Piper (las de Proxecto Nós son Coqui .pth)."
+    echo "        Usa la voz gl-ES del navegador (Edge: Sabela/Roi) o instala una con --url."
+    continue
+  fi
+  path=$(voice_path "$lang")
+  if [ -z "$path" ]; then echo "  · $lang: sin voz Piper disponible, se omite"; continue; fi
+  download_voice "$BASE/$path"
+  echo "  ✓ $lang: $(basename "$path")"
 done
 
 echo
