@@ -492,9 +492,16 @@ r.patch("/users/:id", platformOnly, (req, res) => {
   const id = Number(req.params.id);
   const current = getUser(id);
   if (!current) return res.status(404).json({ error: "Usuario no encontrado." });
-  const { active, password, isPlatformAdmin, email } = req.body ?? {};
-  const error = validateUserInput({ password }, { requirePassword: false });
+  const { active, password, isPlatformAdmin, email, username } = req.body ?? {};
+  const error = validateUserInput({ password, username }, { requirePassword: false });
   if (error) return res.status(400).json({ error });
+  if (username !== undefined && username !== current.username) {
+    if (id === req.user.id) {
+      return res.status(409).json({ error: "No puedes cambiar tu propio nombre de usuario: cerrarías tu sesión." });
+    }
+    const clash = findUserRowByName(username);
+    if (clash && clash.id !== id) return res.status(409).json({ error: "Ya existe un usuario con ese nombre." });
+  }
   const mail = email === undefined ? { value: undefined } : normalizeEmail(email);
   if (mail.error) return res.status(400).json({ error: mail.error });
   if (active !== undefined && typeof active !== "boolean") return res.status(400).json({ error: "active debe ser booleano." });
@@ -514,9 +521,9 @@ r.patch("/users/:id", platformOnly, (req, res) => {
   if (losesActive && soleOwnerOfOrg(id)) {
     return res.status(409).json({ error: "Es el único owner de una organización. Asigna otro owner antes." });
   }
-  const user = updateUser(id, { active, password, isPlatformAdmin });
+  const user = updateUser(id, { active, password, isPlatformAdmin, username });
   if (mail.value !== undefined) setUserEmail(id, mail.value);
-  audit(req, "user.update", { target: current.username, detail: { active, passwordChanged: password !== undefined, isPlatformAdmin, emailChanged: mail.value !== undefined } });
+  audit(req, "user.update", { target: current.username, detail: { active, passwordChanged: password !== undefined, isPlatformAdmin, emailChanged: mail.value !== undefined, renamedTo: username !== undefined && username !== current.username ? username : undefined } });
   clearCredentialCache();
   res.json(user);
 });

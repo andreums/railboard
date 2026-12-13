@@ -73,7 +73,7 @@ export async function verifyAdminCredentials(username: string, password: string)
   return response.ok;
 }
 
-export type AdminUser = { id: number; username: string; is_platform_admin: boolean; active: boolean; email: string | null; created_at: string };
+export type AdminUser = { id: number; username: string; is_platform_admin: boolean; active: boolean; email: string | null; last_login_at: string | null; created_at: string; organizations?: { id: number; name: string; role: OrgRole }[] };
 export type OrgRole = "owner" | "admin" | "editor" | "viewer";
 export const ORG_ROLE_LABEL: Record<OrgRole, string> = {
   owner: "Owner",
@@ -637,7 +637,7 @@ export const usersApi = {
     if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
     return body.message as string;
   },
-  update: (id: number, data: { active?: boolean; password?: string; isPlatformAdmin?: boolean; email?: string | null }) =>
+  update: (id: number, data: { active?: boolean; password?: string; isPlatformAdmin?: boolean; email?: string | null; username?: string }) =>
     json(`/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }) as Promise<AdminUser>,
   remove: (id: number) => json(`/users/${id}`, { method: "DELETE" }) as Promise<null>,
   /** Envía al correo del usuario un enlace para restablecer la contraseña. */

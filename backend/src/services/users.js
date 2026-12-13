@@ -41,11 +41,23 @@ const toPublic = (row) => row && ({
   is_platform_admin: row.is_platform_admin === 1,
   active: row.active === 1,
   email: row.email ?? null,
+  last_login_at: row.last_login_at ?? null,
   created_at: row.created_at,
 });
 
 export function listUsers() {
-  return db.prepare("SELECT * FROM users ORDER BY username COLLATE NOCASE").all().map(toPublic);
+  const orgs = db.prepare(`
+    SELECT m.user_id, o.id, o.name, m.role
+    FROM organization_members m JOIN organizations o ON o.id = m.organization_id
+    ORDER BY o.name COLLATE NOCASE
+  `).all();
+  const byUser = new Map();
+  for (const o of orgs) {
+    if (!byUser.has(o.user_id)) byUser.set(o.user_id, []);
+    byUser.get(o.user_id).push({ id: o.id, name: o.name, role: o.role });
+  }
+  return db.prepare("SELECT * FROM users ORDER BY username COLLATE NOCASE").all()
+    .map((row) => ({ ...toPublic(row), organizations: byUser.get(row.id) ?? [] }));
 }
 
 export function getUser(id) {
@@ -71,11 +83,12 @@ export function createUser({ username, password, isPlatformAdmin = false }) {
 }
 
 /** Actualiza campos. Devuelve el usuario actualizado o null si no existe. */
-export function updateUser(id, { active, password, isPlatformAdmin }) {
+export function updateUser(id, { active, password, isPlatformAdmin, username }) {
   const current = db.prepare("SELECT * FROM users WHERE id = ?").get(id);
   if (!current) return null;
   const platform = isPlatformAdmin === undefined ? current.is_platform_admin : (isPlatformAdmin ? 1 : 0);
-  db.prepare("UPDATE users SET active = ?, password_hash = ?, is_platform_admin = ?, role = ? WHERE id = ?").run(
+  db.prepare("UPDATE users SET username = ?, active = ?, password_hash = ?, is_platform_admin = ?, role = ? WHERE id = ?").run(
+    username === undefined ? current.username : username,
     active === undefined ? current.active : (active ? 1 : 0),
     password !== undefined ? hashPassword(password) : current.password_hash,
     platform,
@@ -168,7 +181,9 @@ export function authenticateBasic(header) {
   if (!verifyPassword(decoded.slice(idx + 1), row.password_hash)) return null;
 
   credentialCache.set(key, { userId: row.id, expires: Date.now() + CACHE_TTL_MS });
-  return toPublic(row);
+  // Solo en verificaciones reales (no en aciertos de caché): como mucho una escritura por minuto y credencial.
+  db.prepare("UPDATE users SET last_login_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
+  return toPublic({ ...row, last_login_at: new Date().toISOString() });
 }
 
 // ----- correo y restablecimiento de contraseña -----

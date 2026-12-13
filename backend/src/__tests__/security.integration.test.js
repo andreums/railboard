@@ -178,3 +178,41 @@ describe("olvidé mi contraseña e invitación", () => {
     expect(sent.at(-1).subject).toMatch(/alta/i);
   });
 });
+
+describe("gestión de usuarios: renombrar, último acceso y organizaciones", () => {
+  it("renombra a otro usuario, rechaza duplicados y no deja renombrarse a uno mismo", async () => {
+    const a = await request.post("/admin/users").set("Authorization", ADMIN).set(R)
+      .send({ username: "nombre-viejo", password: "clave-inicial1" });
+    await request.post("/admin/users").set("Authorization", ADMIN).set(R)
+      .send({ username: "ocupado", password: "clave-inicial1" });
+
+    const ok = await request.patch(`/admin/users/${a.body.id}`).set("Authorization", ADMIN).set(R).send({ username: "nombre-nuevo" });
+    expect(ok.status).toBe(200);
+    expect(ok.body.username).toBe("nombre-nuevo");
+
+    const dup = await request.patch(`/admin/users/${a.body.id}`).set("Authorization", ADMIN).set(R).send({ username: "OCUPADO" });
+    expect(dup.status).toBe(409);
+
+    const bad = await request.patch(`/admin/users/${a.body.id}`).set("Authorization", ADMIN).set(R).send({ username: "x" });
+    expect(bad.status).toBe(400);
+
+    const me = await request.get("/admin/auth/check").set("Authorization", ADMIN);
+    const self = await request.patch(`/admin/users/${me.body.user.id}`).set("Authorization", ADMIN).set(R).send({ username: "otro-admin" });
+    expect(self.status).toBe(409);
+  });
+
+  it("la lista incluye organizaciones y el último acceso", async () => {
+    const { clearLoginFailures, clearCredentialCache } = await import("../services/users.js");
+    clearLoginFailures(`::ffff:127.0.0.1|admin`);
+    clearCredentialCache();
+    const list = await request.get("/admin/users").set("Authorization", ADMIN);
+    expect(list.status).toBe(200);
+    const admin = list.body.find((u) => u.username === "admin");
+    expect(admin.last_login_at).toBeTruthy();
+    expect(admin.organizations.length).toBeGreaterThan(0);
+    expect(admin.organizations[0]).toHaveProperty("role");
+    const fresh = list.body.find((u) => u.username === "nombre-nuevo");
+    expect(fresh.last_login_at).toBeNull();
+    expect(fresh.organizations).toEqual([]);
+  });
+});
