@@ -155,6 +155,17 @@ describe("inventario de rutas", () => {
   });
 });
 
+describe("crear organización", () => {
+  it("el creador queda como owner y la ve en su sesión", async () => {
+    const created = await request.post("/admin/organizations").set("Authorization", ADMIN)
+      .set("X-Requested-With", "railboard").send({ name: "Con creador" });
+    expect(created.status).toBe(201);
+    const session = await request.get("/admin/auth/check").set("Authorization", ADMIN);
+    const m = session.body.memberships.find((o) => o.id === created.body.id);
+    expect(m?.role).toBe("owner");
+  });
+});
+
 describe("renombrar organización", () => {
   const R = { "X-Requested-With": "railboard" };
   it("PATCH cambia el nombre, responde 200 y deja auditoría", async () => {

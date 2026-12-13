@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Plus, Trash2, Pencil } from "lucide-react";
-import { adminSession, orgsApi, ORG_ROLE_LABEL, type OrgMember, type OrgRole, type Organization } from "../../lib/api";
+import { Plus, Trash2, Pencil, LogIn } from "lucide-react";
+import { adminSession, orgsApi, usersApi, ORG_ROLE_LABEL, type OrgMember, type OrgRole, type Organization } from "../../lib/api";
 import { confirmDialog, promptDialog } from "./dialogs";
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -10,13 +10,18 @@ const ROLES: OrgRole[] = ["owner", "admin", "editor", "viewer"];
 /** Organizaciones de la plataforma (solo administradores de plataforma). */
 export function OrganizationsPanel() {
   const [orgs, setOrgs] = useState<Organization[]>([]);
+  const [mine, setMine] = useState<Set<number>>(new Set());
+  const [meName, setMeName] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
     try {
-      setOrgs(await orgsApi.list());
+      const [list, session] = await Promise.all([orgsApi.list(), usersApi.session()]);
+      setOrgs(list);
+      setMine(new Set(session.memberships.map((m) => m.id)));
+      setMeName(session.user.username);
       setError(null);
     } catch (e) {
       setError(messageOf(e));
@@ -41,6 +46,14 @@ export function OrganizationsPanel() {
     e.preventDefault();
     run(async () => { await orgsApi.create(name.trim()); setName(""); });
   };
+
+  /** Un administrador de plataforma se añade como owner para poder elegir la organización y verla. */
+  const joinAsOwner = (o: Organization) =>
+    run(async () => {
+      await orgsApi.addMember(o.id, { username: meName, role: "owner" });
+      adminSession.setOrg(o.id);
+      window.location.reload();
+    });
 
   const rename = async (o: Organization) => {
     const values = await promptDialog({
@@ -94,6 +107,13 @@ export function OrganizationsPanel() {
                 <td className="py-3 pr-4">{o.display_count ?? 0}</td>
                 <td className="py-3 text-right">
                   <div className="inline-flex gap-2">
+                    {!mine.has(o.id) && (
+                      <button type="button" disabled={busy || !meName} onClick={() => joinAsOwner(o)}
+                        title="Te añade como owner y cambia a esta organización"
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs font-semibold text-blue-900 hover:bg-blue-50 disabled:opacity-60">
+                        <LogIn size={14} aria-hidden="true" /> Unirme
+                      </button>
+                    )}
                     <button type="button" disabled={busy} onClick={() => rename(o)}
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
                       <Pencil size={14} aria-hidden="true" /> Renombrar

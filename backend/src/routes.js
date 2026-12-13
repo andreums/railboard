@@ -629,6 +629,8 @@ r.post("/organizations", platformOnly, (req, res) => {
   if (error) return res.status(400).json({ error });
   if (findOrganizationByName(name)) return res.status(409).json({ error: "Ya existe una organización con ese nombre." });
   const org = createOrganization(name);
+  // Quien la crea queda como owner: así puede elegirla en el selector y administrarla.
+  setMembership(org.id, req.user.id, "owner");
   audit(req, "org.create", { organizationId: org.id, target: org.name });
   res.status(201).json(org);
 });
