@@ -6,7 +6,7 @@ const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_
 describe("announcement templates", () => {
   it("starts with the service and says type and operator once", () => {
     expect(renderTemplate(defaultTemplate("departures", "es"), train, "es")).toBe(
-      "AVE Renfe 123 con destino a Barcelona Sants, efectuará su salida por vía 1, sector A.",
+      "AVE Renfe 123, con destino a Barcelona Sants, efectuará su salida por vía 1, sector A.",
     );
   });
   it("fills {delay} from scheduled and expected times", () => {
@@ -48,12 +48,12 @@ describe("announcement templates", () => {
   });
   it("handles a commuter train without platform like the board does", () => {
     const c3 = { number: "76626", type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", origin: "València Estació del Nord", platform: "", sector: "D", scheduled_time: "13:00", expected_time: "13:04" };
-    expect(renderTemplate(defaultTemplate("departures", "es"), c3, "es")).toBe("Cercanías C-3 con destino a Buñol.");
-    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3 amb destinació Buñol.");
+    expect(renderTemplate(defaultTemplate("departures", "es"), c3, "es")).toBe("Cercanías C-3, con destino a Buñol.");
+    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3, amb destinació Buñol.");
     expect(renderTemplate(defaultTemplate("delay", "eu"), c3, "eu")).toContain("Aldirikoak C-3 trenak");
     expect(renderTemplate(defaultTemplate("platform_change", "es"), c3, "es")).toContain("por vía pendiente de asignar");
     expect(renderTemplate(defaultTemplate("departures", "es"), { ...c3, platform: "2" }, "es")).toBe(
-      "Cercanías C-3 con destino a Buñol, efectuará su salida por vía 2, sector D.",
+      "Cercanías C-3, con destino a Buñol, efectuará su salida por vía 2, sector D.",
     );
   });
   it("ignores a display copy of the old single-language template for other languages", () => {
@@ -77,8 +77,8 @@ describe("announcement templates", () => {
   });
   it("speaks Valencian with its own forms and Catalan voices", () => {
     const c3 = { type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", platform: "2", sector: "" };
-    expect(renderTemplate(defaultTemplate("departures", "va"), c3, "va")).toBe("Rodalia C-3 amb destinació Buñol, efectuarà l'eixida per la via 2.");
-    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3 amb destinació Buñol, efectuarà la sortida per la via 2.");
+    expect(renderTemplate(defaultTemplate("departures", "va"), c3, "va")).toBe("Rodalia C-3, amb destinació Buñol, efectuarà l'eixida per la via 2.");
+    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3, amb destinació Buñol, efectuarà la sortida per la via 2.");
   });
   it("says times in words per language", () => {
     expect(spokenTime("19:45", "es")).toBe("19 horas y 45 minutos");
