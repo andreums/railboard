@@ -428,7 +428,7 @@ docker compose logs backend | grep -i "websocket\|ws"
 | `NODE_ENV` | (vacío) | `production` activa optimizaciones |
 | `RATE_LIMIT_MAX` | `300` | Máximo de peticiones por minuto e IP a `/admin` (las lecturas públicas de las pantallas cuentan en `API_RATE_LIMIT_MAX`) |
 | `VITE_API_URL` | (vacío) | URL de la API para el frontend |
-| `HOST_PORT` | `80` | Puerto publicado del contenedor frontend |
+| `HOST_PORT` | `127.0.0.1:8080` | Puerto publicado del frontend. Solo loopback: el proxy inverso (Caddy) es quien atiende Internet |
 
 ---
 

@@ -39,7 +39,9 @@ services:
     container_name: railboard-frontend
     restart: unless-stopped
     ports:
-      - "${HOST_PORT:-80}:80"
+      # Solo loopback: el tráfico público entra por el proxy (Caddy) con TLS.
+      # Publicar en 0.0.0.0 saltaría el proxy y UFW no filtra puertos de Docker.
+      - "${HOST_PORT:-127.0.0.1:8080}:80"
     volumes:
       - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
