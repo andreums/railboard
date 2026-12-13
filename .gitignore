@@ -16,3 +16,7 @@ backend/uploads/*
 *.db-wal
 *.bak
 backups/
+
+# Entornos (secretos): .env.dev, .env.stg, .env.prod. La plantilla se versiona.
+.env.*
+!.env.docker

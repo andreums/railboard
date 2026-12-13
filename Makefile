@@ -1,0 +1,106 @@
+# RailBoard — instalación y despliegue por entorno.
+#
+#   make install            instala dependencias y crea .env.<entorno> desde la plantilla
+#   make dev | stg | prod   despliega ese entorno (build + up)
+#   make ENV=stg status     estado de un entorno concreto
+#
+# Cada entorno tiene su propio fichero .env.<entorno> (no versionado), su proyecto
+# de Docker Compose (contenedores y volúmenes separados) y su puerto local.
+
+SHELL := /bin/bash
+ENV   ?= dev
+ENVS  := dev stg prod
+# Puerto local del frontend por entorno (solo loopback; el proxy inverso atiende Internet)
+PORT_dev  := 127.0.0.1:8080
+PORT_stg  := 127.0.0.1:8081
+PORT_prod := 127.0.0.1:8082
+TEMPLATE := .env.docker
+
+ifeq ($(filter $(ENV),$(ENVS)),)
+$(error ENV debe ser uno de: $(ENVS))
+endif
+
+ENV_FILE := .env.$(ENV)
+PROJECT  := railboard-$(ENV)
+COMPOSE  := docker compose -p $(PROJECT) --env-file $(ENV_FILE) -f docker-compose.yml
+
+.DEFAULT_GOAL := help
+.PHONY: help install check-tools env-file deps test build dev stg prod up down restart logs ps status backup
+
+help: ## Muestra los comandos disponibles
+	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+	@echo ""
+	@echo "Entorno por defecto: ENV=$(ENV) (dev | stg | prod)"
+
+check-tools: ## Comprueba Node 20+, npm y Docker
+	@command -v node >/dev/null || { echo "Falta node (se requiere 20+)"; exit 1; }
+	@node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)' || { echo "Node 20+ requerido"; exit 1; }
+	@command -v npm >/dev/null || { echo "Falta npm"; exit 1; }
+	@command -v docker >/dev/null || { echo "Falta docker"; exit 1; }
+	@docker compose version >/dev/null 2>&1 || { echo "Falta docker compose"; exit 1; }
+	@echo "Herramientas OK"
+
+env-file: ## Crea .env.<ENV> desde la plantilla si no existe
+	@if [ -f $(ENV_FILE) ]; then \
+		echo "$(ENV_FILE) ya existe; no se modifica"; \
+	else \
+		cp $(TEMPLATE) $(ENV_FILE); \
+		sed -i.bak -e "s|^HOST_PORT=.*|HOST_PORT=$(PORT_$(ENV))|" $(ENV_FILE) && rm -f $(ENV_FILE).bak; \
+		echo "Creado $(ENV_FILE). Rellena ADMIN_PASSWORD, CORS_ORIGIN, APP_PUBLIC_URL y SMTP antes de desplegar."; \
+	fi
+
+deps: ## Instala dependencias de backend y frontend (npm ci)
+	cd backend && npm ci --no-audit --no-fund
+	cd frontend && npm ci --no-audit --no-fund
+
+install: check-tools deps env-file ## Instala todo y prepara .env.<ENV>
+	@echo "Instalación lista para ENV=$(ENV)."
+
+test: ## Ejecuta los tests de backend y frontend
+	cd backend && npx vitest run
+	cd frontend && npx tsc --noEmit -p . && npx vitest run
+
+build: ## Construye las imágenes del entorno
+	$(COMPOSE) build
+
+up: env-file ## Construye y levanta el entorno ENV
+	@$(MAKE) --no-print-directory check-env
+	$(COMPOSE) up -d --build
+	@$(COMPOSE) ps
+
+check-env: ## Valida que .env.<ENV> define lo obligatorio
+	@grep -q '^ADMIN_PASSWORD=.\+' $(ENV_FILE) || { echo "ADMIN_PASSWORD vacío en $(ENV_FILE)"; exit 1; }
+	@if [ "$(ENV)" = "prod" ]; then \
+		grep -q '^ADMIN_PASSWORD=railboard$$' $(ENV_FILE) && { echo "ADMIN_PASSWORD no puede ser 'railboard' en prod"; exit 1; } || true; \
+	fi
+
+dev: ## Despliega el entorno de desarrollo
+	@$(MAKE) --no-print-directory ENV=dev up
+
+stg: ## Despliega el entorno de preproducción
+	@$(MAKE) --no-print-directory ENV=stg up
+
+prod: ## Despliega producción (pide confirmación con CONFIRM=yes)
+	@if [ "$(CONFIRM)" != "yes" ]; then \
+		echo "Vas a desplegar PRODUCCIÓN. Repite con: make prod CONFIRM=yes"; exit 1; \
+	fi
+	@$(MAKE) --no-print-directory ENV=prod up
+
+down: ## Para el entorno ENV (conserva volúmenes)
+	$(COMPOSE) down
+
+restart: ## Reinicia los contenedores del entorno ENV
+	$(COMPOSE) restart
+
+logs: ## Sigue los logs del entorno ENV
+	$(COMPOSE) logs -f --tail=100
+
+ps: ## Estado de los contenedores del entorno ENV
+	$(COMPOSE) ps
+
+status: ps ## Alias de ps
+
+backup: ## Copia de seguridad de la base de datos del entorno ENV
+	@mkdir -p backups
+	$(COMPOSE) exec -T backend sh -c 'cat /app/data/data.db' > backups/$(ENV)-$$(date +%Y%m%d-%H%M%S).db
+	@echo "Copia guardada en backups/"
