@@ -624,8 +624,19 @@ export function fileUrl(p: string | null | undefined) {
 export const usersApi = {
   session: () => json("/auth/check") as Promise<SessionInfo & { ok: boolean }>,
   list: () => json("/users") as Promise<AdminUser[]>,
-  create: (data: { username: string; password: string; isPlatformAdmin: boolean; email?: string }) =>
-    json("/users", { method: "POST", body: JSON.stringify(data) }) as Promise<AdminUser>,
+  create: (data: { username: string; password: string; isPlatformAdmin: boolean; email?: string; sendInvite?: boolean }) =>
+    json("/users", { method: "POST", body: JSON.stringify(data) }) as Promise<AdminUser & { invite?: "sent" | "failed" | "skipped" }>,
+  /** «He olvidado mi contraseña» (público): respuesta siempre genérica. */
+  requestReset: async (identifier: string): Promise<string> => {
+    const r = await fetch(`${API_URL}/admin/auth/forgot`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "railboard" },
+      body: JSON.stringify({ identifier }),
+    });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
+    return body.message as string;
+  },
   update: (id: number, data: { active?: boolean; password?: string; isPlatformAdmin?: boolean; email?: string | null }) =>
     json(`/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }) as Promise<AdminUser>,
   remove: (id: number) => json(`/users/${id}`, { method: "DELETE" }) as Promise<null>,

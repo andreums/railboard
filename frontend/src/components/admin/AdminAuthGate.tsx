@@ -16,6 +16,25 @@ export default function AdminAuthGate({ children }: { children: ReactNode }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [identifier, setIdentifier] = useState("");
+  const [forgotMsg, setForgotMsg] = useState<string | null>(null);
+  const [forgotErr, setForgotErr] = useState<string | null>(null);
+
+  const submitForgot = async (e: FormEvent) => {
+    e.preventDefault();
+    setForgotErr(null);
+    setForgotMsg(null);
+    if (!identifier.trim()) return setForgotErr("Indica tu usuario o tu correo.");
+    setChecking(true);
+    try {
+      setForgotMsg(await usersApi.requestReset(identifier.trim()));
+    } catch (err) {
+      setForgotErr(err instanceof Error ? err.message : String(err));
+    } finally {
+      setChecking(false);
+    }
+  };
 
   useEffect(() => {
     const onAuthRequired = () => setAuthed(false);
@@ -55,6 +74,33 @@ export default function AdminAuthGate({ children }: { children: ReactNode }) {
   };
 
   if (authed) return <div key={session} className="contents">{children}</div>;
+
+  if (forgot) {
+    return (
+      <div className={`${adminRootClass(dark)} min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4`}>
+        <form onSubmit={submitForgot} className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h1 className="text-lg font-bold text-slate-900">Restablecer contraseña</h1>
+          <p className="mb-4 mt-1 text-sm text-slate-500">Te enviaremos un enlace al correo de tu cuenta.</p>
+          <label htmlFor="forgot-id" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Usuario o correo
+          </label>
+          <input id="forgot-id" type="text" autoComplete="username" value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" />
+          {forgotErr && <p role="alert" className="mt-2 text-sm text-red-700">{forgotErr}</p>}
+          {forgotMsg && <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{forgotMsg}</p>}
+          <button type="submit" disabled={checking}
+            className="mt-5 inline-flex w-full items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
+            {checking ? "Enviando…" : "Enviar enlace"}
+          </button>
+          <button type="button" onClick={() => { setForgot(false); setForgotMsg(null); setForgotErr(null); }}
+            className="mt-3 w-full text-center text-sm font-semibold text-slate-500 hover:text-slate-800">
+            Volver
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className={`${adminRootClass(dark)} min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4`}>
@@ -112,6 +158,10 @@ export default function AdminAuthGate({ children }: { children: ReactNode }) {
           className="mt-5 inline-flex w-full items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
         >
           {checking ? "Comprobando…" : "Entrar"}
+        </button>
+        <button type="button" onClick={() => setForgot(true)}
+          className="mt-3 w-full text-center text-sm font-semibold text-slate-500 hover:text-slate-800">
+          ¿Has olvidado tu contraseña?
         </button>
       </form>
     </div>

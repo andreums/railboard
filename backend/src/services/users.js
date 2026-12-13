@@ -123,11 +123,11 @@ const LOGIN_MAX_FAILURES = 10;
 const MAX_TRACKED = 10_000;
 const failures = new Map();
 
-export function loginBlocked(key) {
+export function loginBlocked(key, max = LOGIN_MAX_FAILURES) {
   const f = failures.get(key);
   if (!f) return false;
   if (Date.now() - f.first > LOGIN_WINDOW_MS) { failures.delete(key); return false; }
-  return f.count >= LOGIN_MAX_FAILURES;
+  return f.count >= max;
 }
 
 export function recordLoginFailure(key) {
@@ -181,6 +181,15 @@ export function normalizeEmail(raw) {
   const value = String(raw).trim().toLowerCase();
   if (value.length > 254 || !EMAIL_RE.test(value)) return { error: "El correo no es válido." };
   return { value };
+}
+
+/** Usuario activo con correo a partir de su nombre o su correo (para «olvidé mi contraseña»). */
+export function findUserForReset(identifier) {
+  const value = String(identifier ?? "").trim();
+  if (!value || value.length > 254) return null;
+  return db.prepare(
+    "SELECT id, username, email, active FROM users WHERE (username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE) AND active = 1 AND email IS NOT NULL LIMIT 1"
+  ).get(value, value) ?? null;
 }
 
 export function setUserEmail(id, email) {

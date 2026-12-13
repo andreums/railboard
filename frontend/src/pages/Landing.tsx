@@ -33,6 +33,45 @@ export default function Landing() {
           </div>
         </section>
 
+        <section aria-labelledby="ejemplo-horarios" className="pb-20">
+          <h2 id="ejemplo-horarios" className="text-center text-2xl font-extrabold tracking-tight">Así se ve un tablero de salidas</h2>
+          <p className="mt-2 text-center text-sm text-slate-500">Ejemplo ilustrativo con datos ficticios.</p>
+          <div className="mx-auto mt-8 max-w-3xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between bg-blue-900 px-5 py-3 text-white">
+              <span className="font-bold">Estación Central</span>
+              <span className="text-sm opacity-80">Salidas</span>
+            </div>
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-5 py-2 font-semibold">Hora</th>
+                  <th className="px-5 py-2 font-semibold">Tren</th>
+                  <th className="px-5 py-2 font-semibold">Destino</th>
+                  <th className="px-5 py-2 font-semibold">Andén</th>
+                  <th className="px-5 py-2 font-semibold">Estado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {[
+                  { h: "08:15", t: "R-204", d: "Puerto Norte", a: "2", e: "En hora", c: "text-emerald-700" },
+                  { h: "08:32", t: "E-118", d: "Valle Alto", a: "4", e: "Retrasado 5 min", c: "text-amber-700" },
+                  { h: "08:47", t: "R-311", d: "Costa Sur", a: "1", e: "En hora", c: "text-emerald-700" },
+                  { h: "09:05", t: "A-027", d: "Aeropuerto", a: "3", e: "Embarque", c: "text-blue-900" },
+                  { h: "09:20", t: "R-208", d: "Puerto Norte", a: "2", e: "Cancelado", c: "text-red-700" },
+                ].map((r) => (
+                  <tr key={r.h + r.t}>
+                    <td className="px-5 py-3 font-semibold tabular-nums">{r.h}</td>
+                    <td className="px-5 py-3">{r.t}</td>
+                    <td className="px-5 py-3">{r.d}</td>
+                    <td className="px-5 py-3 tabular-nums">{r.a}</td>
+                    <td className={`px-5 py-3 font-semibold ${r.c}`}>{r.e}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <section id="como-funciona" className="grid gap-6 pb-20 md:grid-cols-3">
           {[
             { icon: Train, title: "Trenes y servicios", text: "Da de alta trenes y servicios con sus paradas, retrasos y andenes." },

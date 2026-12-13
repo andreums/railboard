@@ -137,7 +137,7 @@ describe("inventario de rutas", () => {
     "GET /config", "GET /stations/:id/config", "GET /stations/:stationId/board",
     "GET /operators", "GET /routes", "GET /tts/voices", "GET /tts/speak",
     "GET /routes/geo", "GET /regions", "GET /train-icons", "GET /train-types", "GET /places",
-    "POST /auth/reset",
+    "POST /auth/reset", "POST /auth/forgot",
   ]);
 
   it("toda ruta tiene guarda con nombre o es pública de forma explícita", () => {
@@ -152,5 +152,25 @@ describe("inventario de rutas", () => {
       }
     }
     expect(unclassified).toEqual([]);
+  });
+});
+
+describe("renombrar organización", () => {
+  const R = { "X-Requested-With": "railboard" };
+  it("PATCH cambia el nombre, responde 200 y deja auditoría", async () => {
+    const created = await request.post("/admin/organizations").set("Authorization", ADMIN).set(R)
+      .send({ name: "Renombrable" });
+    expect(created.status).toBe(201);
+    const id = created.body.id;
+
+    const res = await request.patch(`/admin/organizations/${id}`).set("Authorization", ADMIN).set(R)
+      .send({ name: "Renombrada" });
+    expect(res.status).toBe(200);
+    expect(res.body.name).toBe("Renombrada");
+
+    const log = await request.get("/admin/audit").set("Authorization", ADMIN);
+    const entry = log.body.find((e) => e.action === "org.rename" && e.organization_id === id);
+    expect(entry).toBeDefined();
+    expect(JSON.parse(entry.detail).from).toBe("Renombrable");
   });
 });

@@ -12,7 +12,7 @@ import { pickDirection, pickPlatform, routeWeights, weightedIndex } from "./serv
 import { routesGeo } from "./services/routeGeo.js";
 import { sendMail, mailConfigured } from "./services/mailer.js";
 import {
-  normalizeEmail, setUserEmail, getUserEmailRow, createPasswordReset, consumePasswordReset,
+  normalizeEmail, setUserEmail, getUserEmailRow, createPasswordReset, consumePasswordReset, findUserForReset,
   authenticateBasic, loginBlocked, recordLoginFailure, clearLoginFailures, usernameFromBasic,
   clearCredentialCache, createUser, deleteUser, findUserRowByName,
   getUser, listUsers, countActivePlatformAdmins, updateUser, validateUserInput,
@@ -461,8 +461,8 @@ r.get("/users", platformOnly, (_req, res) => res.json(listUsers()));
 // Registro de auditoría (solo plataforma).
 r.get("/audit", platformOnly, (req, res) => res.json(listAudit(req.query.limit)));
 
-r.post("/users", platformOnly, (req, res) => {
-  const { username, password, isPlatformAdmin = false, email } = req.body ?? {};
+r.post("/users", platformOnly, async (req, res) => {
+  const { username, password, isPlatformAdmin = false, email, sendInvite = false } = req.body ?? {};
   const error = validateUserInput({ username, password });
   if (error) return res.status(400).json({ error });
   if (typeof isPlatformAdmin !== "boolean") return res.status(400).json({ error: "isPlatformAdmin debe ser booleano." });
@@ -474,7 +474,18 @@ r.post("/users", platformOnly, (req, res) => {
   const saved = getUser(user.id);
   audit(req, "user.create", { target: username, detail: { isPlatformAdmin } });
   clearCredentialCache();
-  res.status(201).json(saved);
+  let invite = "skipped";
+  if (sendInvite === true && saved.email && mailConfigured()) {
+    try {
+      await sendPasswordLink({ id: saved.id, username: saved.username, email: saved.email }, "invite");
+      invite = "sent";
+      audit(req, "user.invite_sent", { target: username });
+    } catch (err) {
+      console.error("[correo] No se pudo enviar la invitación:", err.message);
+      invite = "failed";
+    }
+  }
+  res.status(201).json({ ...saved, invite });
 });
 
 r.patch("/users/:id", platformOnly, (req, res) => {
@@ -527,6 +538,25 @@ r.delete("/users/:id", platformOnly, (req, res) => {
   res.status(204).end();
 });
 
+/** Envía por correo un enlace de un solo uso para fijar la contraseña. kind: reset | invite. */
+async function sendPasswordLink(row, kind) {
+  const token = createPasswordReset(row.id);
+  const base = (process.env.APP_PUBLIC_URL || process.env.CORS_ORIGIN || "").replace(/\/$/, "");
+  const link = `${base}/admin/reset?token=${encodeURIComponent(token)}`;
+  const invite = kind === "invite";
+  const subject = invite ? "Te han dado de alta en RailBoard" : "Restablece tu contraseña de RailBoard";
+  const intro = invite
+    ? "Se ha creado tu usuario en RailBoard. Elige tu contraseña con este enlace"
+    : "Has pedido restablecer tu contraseña. Usa este enlace";
+  const outro = invite ? "Si no esperabas este correo, ignóralo." : "Si no lo has pedido, ignora este correo.";
+  await sendMail({
+    to: row.email,
+    subject,
+    text: `Hola ${row.username},\n\n${intro} (válido 1 hora, de un solo uso):\n${link}\n\n${outro}`,
+    html: `<p>Hola ${row.username},</p><p>${intro} (válido 1 hora, de un solo uso):</p><p><a href="${link}">${link}</a></p><p>${outro}</p>`,
+  });
+}
+
 // Envía un enlace de restablecimiento al correo del usuario (solo plataforma).
 r.post("/users/:id/reset-password", platformOnly, async (req, res) => {
   const id = Number(req.params.id);
@@ -535,22 +565,34 @@ r.post("/users/:id/reset-password", platformOnly, async (req, res) => {
   if (!row.email) return res.status(409).json({ error: "El usuario no tiene correo. Añádelo primero." });
   if (!row.active) return res.status(409).json({ error: "El usuario está desactivado." });
   if (!mailConfigured()) return res.status(503).json({ error: "El correo no está configurado en el servidor (SMTP_HOST, MAIL_FROM)." });
-  const token = createPasswordReset(id);
-  const base = (process.env.APP_PUBLIC_URL || process.env.CORS_ORIGIN || "").replace(/\/$/, "");
-  const link = `${base}/admin/reset?token=${encodeURIComponent(token)}`;
   try {
-    await sendMail({
-      to: row.email,
-      subject: "Restablece tu contraseña de RailBoard",
-      text: `Hola ${row.username},\n\nHas pedido restablecer tu contraseña. Usa este enlace (válido 1 hora, de un solo uso):\n${link}\n\nSi no lo has pedido, ignora este correo.`,
-      html: `<p>Hola ${row.username},</p><p>Has pedido restablecer tu contraseña. Usa este enlace (válido 1 hora, de un solo uso):</p><p><a href="${link}">${link}</a></p><p>Si no lo has pedido, ignora este correo.</p>`,
-    });
+    await sendPasswordLink(row, "reset");
   } catch (err) {
     console.error("[correo] No se pudo enviar el restablecimiento:", err.message);
     return res.status(502).json({ error: "No se pudo enviar el correo. Revisa la configuración SMTP." });
   }
   audit(req, "user.reset_sent", { target: row.username });
   res.json({ sent: true, email: row.email.replace(/^(.).*(@.*)$/, "$1***$2") });
+});
+
+// «He olvidado mi contraseña» (público). Responde siempre igual para no revelar qué usuarios existen.
+r.post("/auth/forgot", async (req, res) => {
+  const ipKey = `forgot|${req.ip}`;
+  if (loginBlocked(ipKey)) return res.status(429).json({ error: "Demasiados intentos. Espera 15 minutos." });
+  recordLoginFailure(ipKey); // cuenta cada petición, no solo los fallos
+  const generic = { ok: true, message: "Si existe una cuenta con ese usuario o correo, recibirás un enlace." };
+  const row = findUserForReset(req.body?.identifier);
+  if (!row || !mailConfigured()) return res.json(generic);
+  const userKey = `forgot-user|${row.id}`;
+  if (loginBlocked(userKey, 3)) return res.json(generic); // máximo 3 correos por usuario cada 15 min
+  recordLoginFailure(userKey);
+  try {
+    await sendPasswordLink(row, "reset");
+    audit({ user: null }, "user.forgot_sent", { target: row.username });
+  } catch (err) {
+    console.error("[correo] No se pudo enviar el restablecimiento:", err.message);
+  }
+  res.json(generic);
 });
 
 // Canjea un token de restablecimiento (público). Límite de intentos por IP.
@@ -586,13 +628,14 @@ r.post("/organizations", platformOnly, (req, res) => {
 
 r.patch("/organizations/:id", platformOnly, (req, res) => {
   const id = Number(req.params.id);
-  if (!getOrganization(id)) return res.status(404).json({ error: "Organización no encontrada." });
+  const before = getOrganization(id);
+  if (!before) return res.status(404).json({ error: "Organización no encontrada." });
   const error = validateOrgName(req.body?.name);
   if (error) return res.status(400).json({ error });
   const clash = findOrganizationByName(req.body.name);
   if (clash && clash.id !== id) return res.status(409).json({ error: "Ya existe una organización con ese nombre." });
   const renamed = renameOrganization(id, req.body.name);
-  audit(req, "org.rename", { organizationId: id, target: renamed.name, detail: { from: org.name } });
+  audit(req, "org.rename", { organizationId: id, target: renamed.name, detail: { from: before.name } });
   res.json(renamed);
 });
 

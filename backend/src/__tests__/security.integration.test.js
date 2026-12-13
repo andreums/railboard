@@ -142,3 +142,39 @@ describe("correo y restablecimiento de contraseña", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("olvidé mi contraseña e invitación", () => {
+  it("responde igual exista o no la cuenta y solo envía si existe", async () => {
+    await request.post("/admin/users").set("Authorization", ADMIN).set(R)
+      .send({ username: "olvidadizo", password: "clave-inicial1", email: "olvido@example.com" });
+    const before = sent.length;
+
+    const unknown = await request.post("/admin/auth/forgot").set(R).send({ identifier: "no-existe@example.com" });
+    expect(unknown.status).toBe(200);
+    expect(sent.length).toBe(before);
+
+    const known = await request.post("/admin/auth/forgot").set(R).send({ identifier: "olvido@example.com" });
+    expect(known.status).toBe(200);
+    expect(known.body).toEqual(unknown.body);
+    expect(sent.length).toBe(before + 1);
+    expect(sent.at(-1).to).toBe("olvido@example.com");
+  });
+
+  it("limita a 3 correos por usuario", async () => {
+    const before = sent.length;
+    for (let i = 0; i < 6; i += 1) {
+      await request.post("/admin/auth/forgot").set(R).send({ identifier: "olvidadizo" });
+    }
+    expect(sent.length - before).toBeLessThanOrEqual(2); // ya hubo 1 envío antes en este usuario
+  });
+
+  it("al crear un usuario con sendInvite se envía la invitación", async () => {
+    const before = sent.length;
+    const res = await request.post("/admin/users").set("Authorization", ADMIN).set(R)
+      .send({ username: "invitado", password: "clave-inicial1", email: "invitado@example.com", sendInvite: true });
+    expect(res.status).toBe(201);
+    expect(res.body.invite).toBe("sent");
+    expect(sent.length).toBe(before + 1);
+    expect(sent.at(-1).subject).toMatch(/alta/i);
+  });
+});

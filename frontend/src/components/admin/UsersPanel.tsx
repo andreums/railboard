@@ -12,7 +12,7 @@ export default function UsersPanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ username: "", password: "", email: "", isPlatformAdmin: false });
+  const [form, setForm] = useState({ username: "", password: "", email: "", isPlatformAdmin: false, sendInvite: false });
   const [showNewPassword, setShowNewPassword] = useState(false);
 
   const load = async () => {
@@ -44,8 +44,14 @@ export default function UsersPanel() {
   const create = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      await usersApi.create({ ...form, username: form.username.trim(), email: form.email.trim() || undefined });
-      setForm({ username: "", password: "", email: "", isPlatformAdmin: false });
+      const email = form.email.trim() || undefined;
+      const created = await usersApi.create({ ...form, username: form.username.trim(), email, sendInvite: Boolean(email) && form.sendInvite });
+      setNotice(
+        created.invite === "sent" ? `Usuario creado e invitación enviada a ${email}.`
+        : created.invite === "failed" ? "Usuario creado, pero no se pudo enviar la invitación. Revisa la configuración SMTP."
+        : "Usuario creado.",
+      );
+      setForm({ username: "", password: "", email: "", isPlatformAdmin: false, sendInvite: false });
     });
   };
 
@@ -226,6 +232,11 @@ export default function UsersPanel() {
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Correo (opcional)</span>
             <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
               autoComplete="off" maxLength={254} />
+            <span className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+              <input type="checkbox" aria-label="Enviar invitación por correo" checked={form.sendInvite} disabled={!form.email.trim()}
+                onChange={(e) => setForm({ ...form, sendInvite: e.target.checked })} />
+              <span>Enviar invitación por correo</span>
+            </span>
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Acceso</span>
