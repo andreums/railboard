@@ -115,6 +115,42 @@ export function clearCredentialCache() {
   credentialCache.clear();
 }
 
+// Intentos fallidos por IP y usuario: tras LOGIN_MAX_FAILURES en LOGIN_WINDOW_MS
+// se rechazan las peticiones de esa pareja hasta que caduque la ventana.
+const LOGIN_WINDOW_MS = 15 * 60_000;
+const LOGIN_MAX_FAILURES = 10;
+const MAX_TRACKED = 10_000;
+const failures = new Map();
+
+export function loginBlocked(key) {
+  const f = failures.get(key);
+  if (!f) return false;
+  if (Date.now() - f.first > LOGIN_WINDOW_MS) { failures.delete(key); return false; }
+  return f.count >= LOGIN_MAX_FAILURES;
+}
+
+export function recordLoginFailure(key) {
+  if (failures.size >= MAX_TRACKED) failures.clear(); // evita crecer sin límite bajo ataque
+  const now = Date.now();
+  const f = failures.get(key);
+  if (!f || now - f.first > LOGIN_WINDOW_MS) failures.set(key, { count: 1, first: now });
+  else f.count += 1;
+}
+
+export function clearLoginFailures(key) {
+  failures.delete(key);
+}
+
+/** Usuario (en minúsculas) de una cabecera Basic, sin validar la contraseña. */
+export function usernameFromBasic(header) {
+  if (!header || !header.startsWith("Basic ")) return "";
+  try {
+    const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
+    const idx = decoded.indexOf(":");
+    return (idx < 0 ? decoded : decoded.slice(0, idx)).toLowerCase();
+  } catch { return ""; }
+}
+
 /** Devuelve el usuario activo si las credenciales Basic son válidas. */
 export function authenticateBasic(header) {
   if (!header || !header.startsWith("Basic ")) return null;

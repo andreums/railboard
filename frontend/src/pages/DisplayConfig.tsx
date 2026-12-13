@@ -540,7 +540,7 @@ export default function DisplayConfigPage() {
             <ArrowLeft size={16} aria-hidden="true" />
             <span className="hidden sm:inline">Displays</span>
           </Link>
-          <Link to={`/display/${displayedStation.id}`} target="_blank" className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800" aria-label="Ver display" title="Ver display">
+          <Link to={`/display/${displayedStation.uuid ?? displayedStation.id}`} target="_blank" className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800" aria-label="Ver display" title="Ver display">
             <Monitor size={16} aria-hidden="true" />
             <span className="hidden sm:inline">Ver display</span>
           </Link>
@@ -602,7 +602,7 @@ export default function DisplayConfigPage() {
               </div>
               <div className="flex gap-2">
                 <Link
-                  to={`/display/${displayedStation.id}`}
+                  to={`/display/${displayedStation.uuid ?? displayedStation.id}`}
                   target="_blank"
                   className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
                 >

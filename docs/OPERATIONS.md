@@ -450,3 +450,16 @@ docker compose exec backend node -e "const db=require('./src/db.js').db; console
 
 - **Displays por UUID:** cada display tiene un UUID v4 (`stations.uuid`). Los displays físicos deberían configurarse con la URL por UUID; el id numérico sigue aceptado por compatibilidad.
 - **Cabecera:** las rutas de datos requieren `X-Organization-Id`. Sin ella responden 400; sin membresía, 403.
+
+### Registro de auditoría
+
+```bash
+# Últimas 50 acciones administrativas (solo administradores de plataforma)
+curl -s -u admin:CONTRASEÑA -H "X-Requested-With: railboard" "https://TU-DOMINIO/admin/audit?limit=50"
+```
+
+Se registran altas, cambios y borrados de usuarios, organizaciones y membresías. Las contraseñas nunca se guardan.
+
+### Intentos fallidos de acceso
+
+Tras 10 fallos por IP y usuario en 15 minutos, las peticiones de esa pareja responden 429 durante la ventana. El contador vive en memoria: un reinicio del backend lo reinicia.

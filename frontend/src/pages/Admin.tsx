@@ -1485,7 +1485,7 @@ export default function Admin() {
                           <div className="text-xs text-slate-500 mb-2">{st.name} · ID {st.id}</div>
                           <div className="flex gap-2">
                             <a
-                              href={`/display/${st.id}`}
+                              href={`/display/${st.uuid ?? st.id}`}
                               target="_blank"
                               rel="noreferrer"
                               className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-800"
@@ -1601,7 +1601,7 @@ export default function Admin() {
                               Abrir página
                             </a>
                             <a
-                              href={`/display/${s.id}`}
+                              href={`/display/${s.uuid ?? s.id}`}
                               target="_blank"
                               rel="noreferrer"
                               className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
@@ -2020,7 +2020,7 @@ export default function Admin() {
                       <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
                         <div className="text-slate-500 text-xs uppercase tracking-wide">Ver Panel</div>
                         <a
-                          href={selectedTrainStationId ? `/display/${selectedTrainStationId}` : "/"}
+                          href={selectedTrainStationId ? `/display/${stations.find((x) => x.id === selectedTrainStationId)?.uuid ?? selectedTrainStationId}` : "/"}
                           target="_blank"
                           rel="noreferrer"
                           className="text-blue-900 font-bold hover:text-blue-700 transition mt-1 block"

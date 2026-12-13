@@ -11,9 +11,11 @@ import { pickScheduledOffset } from "./services/scheduleOffsets.js";
 import { pickDirection, pickPlatform, routeWeights, weightedIndex } from "./services/trainVariety.js";
 import { routesGeo } from "./services/routeGeo.js";
 import {
-  authenticateBasic, clearCredentialCache, createUser, deleteUser, findUserRowByName,
+  authenticateBasic, loginBlocked, recordLoginFailure, clearLoginFailures, usernameFromBasic,
+  clearCredentialCache, createUser, deleteUser, findUserRowByName,
   getUser, listUsers, countActivePlatformAdmins, updateUser, validateUserInput,
 } from "./services/users.js";
+import { audit, listAudit } from "./services/audit.js";
 import {
   OrgError, createOrganization, deleteOrganization, findOrganizationByName, getMembership,
   getOrganization, listMembers, listMembershipsForUser, listOrganizations, countOwners,
@@ -33,7 +35,7 @@ import {
   operators, trainTypes, places, stations, trainIcons, countStations,
   getStationDisplayConfig, setStationDisplayConfig, listStationDisplayConfigs,
   services, serviceStops, serviceEvents,
-  stationIdFromRef,
+  stationIdFromRef, stationIdFromUuid,
 } from "./db.js";
 import SEED_FIXTURES from "./fixtures/seedTrains.js";
 import { broadcast } from "./ws.js";
@@ -44,8 +46,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Autenticación del panel: usuario + contraseña (Basic) contra la tabla users.
 // Sin diálogo nativo del navegador: el panel muestra su propio formulario.
 function authenticate(req, res, next) {
+  const key = `${req.ip}|${usernameFromBasic(req.headers.authorization)}`;
+  if (loginBlocked(key)) {
+    return res.status(429).json({ error: "Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo." });
+  }
   const user = authenticateBasic(req.headers.authorization);
-  if (!user) return res.status(401).json({ error: "Credenciales no válidas" });
+  if (!user) {
+    recordLoginFailure(key);
+    return res.status(401).json({ error: "Credenciales no válidas" });
+  }
+  clearLoginFailures(key);
   req.user = user;
   next();
 }
@@ -446,6 +456,9 @@ const soleOwnerOfOrg = (userId) => db.prepare(
 // ----- usuarios de plataforma -----
 r.get("/users", platformOnly, (_req, res) => res.json(listUsers()));
 
+// Registro de auditoría (solo plataforma).
+r.get("/audit", platformOnly, (req, res) => res.json(listAudit(req.query.limit)));
+
 r.post("/users", platformOnly, (req, res) => {
   const { username, password, isPlatformAdmin = false } = req.body ?? {};
   const error = validateUserInput({ username, password });
@@ -453,6 +466,7 @@ r.post("/users", platformOnly, (req, res) => {
   if (typeof isPlatformAdmin !== "boolean") return res.status(400).json({ error: "isPlatformAdmin debe ser booleano." });
   if (findUserRowByName(username)) return res.status(409).json({ error: "Ya existe un usuario con ese nombre." });
   const user = createUser({ username, password, isPlatformAdmin });
+  audit(req, "user.create", { target: username, detail: { isPlatformAdmin } });
   clearCredentialCache();
   res.status(201).json(user);
 });
@@ -482,6 +496,7 @@ r.patch("/users/:id", platformOnly, (req, res) => {
     return res.status(409).json({ error: "Es el único owner de una organización. Asigna otro owner antes." });
   }
   const user = updateUser(id, { active, password, isPlatformAdmin });
+  audit(req, "user.update", { target: current.username, detail: { active, passwordChanged: password !== undefined, isPlatformAdmin } });
   clearCredentialCache();
   res.json(user);
 });
@@ -497,6 +512,7 @@ r.delete("/users/:id", platformOnly, (req, res) => {
   if (soleOwnerOfOrg(id)) {
     return res.status(409).json({ error: "Es el único owner de una organización. Asigna otro owner antes." });
   }
+  audit(req, "user.delete", { target: current.username });
   deleteUser(id);
   clearCredentialCache();
   res.status(204).end();
@@ -512,7 +528,9 @@ r.post("/organizations", platformOnly, (req, res) => {
   const error = validateOrgName(name);
   if (error) return res.status(400).json({ error });
   if (findOrganizationByName(name)) return res.status(409).json({ error: "Ya existe una organización con ese nombre." });
-  res.status(201).json(createOrganization(name));
+  const org = createOrganization(name);
+  audit(req, "org.create", { organizationId: org.id, target: org.name });
+  res.status(201).json(org);
 });
 
 r.patch("/organizations/:id", platformOnly, (req, res) => {
@@ -522,7 +540,9 @@ r.patch("/organizations/:id", platformOnly, (req, res) => {
   if (error) return res.status(400).json({ error });
   const clash = findOrganizationByName(req.body.name);
   if (clash && clash.id !== id) return res.status(409).json({ error: "Ya existe una organización con ese nombre." });
-  res.json(renameOrganization(id, req.body.name));
+  const renamed = renameOrganization(id, req.body.name);
+  audit(req, "org.rename", { organizationId: id, target: renamed.name, detail: { from: org.name } });
+  res.json(renamed);
 });
 
 r.delete("/organizations/:id", platformOnly, (req, res) => {
@@ -539,6 +559,7 @@ r.delete("/organizations/:id", platformOnly, (req, res) => {
     if (e instanceof OrgError) return res.status(e.status).json({ error: e.message });
     throw e;
   }
+  audit(req, "org.delete", { organizationId: id, target: org.name });
   ping();
   res.status(204).end();
 });
@@ -566,6 +587,7 @@ r.post("/organizations/:id/members", memberGuard("admin"), (req, res) => {
     return res.status(403).json({ error: "Un admin no puede modificar a un owner." });
   }
   setMembership(req.orgId, user.id, role);
+  audit(req, "member.add", { organizationId: req.orgId, target: user.id ? String(user.id) : null, detail: { role } });
   clearCredentialCache();
   res.status(201).json(listMembers(req.orgId).find((m) => m.id === user.id));
 });
@@ -584,6 +606,7 @@ r.patch("/organizations/:id/members/:userId", memberGuard("admin"), (req, res) =
     return res.status(409).json({ error: "La organización debe conservar al menos un owner." });
   }
   setMembership(req.orgId, userId, role);
+  audit(req, "member.role", { organizationId: req.orgId, target: String(userId), detail: { from: current, to: role } });
   clearCredentialCache();
   res.json(listMembers(req.orgId).find((m) => m.id === userId));
 });
@@ -598,6 +621,7 @@ r.delete("/organizations/:id/members/:userId", memberGuard("admin"), (req, res) 
     return res.status(409).json({ error: "La organización debe conservar al menos un owner." });
   }
   removeMembership(req.orgId, userId);
+  audit(req, "member.remove", { organizationId: req.orgId, target: String(userId), detail: { role: current } });
   clearCredentialCache();
   res.status(204).end();
 });
@@ -644,8 +668,10 @@ r.get("/displays", orgViewer, (req, res) => {
   );
 });
 
-r.get("/stations/:id/config", (req, res) => {
-  const config = getStationDisplayConfig(stationIdFromRef(req.params.id));
+// Lectura pública (pantallas): sin sesión solo por UUID; con sesión, por id de la organización.
+r.get("/stations/:id/config", sharedRead, (req, res) => {
+  const sid = req.org ? stationIdFromRef(req.params.id) : stationIdFromUuid(req.params.id);
+  const config = sid == null ? null : getStationDisplayConfig(sid);
   if (!config) return res.status(404).json({ error: "Station not found" });
   res.json(config);
 });
@@ -663,12 +689,14 @@ r.put("/stations/:id/config", orgEditor, (req, res) => {
 
 // ----- trains -----
 r.get("/trains", sharedRead, (req, res) => {
-  const stationId = req.query.station_id != null ? Number(req.query.station_id) : null;
-  // Sin sesión solo se sirve el tablero de un display (no el listado completo de todas las organizaciones).
+  // Sin sesión solo se sirve el tablero de un display, identificado por UUID, sin campos internos.
   if (!req.org) {
-    if (stationId == null) return res.status(401).json({ error: "Inicia sesión o indica station_id." });
-    return res.json(listTrains(stationId));
+    if (req.query.station_id == null) return res.status(401).json({ error: "Inicia sesión o indica station_id." });
+    const sid = stationIdFromUuid(req.query.station_id);
+    if (sid == null) return res.status(404).json({ error: "Display no encontrado." });
+    return res.json(listTrains(sid).map(({ organization_id, ...t }) => t));
   }
+  const stationId = req.query.station_id != null ? Number(req.query.station_id) : null;
   res.json(listTrains(stationId, req.org.id));
 });
 
@@ -995,7 +1023,13 @@ r.delete("/places/:id", platformOnly, (req, res) => {
 });
 
 // ----- stations -----
-r.get("/stations", sharedRead, (req, res) => res.json(stationsFor(req)));
+r.get("/stations", sharedRead, (req, res) => {
+  if (req.org) return res.json(stationsFor(req));
+  // Sin sesión: solo datos de presentación del display (sin organización ni ids internos).
+  res.json(stations.list().map((s) => ({
+    uuid: s.uuid, name: s.name, short: s.short, code: s.code, color: s.color, logo_url: s.logo_url,
+  })));
+});
 // Catálogo de Renfe para elegir al crear un display (no crea nada).
 r.get("/stations/catalog", authed, (_req, res) => {
   res.json(stationCatalog().map(({ code, name, province, cercanias }) => ({ code, name, province, cercanias })));
@@ -1344,9 +1378,14 @@ r.post("/trains/from-route/:code", orgEditor, (req, res) => {
 // ============ MULTISTATION SERVICES ENDPOINTS ============
 
 // GET /admin/services - List all services with filters
-r.get("/services", authed, (req, res) => {
+// Servicios visibles para una organización: los que tienen parada en alguno de sus displays.
+const serviceVisibleTo = (serviceId, orgId) => Boolean(db.prepare(`
+  SELECT 1 FROM service_stops x JOIN stations xs ON xs.id = x.station_id
+  WHERE x.service_id = ? AND xs.organization_id = ?`).get(serviceId, orgId));
+
+r.get("/services", orgViewer, (req, res) => {
   const { status, operator_id } = req.query;
-  const filters = {};
+  const filters = { organizationId: req.org.id };
   if (status) filters.status = status;
   if (operator_id) filters.operator_id = Number(operator_id);
 
@@ -1380,11 +1419,13 @@ r.post("/services", platformOnly, (req, res) => {
 });
 
 // GET /admin/services/:id - Get service detail with all stops
-r.get("/services/:id", authed, (req, res) => {
+r.get("/services/:id", orgViewer, (req, res) => {
   const { id } = req.params;
   const service = services.get(Number(id));
 
-  if (!service) return res.status(404).json({ status: "error", error: "Service not found" });
+  if (!service || !serviceVisibleTo(service.id, req.org.id)) {
+    return res.status(404).json({ status: "error", error: "Service not found" });
+  }
 
   const stops = serviceStops.listByService(service.id);
   const events = serviceEvents.listByService(service.id, 50);
@@ -1427,8 +1468,11 @@ r.post("/services/:id/cancel", platformOnly, (req, res) => {
 // ============ SERVICE STOPS ENDPOINTS ============
 
 // GET /admin/services/:serviceId/stops - List stops for a service
-r.get("/services/:serviceId/stops", authed, (req, res) => {
+r.get("/services/:serviceId/stops", orgViewer, (req, res) => {
   const { serviceId } = req.params;
+  if (!serviceVisibleTo(Number(serviceId), req.org.id)) {
+    return res.status(404).json({ status: "error", error: "Service not found" });
+  }
   const stops = serviceStops.listByService(Number(serviceId));
   res.json({ status: "ok", data: stops });
 });

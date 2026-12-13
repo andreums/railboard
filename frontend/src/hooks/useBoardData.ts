@@ -61,25 +61,26 @@ export function useBoardData(stationIdParam?: string) {
 
       // Respect displayMode: "single" ignores URL param, "multiple" uses it
       const displayMode = c?.displayMode || "multiple";
-      let stationId = 1;
+      // Identificador público del display: su UUID (las lecturas públicas no usan ids numéricos).
+      let stationId = "";
       if (displayMode === "single") {
         // Single mode: always use the configured station (ignore URL param)
         if (c?.station_name && st?.length) {
           const found = st.find(s => s.name.includes(c.station_name) || c.station_name.includes(s.name));
-          if (found) stationId = found.id;
+          if (found?.uuid) stationId = found.uuid;
         } else if (st?.length) {
-          stationId = st[0].id;
+          stationId = st[0].uuid ?? "";
         }
       } else {
         // Multiple mode: use URL param, fall back to config or first station
-        const parsedStationId = Number(stationIdParam);
-        if (Number.isFinite(parsedStationId) && parsedStationId > 0 && st.some((s) => s.id === parsedStationId)) {
-          stationId = parsedStationId;
+        const ref = String(stationIdParam ?? "");
+        if (ref && st.some((s) => s.uuid === ref)) {
+          stationId = ref;
         } else if (c?.station_name && st?.length) {
           const found = st.find(s => s.name.includes(c.station_name) || c.station_name.includes(s.name));
-          if (found) stationId = found.id;
+          if (found?.uuid) stationId = found.uuid;
         } else if (st?.length) {
-          stationId = st[0].id;
+          stationId = st[0].uuid ?? "";
         }
       }
 

@@ -1,0 +1,99 @@
+import { describe, it, expect, beforeAll } from "vitest";
+import path from "path";
+import fs from "fs";
+import os from "os";
+
+let request;
+let stationUuid;
+let stationId;
+let orgId;
+
+const basic = (u, p) => `Basic ${Buffer.from(`${u}:${p}`).toString("base64")}`;
+const ADMIN = basic("admin", "adminpass1");
+const R = { "X-Requested-With": "railboard" };
+
+beforeAll(async () => {
+  process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "railboard-sec-")), "test.db");
+  process.env.ADMIN_PASSWORD = "adminpass1";
+  const express = (await import("express")).default;
+  const { runMigrations } = await import("../migrations.js");
+  const { db, stations } = await import("../db.js");
+  const users = await import("../services/users.js");
+  const orgs = await import("../services/organizations.js");
+  runMigrations(db);
+  users.ensureBootstrapAdmin();
+  orgs.ensureOrganizationData();
+  const routes = (await import("../routes.js")).default;
+  const railApi = (await import("../railRoutesApi.js")).default;
+  const app = express();
+  app.use(express.json());
+  app.use("/admin", routes);
+  app.use("/api", railApi);
+  request = (await import("supertest")).default(app);
+
+  const def = orgs.getDefaultOrganization();
+  orgId = def.id;
+  const created = stations.create({ name: "Display público", organization_id: orgId });
+  stationId = created.lastInsertRowid;
+  stationUuid = stations.get(stationId).uuid;
+});
+
+describe("lecturas públicas solo por UUID", () => {
+  it("el tablero público no acepta el id numérico", async () => {
+    expect((await request.get(`/api/stations/${stationId}/board`)).status).toBe(404);
+  });
+
+  it("el tablero público responde por UUID y no expone el id interno", async () => {
+    const res = await request.get(`/api/stations/${stationUuid}/board`);
+    expect(res.status).toBe(200);
+    expect(res.body.station.id).toBeUndefined();
+    expect(res.body.station.uuid).toBe(stationUuid);
+  });
+
+  it("la configuración pública no acepta el id numérico", async () => {
+    expect((await request.get(`/api/stations/${stationId}/config`)).status).toBe(404);
+    expect((await request.get(`/admin/stations/${stationId}/config`)).status).toBe(404);
+    expect((await request.get(`/admin/stations/${stationUuid}/config`)).status).toBe(200);
+  });
+
+  it("los trenes sin sesión se piden por UUID", async () => {
+    expect((await request.get(`/admin/trains?station_id=${stationId}`)).status).toBe(404);
+    expect((await request.get(`/admin/trains?station_id=${stationUuid}`)).status).toBe(200);
+  });
+
+  it("el listado público de displays no incluye organización ni ids internos", async () => {
+    const res = await request.get("/admin/stations");
+    expect(res.status).toBe(200);
+    for (const s of res.body) {
+      expect(s.organization_id).toBeUndefined();
+      expect(s.id).toBeUndefined();
+    }
+  });
+});
+
+describe("límite de intentos fallidos", () => {
+  it("tras 10 fallos, la pareja IP-usuario queda bloqueada aunque la contraseña sea correcta", async () => {
+    for (let i = 0; i < 10; i += 1) {
+      const res = await request.get("/admin/auth/check").set("Authorization", basic("admin", "mal-intento"));
+      expect(res.status).toBe(401);
+    }
+    const blocked = await request.get("/admin/auth/check").set("Authorization", ADMIN);
+    expect(blocked.status).toBe(429);
+  });
+});
+
+describe("registro de auditoría", () => {
+  it("una alta de usuario queda registrada con su actor y sin contraseña", async () => {
+    const { clearLoginFailures } = await import("../services/users.js");
+    clearLoginFailures(`::ffff:127.0.0.1|admin`);
+    const res = await request.post("/admin/users").set("Authorization", ADMIN).set(R)
+      .send({ username: "auditado", password: "auditado123" });
+    expect(res.status).toBe(201);
+    const log = await request.get("/admin/audit").set("Authorization", ADMIN);
+    expect(log.status).toBe(200);
+    const entry = log.body.find((e) => e.action === "user.create" && e.target === "auditado");
+    expect(entry).toBeDefined();
+    expect(entry.actor).toBe("admin");
+    expect(JSON.stringify(log.body)).not.toContain("auditado123");
+  });
+});

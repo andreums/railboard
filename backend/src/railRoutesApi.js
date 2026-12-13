@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { listTrains, services, serviceStops, stations, getStationDisplayConfig, trainTypes } from "./db.js";
+import { listTrains, services, serviceStops, stations, getStationDisplayConfig, trainTypes, stationIdFromUuid } from "./db.js";
 import {
   getAllRoutes,
   getRouteByCode,
@@ -163,9 +163,10 @@ r.get("/networks", (_req, res) => res.json(getAvailableNetworks()));
 r.get("/operators", (_req, res) => res.json(getAvailableOperators()));
 
 r.get("/stations/:stationId/board", (req, res) => {
-  const stationId = Number(req.params.stationId);
+  // Solo UUID: el id numérico no se expone en lecturas públicas.
+  const stationId = stationIdFromUuid(req.params.stationId);
   const mode = String(req.query.mode || "departures");
-  const station = stations.list().find((s) => s.id === stationId);
+  const station = stationId == null ? null : stations.list().find((s) => s.id === stationId);
   if (!station) return res.status(404).json({ error: "Station not found" });
   const stationConfig = getStationDisplayConfig(stationId);
 
@@ -183,7 +184,7 @@ r.get("/stations/:stationId/board", (req, res) => {
 
   return res.json({
     station: {
-      id: station.id,
+      uuid: station.uuid,
       name: station.name,
       displayName: (stationConfig?.station_name || station.short || station.name || "").toUpperCase(),
     },
@@ -195,7 +196,8 @@ r.get("/stations/:stationId/board", (req, res) => {
 });
 
 r.get("/stations/:stationId/config", (req, res) => {
-  const config = getStationDisplayConfig(Number(req.params.stationId));
+  const stationId = stationIdFromUuid(req.params.stationId);
+  const config = stationId == null ? null : getStationDisplayConfig(stationId);
   if (!config) return res.status(404).json({ error: "Station not found" });
   res.json(config);
 });

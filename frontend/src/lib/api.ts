@@ -162,7 +162,7 @@ export type RouteGeo = {
   stations: number; located: number;
   points: { name: string; lat: number; lon: number }[];
 };
-export type Station = { id: number; name: string; short: string; logo_url?: string | null; pre_announce_ogg?: string | null; color: string; sort_order: number };
+export type Station = { id: number; uuid?: string; name: string; short: string; logo_url?: string | null; pre_announce_ogg?: string | null; color: string; sort_order: number };
 export type DisplaySummary = { station: Station; config: Config; trains: Train[] };
 
 export type Service = {
@@ -343,7 +343,7 @@ export const api = {
   setConfig: (c: Partial<Config>) =>
     json("/config", { method: "PUT", body: JSON.stringify(c) }),
 
-  listTrains: (stationId?: number): Promise<Train[]> =>
+  listTrains: (stationId?: number | string): Promise<Train[]> =>
     json(stationId != null ? `/trains?station_id=${stationId}` : "/trains"),
   reorderTrains: (ids: number[]) =>
     json("/trains/reorder", { method: "PUT", body: JSON.stringify({ ids }) }),
@@ -472,8 +472,9 @@ export const api = {
     json(`/stations/${id}`, { method: "PUT", body: JSON.stringify(station) }),
   deleteStation: (id: number) => json(`/stations/${id}`, { method: "DELETE" }),
   listDisplays: (): Promise<DisplaySummary[]> => json("/displays"),
-  getStationDisplayConfig: (stationId: number): Promise<Config> =>
-    fetch(`${API_URL}/api/stations/${stationId}/config`).then(async (r) => {
+  /** Configuración pública de un display, identificado por su UUID. */
+  getStationDisplayConfig: (stationUuid: string): Promise<Config> =>
+    fetch(`${API_URL}/api/stations/${encodeURIComponent(stationUuid)}/config`).then(async (r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json();
     }),
@@ -571,8 +572,9 @@ export const api = {
       .then(r => r?.data || r),
 
   // Board display
-  getStationBoard: (stationId: number, mode?: "departures" | "arrivals" | "all"): Promise<any> =>
-    fetch(`${API_URL}/api/stations/${stationId}/board${mode ? `?mode=${mode}` : ""}`)
+  /** Tablero público de un display, identificado por su UUID. */
+  getStationBoard: (stationUuid: string, mode?: "departures" | "arrivals" | "all"): Promise<any> =>
+    fetch(`${API_URL}/api/stations/${encodeURIComponent(stationUuid)}/board${mode ? `?mode=${mode}` : ""}`)
       .then(async (r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();

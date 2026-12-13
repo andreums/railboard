@@ -434,6 +434,13 @@ export const stations = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Id interno de un display a partir de su UUID únicamente (lecturas públicas). null si no existe. */
+export function stationIdFromUuid(ref) {
+  const value = String(ref ?? "");
+  if (!UUID_RE.test(value)) return null;
+  return db.prepare("SELECT id FROM stations WHERE uuid = ?").get(value.toLowerCase())?.id ?? null;
+}
+
 /** Id interno de un display a partir de su UUID o de su id numérico heredado. null si no existe. */
 export function stationIdFromRef(ref) {
   const value = String(ref ?? "");
@@ -586,6 +593,12 @@ export const services = {
     if (filters.operator_id) {
       sql += ` AND s.operator_id = ?`;
       params.push(filters.operator_id);
+    }
+    // Solo servicios con alguna parada en un display de la organización.
+    if (filters.organizationId != null) {
+      sql += ` AND EXISTS (SELECT 1 FROM service_stops x JOIN stations xs ON xs.id = x.station_id
+                           WHERE x.service_id = s.id AND xs.organization_id = ?)`;
+      params.push(filters.organizationId);
     }
 
     sql += ` ORDER BY s.created_at DESC`;

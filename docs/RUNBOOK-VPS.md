@@ -213,6 +213,14 @@ El panel tiene cuentas propias (tabla `users`, contraseñas con scrypt):
 - **Seguridad:** no se puede desactivar, eliminar ni degradar al último administrador activo, ni a uno mismo. Desactivar un usuario lo corta en la siguiente petición (la caché de credenciales dura como máximo 60 s).
 - **Recomendación:** crear un administrador personal, comprobar que entra, y después dejar `admin` desactivado o con una contraseña guardada en el gestor de contraseñas.
 
+## 6 ter. Recuperar el acceso de plataforma
+
+Si no queda ningún administrador de plataforma activo, el arranque lo avisa en los logs. Recuperación explícita, dentro del contenedor:
+
+```bash
+docker compose exec backend node src/scripts/grant-platform-admin.js <usuario>
+```
+
 ## 7. Migrar datos existentes (opcional)
 
 Solo si se quiere llevar la base de datos del entorno local. **Nunca** se copia `data.db` con la aplicación en marcha: usar una copia consistente.
@@ -276,6 +284,8 @@ Si además la migración ha alterado la base de datos, restaurar la copia previa
 
 - [ ] `https://railboard.midominio.es` carga la aplicación y el candado es válido.
 - [ ] `https://railboard.midominio.es/health` responde `{ "ok": true }`.
+- [ ] Pantallas físicas configuradas con la URL por UUID (`/display/<uuid>`), no por id numérico.
+- [ ] Límite de peticiones por cliente: dos IPs distintas tienen contadores distintos (ver `docs/SECURITY-VPS.md`, punto 2).
 - [ ] Panel de administración accesible en `/admin`: entrar como `admin` con la contraseña de `ADMIN_PASSWORD`.
 - [ ] Crear los usuarios reales en **Usuarios** y cambiar la contraseña de `admin` (ver sección siguiente).
 - [ ] Un panel en tiempo real conecta por WebSocket (la página no muestra «sin conexión»).
@@ -295,5 +305,5 @@ Si además la migración ha alterado la base de datos, restaurar la copia previa
 | Caddy no emite certificado | DNS sin propagar o 80/443 cerrados | Revisar registro A, `ufw status`, `journalctl -u caddy` |
 | Panel carga pero no guarda / 403 | `CORS_ORIGIN` no coincide con la URL pública | Corregir `.env` (con `https://`) y reiniciar backend |
 | Trenes con hora desfasada | Zona horaria del contenedor | Verificar `TZ` en `.env` |
-| Dirección IP del cliente siempre la misma | Falta proxy de confianza | `TRUST_PROXY=1` ya está en el compose; no quitarlo |
+| Dirección IP del cliente siempre la misma | Nginx no toma la IP real de Caddy | Comprobar `set_real_ip_from` en `docker/nginx.conf`; `TRUST_PROXY=1` debe quedar en el compose |
 | Puerto 8080 accesible desde Internet | `HOST_PORT` sin `127.0.0.1:` | Corregir `.env` y `docker compose up -d` |

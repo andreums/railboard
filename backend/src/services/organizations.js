@@ -132,14 +132,12 @@ export function ensureOrganizationData() {
   db.prepare("UPDATE trains SET organization_id = ? WHERE organization_id IS NULL").run(def.id);
   db.prepare("UPDATE stations SET organization_id = ? WHERE organization_id IS NULL").run(def.id);
 
+  // No se promociona a nadie automáticamente: sin administrador de plataforma
+  // activo se avisa y la recuperación es una acción explícita del operador.
   const hasPlatformAdmin = db.prepare(
     "SELECT 1 FROM users WHERE is_platform_admin = 1 AND active = 1 LIMIT 1"
   ).get();
   if (!hasPlatformAdmin) {
-    const candidate = db.prepare("SELECT id FROM users WHERE active = 1 ORDER BY id LIMIT 1").get();
-    if (candidate) {
-      db.prepare("UPDATE users SET is_platform_admin = 1, role = 'admin' WHERE id = ?").run(candidate.id);
-      setMembership(def.id, candidate.id, "owner");
-    }
+    console.warn("[seguridad] No hay ningún administrador de plataforma activo. Recupéralo con: node src/scripts/grant-platform-admin.js <usuario>");
   }
 }
