@@ -9,6 +9,7 @@ import ServicesPanel from "../components/admin/ServicesPanel";
 import RoutesPanel from "../components/admin/RoutesPanel";
 import WSLogPanel from "../components/admin/WSLogPanel";
 import UsersPanel from "../components/admin/UsersPanel";
+import { OrganizationsPanel, MembersPanel } from "../components/admin/OrganizationsPanel";
 import { CatalogFilterBar, LogoActions, LogoPreview, originOptions } from "../components/admin/CatalogReview";
 import NoticeFields from "../components/admin/NoticeFields";
 import VoiceOptions from "../components/admin/VoiceOptions";
@@ -2504,6 +2505,8 @@ export default function Admin() {
 
           {/* Users Tab */}
           {activeTab === "users" && <UsersPanel />}
+          {activeTab === "organizations" && <OrganizationsPanel />}
+          {activeTab === "members" && <MembersPanel />}
 
           {/* Styles Tab */}
           {activeTab === "styles" && (

@@ -1,30 +1,23 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { KeyRound, Plus, Trash2 } from "lucide-react";
-import { usersApi, type AdminRole, type AdminUser } from "../../lib/api";
+import { usersApi, type AdminUser, type SessionInfo } from "../../lib/api";
 import { confirmDialog, promptDialog } from "./dialogs";
-
-const ROLE_LABEL: Record<AdminRole, string> = {
-  admin: "Administrador",
-  viewer: "Solo lectura",
-};
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Alta, roles, activación, contraseñas y borrado de usuarios del panel. */
+/** Usuarios de la plataforma: alta, acceso de plataforma, activación, contraseñas y borrado. */
 export default function UsersPanel() {
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [me, setMe] = useState<AdminUser | null>(null);
+  const [me, setMe] = useState<SessionInfo["user"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState<{ username: string; password: string; role: AdminRole }>({
-    username: "", password: "", role: "viewer",
-  });
+  const [form, setForm] = useState({ username: "", password: "", isPlatformAdmin: false });
 
   const load = async () => {
     try {
-      const [list, self] = await Promise.all([usersApi.list(), usersApi.me()]);
+      const [list, session] = await Promise.all([usersApi.list(), usersApi.session()]);
       setUsers(list);
-      setMe(self);
+      setMe(session.user);
       setError(null);
     } catch (e) {
       setError(messageOf(e));
@@ -50,7 +43,7 @@ export default function UsersPanel() {
     e.preventDefault();
     run(async () => {
       await usersApi.create({ ...form, username: form.username.trim() });
-      setForm({ username: "", password: "", role: "viewer" });
+      setForm({ username: "", password: "", isPlatformAdmin: false });
     });
   };
 
@@ -67,7 +60,7 @@ export default function UsersPanel() {
   const remove = async (u: AdminUser) => {
     const ok = await confirmDialog({
       title: `Eliminar a ${u.username}`,
-      message: "El usuario dejará de poder entrar al panel. Esta acción no se puede deshacer.",
+      message: "El usuario dejará de poder entrar y se quitará de todas sus organizaciones. Esta acción no se puede deshacer.",
       confirmLabel: "Eliminar",
       danger: true,
     });
@@ -79,9 +72,9 @@ export default function UsersPanel() {
   return (
     <div className="space-y-6">
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">Usuarios del panel</h2>
+        <h2 className="mb-2 text-lg font-bold text-slate-900">Usuarios</h2>
         <p className="mb-4 text-sm text-slate-500">
-          Los administradores pueden modificar todo y gestionar usuarios. Los usuarios de solo lectura pueden ver el panel pero no guardar cambios.
+          Los administradores de plataforma gestionan organizaciones y el catálogo común. El acceso a los trenes y displays de cada organización se asigna en la sección «Miembros».
         </p>
 
         {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
@@ -91,7 +84,7 @@ export default function UsersPanel() {
             <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="py-2 pr-4 font-semibold">Usuario</th>
-                <th className="py-2 pr-4 font-semibold">Rol</th>
+                <th className="py-2 pr-4 font-semibold">Plataforma</th>
                 <th className="py-2 pr-4 font-semibold">Estado</th>
                 <th className="py-2 text-right font-semibold">Acciones</th>
               </tr>
@@ -106,15 +99,14 @@ export default function UsersPanel() {
                     </td>
                     <td className="py-3 pr-4">
                       <select
-                        aria-label={`Rol de ${u.username}`}
-                        value={u.role}
+                        aria-label={`Acceso de plataforma de ${u.username}`}
+                        value={u.is_platform_admin ? "yes" : "no"}
                         disabled={busy || isMe}
-                        onChange={(e) => run(() => usersApi.update(u.id, { role: e.target.value as AdminRole }))}
+                        onChange={(e) => run(() => usersApi.update(u.id, { isPlatformAdmin: e.target.value === "yes" }))}
                         className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm disabled:opacity-60"
                       >
-                        {(Object.keys(ROLE_LABEL) as AdminRole[]).map((r) => (
-                          <option key={r} value={r}>{ROLE_LABEL[r]}</option>
-                        ))}
+                        <option value="yes">Administrador de plataforma</option>
+                        <option value="no">Sin acceso de plataforma</option>
                       </select>
                     </td>
                     <td className="py-3 pr-4">
@@ -164,46 +156,24 @@ export default function UsersPanel() {
         <form onSubmit={create} className="grid gap-4 md:grid-cols-4 md:items-end">
           <label className="block">
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Usuario</span>
-            <input
-              className={inputClass}
-              value={form.username}
-              onChange={(e) => setForm({ ...form, username: e.target.value })}
-              autoComplete="off"
-              required
-              minLength={3}
-              maxLength={32}
-              pattern="[A-Za-z0-9._\-]{3,32}"
-            />
+            <input className={inputClass} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })}
+              autoComplete="off" required minLength={3} maxLength={32} pattern="[A-Za-z0-9._\-]{3,32}" />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Contraseña</span>
-            <input
-              type="password"
-              className={inputClass}
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              autoComplete="new-password"
-              required
-              minLength={8}
-            />
+            <input type="password" className={inputClass} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
+              autoComplete="new-password" required minLength={8} />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Rol</span>
-            <select
-              className={inputClass}
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value as AdminRole })}
-            >
-              {(Object.keys(ROLE_LABEL) as AdminRole[]).map((r) => (
-                <option key={r} value={r}>{ROLE_LABEL[r]}</option>
-              ))}
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Acceso</span>
+            <select className={inputClass} value={form.isPlatformAdmin ? "yes" : "no"}
+              onChange={(e) => setForm({ ...form, isPlatformAdmin: e.target.value === "yes" })}>
+              <option value="no">Sin acceso de plataforma</option>
+              <option value="yes">Administrador de plataforma</option>
             </select>
           </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
-          >
+          <button type="submit" disabled={busy}
+            className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
             Crear usuario
           </button>
         </form>

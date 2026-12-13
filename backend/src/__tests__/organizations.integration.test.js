@@ -1,0 +1,155 @@
+import { describe, it, expect, beforeAll } from "vitest";
+import path from "path";
+import fs from "fs";
+import os from "os";
+
+let request;
+let routesModule;
+let usersModule;
+let orgModule;
+
+const basic = (u, p) => `Basic ${Buffer.from(`${u}:${p}`).toString("base64")}`;
+const ADMIN = basic("admin", "adminpass1");
+let orgA;
+let orgB;
+let stationA;
+
+beforeAll(async () => {
+  process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "railboard-orgs-")), "test.db");
+  process.env.ADMIN_PASSWORD = "adminpass1";
+  const express = (await import("express")).default;
+  const { runMigrations } = await import("../migrations.js");
+  const { db } = await import("../db.js");
+  usersModule = await import("../services/users.js");
+  orgModule = await import("../services/organizations.js");
+  runMigrations(db);
+  usersModule.ensureBootstrapAdmin();
+  orgModule.ensureOrganizationData();
+  routesModule = (await import("../routes.js")).default;
+  const app = express();
+  app.use(express.json());
+  app.use("/admin", routesModule);
+  app.use("/api", routesModule);
+  request = (await import("supertest")).default(app);
+
+  orgA = orgModule.getDefaultOrganization();
+  orgB = orgModule.createOrganization("Organización B");
+  // Usuarios de prueba: editor y viewer en A, editor en B
+  usersModule.createUser({ username: "edita", password: "edita12345" });
+  usersModule.createUser({ username: "mira", password: "mira12345" });
+  usersModule.createUser({ username: "otra", password: "otra12345" });
+  const u = (name) => usersModule.findUserRowByName(name).id;
+  orgModule.setMembership(orgA.id, u("edita"), "editor");
+  orgModule.setMembership(orgA.id, u("mira"), "viewer");
+  orgModule.setMembership(orgB.id, u("otra"), "editor");
+  usersModule.clearCredentialCache();
+
+  const created = await request.post("/admin/stations").set("Authorization", ADMIN)
+    .set("X-Organization-Id", String(orgA.id)).send({ name: "Madrid Atocha", short: "MAD" });
+  expect(created.status).toBe(201);
+  stationA = created.body.find((s) => s.name === "Madrid Atocha");
+});
+
+describe("displays con identificador UUID", () => {
+  it("cada display tiene un UUID v4 público", () => {
+    expect(stationA.uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  it("el tablero público responde por UUID", async () => {
+    const res = await request.get(`/admin/stations/${stationA.uuid}/board`);
+    expect(res.status).toBe(200);
+  });
+
+  it("la configuración se lee por UUID", async () => {
+    const res = await request.get(`/admin/stations/${stationA.uuid}/config`);
+    expect(res.status).toBe(200);
+  });
+});
+
+describe("aislamiento entre organizaciones", () => {
+  const as = (user, pass) => basic(user, pass);
+
+  it("una organización no ve los displays de otra", async () => {
+    const res = await request.get("/admin/displays")
+      .set("Authorization", as("otra", "otra12345")).set("X-Organization-Id", String(orgB.id));
+    expect(res.status).toBe(200);
+    expect(res.body.find((d) => d.station.uuid === stationA.uuid)).toBeUndefined();
+  });
+
+  it("un miembro de B no puede editar un display de A (404, no filtra existencia)", async () => {
+    const res = await request.put(`/admin/stations/${stationA.uuid}`)
+      .set("Authorization", as("otra", "otra12345")).set("X-Organization-Id", String(orgB.id))
+      .send({ name: "Hackeado" });
+    expect(res.status).toBe(404);
+  });
+
+  it("el id numérico de un display de A tampoco le sirve a B", async () => {
+    const res = await request.put(`/admin/stations/${stationA.id}`)
+      .set("Authorization", as("otra", "otra12345")).set("X-Organization-Id", String(orgB.id))
+      .send({ name: "Hackeado" });
+    expect(res.status).toBe(404);
+  });
+
+  it("un viewer no puede crear trenes", async () => {
+    const res = await request.post("/admin/trains")
+      .set("Authorization", as("mira", "mira12345")).set("X-Organization-Id", String(orgA.id))
+      .send({ number: "1", origin: "A", destination: "B", scheduled_time: "10:00" });
+    expect(res.status).toBe(403);
+  });
+
+  it("un editor no puede crear displays (solo admin)", async () => {
+    const res = await request.post("/admin/stations")
+      .set("Authorization", as("edita", "edita12345")).set("X-Organization-Id", String(orgA.id))
+      .send({ name: "Otro display" });
+    expect(res.status).toBe(403);
+  });
+
+  it("no se puede asignar un tren a un display de otra organización (422)", async () => {
+    const { stations } = await import("../db.js");
+    const stationB = stations.get(stations.create({ name: "Display de B", organization_id: orgB.id }).lastInsertRowid);
+    const res = await request.post("/admin/trains")
+      .set("Authorization", as("edita", "edita12345")).set("X-Organization-Id", String(orgA.id))
+      .send({ number: "77", origin: "A", destination: "B", scheduled_time: "10:00", station_id: stationB.id });
+    expect(res.status).toBe(422);
+  });
+
+  it("el editor de A crea un tren en su organización y B no lo ve", async () => {
+    const created = await request.post("/admin/trains")
+      .set("Authorization", as("edita", "edita12345")).set("X-Organization-Id", String(orgA.id))
+      .send({ number: "100", origin: "A", destination: "B", scheduled_time: "10:00", station_id: stationA.id });
+    expect(created.status).toBe(201);
+    expect(created.body.organization_id).toBe(orgA.id);
+    const list = await request.get("/admin/trains")
+      .set("Authorization", as("otra", "otra12345")).set("X-Organization-Id", String(orgB.id));
+    expect(list.body.find((t) => t.id === created.body.id)).toBeUndefined();
+  });
+
+  it("sin membresía en la organización, la petición se rechaza", async () => {
+    const res = await request.get("/admin/trains")
+      .set("Authorization", as("otra", "otra12345")).set("X-Organization-Id", String(orgA.id));
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("inventario de rutas", () => {
+  // Rutas públicas de lectura del panel/displays: no llevan guarda por diseño.
+  const PUBLIC = new Set([
+    "GET /config", "GET /stations/:id/config", "GET /stations/:stationId/board",
+    "GET /operators", "GET /routes", "GET /tts/voices", "GET /tts/speak",
+    "GET /routes/geo", "GET /regions", "GET /train-icons", "GET /train-types", "GET /places",
+  ]);
+
+  it("toda ruta tiene guarda con nombre o es pública de forma explícita", () => {
+    const unclassified = [];
+    for (const layer of routesModule.stack) {
+      if (!layer.route) continue;
+      const path = layer.route.path;
+      for (const method of Object.keys(layer.route.methods)) {
+        const key = `${method.toUpperCase()} ${path}`;
+        const guarded = layer.route.stack.some((h) => typeof h.handle?.policy === "string");
+        if (!guarded && !PUBLIC.has(key)) unclassified.push(key);
+      }
+    }
+    expect(unclassified).toEqual([]);
+  });
+});

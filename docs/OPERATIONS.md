@@ -429,3 +429,24 @@ docker compose logs backend | grep -i "websocket\|ws"
 | `RATE_LIMIT_MAX` | `300` | Máximo de peticiones por minuto e IP a `/admin` (las lecturas públicas de las pantallas cuentan en `API_RATE_LIMIT_MAX`) |
 | `VITE_API_URL` | (vacío) | URL de la API para el frontend |
 | `HOST_PORT` | `80` | Puerto publicado del contenedor frontend |
+
+---
+
+## Organizaciones y accesos
+
+- **Modelo:** cada tren y display pertenece a una organización. Los usuarios entran con usuario y contraseña y tienen una membresía por organización (`owner`, `admin`, `editor`, `viewer`). El acceso de plataforma (`users.is_platform_admin`) gestiona organizaciones, usuarios y el catálogo común.
+- **Organización por defecto:** «Por defecto». No se puede borrar: el arranque la usa para asignar trenes y displays sin propietario.
+- **Primer arranque:** si no hay usuarios, se crea `admin` con `ADMIN_PASSWORD`, como administrador de plataforma y owner de la organización por defecto.
+- **Cambiar la contraseña de `admin`:** desde *Usuarios* en el panel. Cambiar `ADMIN_PASSWORD` después no modifica el usuario existente.
+- **Quedarse sin administradores:** el sistema impide quitar el último administrador de plataforma o el último owner de una organización. Si aun así se llega a cero (por ejemplo, por una edición directa en la base de datos), el arranque promueve al usuario activo más antiguo.
+
+```bash
+# Ver organizaciones, miembros y administradores de plataforma
+docker compose exec backend node -e "const db=require('./src/db.js').db; console.log(db.prepare('SELECT o.id,o.name,COUNT(m.user_id) miembros FROM organizations o LEFT JOIN organization_members m ON m.organization_id=o.id GROUP BY o.id').all()); console.log(db.prepare('SELECT username FROM users WHERE is_platform_admin=1 AND active=1').all())"
+
+# Trenes o displays sin organización (debería ser 0)
+docker compose exec backend node -e "const db=require('./src/db.js').db; console.log(db.prepare('SELECT (SELECT COUNT(*) FROM trains WHERE organization_id IS NULL) trenes, (SELECT COUNT(*) FROM stations WHERE organization_id IS NULL) displays').get())"
+```
+
+- **Displays por UUID:** cada display tiene un UUID v4 (`stations.uuid`). Los displays físicos deberían configurarse con la URL por UUID; el id numérico sigue aceptado por compatibilidad.
+- **Cabecera:** las rutas de datos requieren `X-Organization-Id`. Sin ella responden 400; sin membresía, 403.

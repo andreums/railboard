@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { DialogHost } from "./dialogs";
+import OrgSwitcher, { useActiveOrgRole } from "./OrgSwitcher";
 import {
   LayoutDashboard, ShieldCheck, FileJson, Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin,
   ClipboardList, Monitor, Building, Palette, Mic, Volume2, Menu, X, Sun, Moon, Map as MapIcon, Users, type LucideIcon,
@@ -13,11 +14,11 @@ import {
 
 export type AdminSection =
   | "dashboard" | "station" | "displays" | "trains" | "routes" | "operators" | "types" | "styles"
-  | "places" | "services" | "locutions" | "voice" | "validation" | "import" | "map" | "users";
+  | "places" | "services" | "locutions" | "voice" | "validation" | "import" | "map" | "users" | "organizations" | "members";
 
 export const ADMIN_SECTIONS: AdminSection[] = [
   "dashboard", "station", "displays", "trains", "routes", "operators", "types", "styles",
-  "places", "services", "locutions", "voice", "validation", "import", "map", "users",
+  "places", "services", "locutions", "voice", "validation", "import", "map", "users", "organizations", "members",
 ];
 
 export const ADMIN_NAV: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
@@ -28,6 +29,8 @@ export const ADMIN_NAV: { label: string; items: { id: AdminSection; label: strin
       { id: "validation", label: "Validación", icon: ShieldCheck },
       { id: "import", label: "Importación de datos", icon: FileJson },
       { id: "users", label: "Usuarios", icon: Users },
+      { id: "organizations", label: "Organizaciones", icon: Building2 },
+      { id: "members", label: "Miembros", icon: Users },
     ],
   },
   {
@@ -115,6 +118,7 @@ export default function AdminShell({
   children: ReactNode;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const readOnly = useActiveOrgRole() === "viewer";
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -220,6 +224,7 @@ export default function AdminShell({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <OrgSwitcher />
               <button
                 onClick={onToggleTheme}
                 className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-sm hover:bg-slate-50"
@@ -233,7 +238,15 @@ export default function AdminShell({
             </div>
           </div>
         </header>
-        {children}
+        {readOnly && (
+          <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 md:px-6 lg:px-8">
+            Solo lectura en esta organización: no puedes guardar cambios.
+          </div>
+        )}
+        {/* Con acceso de solo lectura el contenido queda inerte: ningún control es utilizable. */}
+        <div {...(readOnly ? { inert: "" } : {})} aria-disabled={readOnly || undefined}>
+          {children}
+        </div>
       </div>
       <DialogHost />
     </div>

@@ -618,3 +618,20 @@ stateDiagram-v2
 | `ServiceEvent` | `service_events` | `db.js:866-881` | — (via log interno) | `api.ts:379` (solo lectura) |
 | `Config` | `config` | `db.js:13-16, 181-194` | `routes.js:720-725` | `api.ts:120-157, 214-216` |
 | `RailRoute` | — (memoria) | `fixtures/routes.js` + `services/routeService.js` | `routes.js:868-876`, `railRoutesApi.js:142` | `api.ts:54-65`, `Display.tsx` |
+
+---
+
+## Organizaciones, membresías y accesos
+
+| Entidad | Tabla | Notas |
+|---|---|---|
+| `Organization` | `organizations` | `id`, `name` único (sin distinguir mayúsculas), `is_default`. |
+| `OrganizationMember` | `organization_members` | Clave (`organization_id`, `user_id`), `role` ∈ `owner`, `admin`, `editor`, `viewer`. |
+| `User` | `users` | Añade `is_platform_admin` (0/1). La columna `role` se mantiene como espejo y ya no decide permisos. |
+| `Train.organization_id` | `trains` | Propietario del tren. Obligatorio para las rutas de datos. |
+| `Station.organization_id` / `Station.uuid` | `stations` | Propietario del display y su identificador público UUID v4. |
+
+- **Permisos:** `viewer` lee; `editor` gestiona trenes y configura displays; `admin` crea y borra displays y gestiona miembros (no owners); `owner` gestiona miembros y owners. Renombrar y borrar organizaciones es solo de plataforma.
+- **Catálogo común** (operadores, tipos de tren, lugares, servicios, rutas): sin `organization_id`, editable solo por plataforma.
+- **Lectura pública:** tablero por display (por UUID o id) y WebSocket, sin credenciales.
+- **Detalle:** `openspec/changes/permisos-organizaciones/` (proposal, design, specs y tasks).

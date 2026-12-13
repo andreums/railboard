@@ -7,6 +7,7 @@ export const API_URL = (import.meta as any).env.VITE_API_URL ?? "http://localhos
 // La contraseña NUNCA va en el código: el panel la pide al entrar y la guarda
 // solo durante la sesión de la pestaña (sessionStorage).
 const AUTH_KEY = "rb-admin-auth";
+const ORG_KEY = "rb-admin-org";
 export const AUTH_REQUIRED_EVENT = "rb:auth-required";
 
 const toBase64 = (text: string) => {
@@ -24,16 +25,34 @@ export const adminSession = {
     try { window.sessionStorage.setItem(AUTH_KEY, toBase64(`${username}:${password}`)); } catch { /* sin almacenamiento */ }
   },
   clear() {
-    try { window.sessionStorage.removeItem(AUTH_KEY); } catch { /* sin almacenamiento */ }
+    try {
+      window.sessionStorage.removeItem(AUTH_KEY);
+      window.sessionStorage.removeItem(ORG_KEY);
+    } catch { /* sin almacenamiento */ }
+  },
+  /** Organización activa (cabecera X-Organization-Id de las rutas de datos). */
+  org(): number | null {
+    try {
+      const v = Number(window.sessionStorage.getItem(ORG_KEY));
+      return Number.isInteger(v) && v > 0 ? v : null;
+    } catch { return null; }
+  },
+  setOrg(id: number | null) {
+    try {
+      if (id == null) window.sessionStorage.removeItem(ORG_KEY);
+      else window.sessionStorage.setItem(ORG_KEY, String(id));
+    } catch { /* sin almacenamiento */ }
   },
 };
 
 /** Cabeceras para el API de administración (credenciales + marca anti-CSRF). */
 export function authHeaders(): Record<string, string> {
   const token = adminSession.token();
+  const org = adminSession.org();
   return {
     "X-Requested-With": "railboard",
     ...(token ? { Authorization: `Basic ${token}` } : {}),
+    ...(org != null ? { "X-Organization-Id": String(org) } : {}),
   };
 }
 
@@ -54,8 +73,25 @@ export async function verifyAdminCredentials(username: string, password: string)
   return response.ok;
 }
 
-export type AdminRole = "admin" | "viewer";
-export type AdminUser = { id: number; username: string; role: AdminRole; active: boolean; created_at: string };
+export type AdminUser = { id: number; username: string; is_platform_admin: boolean; active: boolean; created_at: string };
+export type OrgRole = "owner" | "admin" | "editor" | "viewer";
+export const ORG_ROLE_LABEL: Record<OrgRole, string> = {
+  owner: "Owner",
+  admin: "Administrador",
+  editor: "Editor",
+  viewer: "Solo lectura",
+};
+export type Organization = {
+  id: number;
+  name: string;
+  is_default: boolean;
+  role?: OrgRole;
+  member_count?: number;
+  train_count?: number;
+  display_count?: number;
+};
+export type OrgMember = { id: number; username: string; active: boolean; role: OrgRole };
+export type SessionInfo = { user: AdminUser; memberships: Organization[] };
 
 export type LogoImportReport = {
   types: string[];
@@ -582,13 +618,29 @@ export function fileUrl(p: string | null | undefined) {
   return p.startsWith("http") ? p : `${API_URL}${p}`;
 }
 
-/** Gestión de usuarios del panel (solo administradores). */
+/** Usuarios de plataforma, sesión y organizaciones. */
 export const usersApi = {
-  me: () => json("/auth/check").then((r: { user: AdminUser }) => r.user),
+  session: () => json("/auth/check") as Promise<SessionInfo & { ok: boolean }>,
   list: () => json("/users") as Promise<AdminUser[]>,
-  create: (data: { username: string; password: string; role: AdminRole }) =>
+  create: (data: { username: string; password: string; isPlatformAdmin: boolean }) =>
     json("/users", { method: "POST", body: JSON.stringify(data) }) as Promise<AdminUser>,
-  update: (id: number, data: { role?: AdminRole; active?: boolean; password?: string }) =>
+  update: (id: number, data: { active?: boolean; password?: string; isPlatformAdmin?: boolean }) =>
     json(`/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }) as Promise<AdminUser>,
   remove: (id: number) => json(`/users/${id}`, { method: "DELETE" }) as Promise<null>,
+};
+
+export const orgsApi = {
+  list: () => json("/organizations") as Promise<Organization[]>,
+  create: (name: string) => json("/organizations", { method: "POST", body: JSON.stringify({ name }) }) as Promise<Organization>,
+  rename: (id: number, name: string) =>
+    json(`/organizations/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }) as Promise<Organization>,
+  remove: (id: number, confirm: string) =>
+    json(`/organizations/${id}`, { method: "DELETE", body: JSON.stringify({ confirm }) }) as Promise<null>,
+  members: (id: number) => json(`/organizations/${id}/members`) as Promise<OrgMember[]>,
+  addMember: (id: number, data: { username: string; password?: string; role: OrgRole }) =>
+    json(`/organizations/${id}/members`, { method: "POST", body: JSON.stringify(data) }) as Promise<OrgMember>,
+  setMemberRole: (id: number, userId: number, role: OrgRole) =>
+    json(`/organizations/${id}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ role }) }) as Promise<OrgMember>,
+  removeMember: (id: number, userId: number) =>
+    json(`/organizations/${id}/members/${userId}`, { method: "DELETE" }) as Promise<null>,
 };

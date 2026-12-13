@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Lock } from "lucide-react";
-import { AUTH_REQUIRED_EVENT, adminSession, verifyAdminCredentials } from "../../lib/api";
+import { AUTH_REQUIRED_EVENT, adminSession, usersApi, verifyAdminCredentials } from "../../lib/api";
 import { adminRootClass, useAdminTheme } from "./AdminShell";
 
 /**
@@ -38,6 +38,9 @@ export default function AdminAuthGate({ children }: { children: ReactNode }) {
     try {
       if (await verifyAdminCredentials(username.trim(), password)) {
         adminSession.save(username.trim(), password);
+        // Organización activa: la primera a la que pertenece el usuario.
+        const session = await usersApi.session();
+        adminSession.setOrg(session.memberships[0]?.id ?? null);
         setPassword("");
         setSession((n) => n + 1);
         setAuthed(true);

@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import { fileURLToPath } from "url";
 import path from "path";
+import { randomUUID } from "crypto";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dbPath = process.env.DB_PATH || path.resolve(__dirname, "../data.db");
@@ -128,6 +129,20 @@ const stationColumns = db.prepare("PRAGMA table_info('stations')").all().map((c)
 if (!stationColumns.includes("code")) db.exec("ALTER TABLE stations ADD COLUMN code TEXT");
 if (!stationColumns.includes("lat")) db.exec("ALTER TABLE stations ADD COLUMN lat REAL");
 if (!stationColumns.includes("lon")) db.exec("ALTER TABLE stations ADD COLUMN lon REAL");
+// Organización propietaria (ver migración 005). Sin REFERENCES: el alta se hace
+// aquí, antes de que existan las tablas de organizaciones; la integridad la
+// garantiza la capa de servicio.
+if (!stationColumns.includes("organization_id")) db.exec("ALTER TABLE stations ADD COLUMN organization_id INTEGER");
+// Identificador público de display (UUID v4). El id numérico sigue existiendo
+// internamente y en las rutas heredadas, pero el UUID es el que se comparte.
+if (!stationColumns.includes("uuid")) db.exec("ALTER TABLE stations ADD COLUMN uuid TEXT");
+for (const row of db.prepare("SELECT id FROM stations WHERE uuid IS NULL").all()) {
+  db.prepare("UPDATE stations SET uuid = ? WHERE id = ?").run(randomUUID(), row.id);
+}
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_stations_uuid ON stations(uuid)");
+
+const hasTrainOrg = db.prepare("PRAGMA table_info('trains')").all().some((c) => c.name === "organization_id");
+if (!hasTrainOrg) db.exec("ALTER TABLE trains ADD COLUMN organization_id INTEGER");
 
 const hasTrainCustomIcon = db.prepare("PRAGMA table_info('trains')").all().some((c) => c.name === "custom_icon_url");
 if (!hasTrainCustomIcon) {
@@ -207,7 +222,7 @@ function rowToTrain(r) {
   };
 }
 
-export function listTrains(stationId) {
+export function listTrains(stationId, organizationId = null) {
   let sql = `SELECT t.*,
                     op.name              AS operator_name,
                     op.logo_url          AS operator_logo,
@@ -227,10 +242,16 @@ export function listTrains(stationId) {
              LEFT JOIN train_types tt ON tt.id = t.train_type_id
              LEFT JOIN stations    st ON st.id = t.station_id`;
   const params = [];
+  const where = [];
   if (stationId != null) {
-    sql += ` WHERE t.station_id = ?`;
+    where.push("t.station_id = ?");
     params.push(stationId);
   }
+  if (organizationId != null) {
+    where.push("t.organization_id = ?");
+    params.push(organizationId);
+  }
+  if (where.length) sql += ` WHERE ${where.join(" AND ")}`;
   sql += ` ORDER BY t.sort_order ASC, t.expected_time ASC`;
   const rows = db.prepare(sql).all(...params);
   return rows.map(rowToTrain);
@@ -251,10 +272,10 @@ export function createTrain(t) {
   const stmt = db.prepare(`
     INSERT INTO trains
       (number, operator_id, train_type_id, origin, destination, stops,
-       scheduled_time, expected_time, platform, sector, status, observations, station_id, custom_icon_url, icon_mode)
+       scheduled_time, expected_time, platform, sector, status, observations, station_id, custom_icon_url, icon_mode, organization_id)
     VALUES
       (@number, @operator_id, @train_type_id, @origin, @destination, @stops,
-       @scheduled_time, @expected_time, @platform, @sector, @status, @observations, @station_id, @custom_icon_url, @icon_mode)
+       @scheduled_time, @expected_time, @platform, @sector, @status, @observations, @station_id, @custom_icon_url, @icon_mode, @organization_id)
   `);
   const info = stmt.run({
     number: t.number,
@@ -272,6 +293,7 @@ export function createTrain(t) {
     station_id: t.station_id ?? null,
     custom_icon_url: t.custom_icon_url || null,
     icon_mode: t.icon_mode || "destination",
+    organization_id: t.organization_id ?? null,
   });
   return getTrain(info.lastInsertRowid);
 }
@@ -389,9 +411,9 @@ export const trainIcons = {
 export const stations = {
   list: () => db.prepare("SELECT * FROM stations ORDER BY sort_order ASC, name ASC").all(),
   get: (id) => db.prepare("SELECT * FROM stations WHERE id = ?").get(id),
-  create: ({ name, short, color, logo_url, code, lat, lon }) =>
-    db.prepare("INSERT INTO stations (name, short, color, logo_url, code, lat, lon) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run(name, short || "", color || "#1A3254", logo_url || null, code ?? null, lat ?? null, lon ?? null),
+  create: ({ name, short, color, logo_url, code, lat, lon, organization_id }) =>
+    db.prepare("INSERT INTO stations (name, short, color, logo_url, code, lat, lon, organization_id, uuid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(name, short || "", color || "#1A3254", logo_url || null, code ?? null, lat ?? null, lon ?? null, organization_id ?? null, randomUUID()),
   update: (id, { name, short, color, logo_url, sort_order, pre_announce_ogg }) => {
     const cur = db.prepare("SELECT * FROM stations WHERE id = ?").get(id);
     if (!cur) return null;
@@ -409,6 +431,18 @@ export const stations = {
   },
   remove: (id) => db.prepare("DELETE FROM stations WHERE id = ?").run(id),
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Id interno de un display a partir de su UUID o de su id numérico heredado. null si no existe. */
+export function stationIdFromRef(ref) {
+  const value = String(ref ?? "");
+  if (UUID_RE.test(value)) {
+    return db.prepare("SELECT id FROM stations WHERE uuid = ?").get(value.toLowerCase())?.id ?? null;
+  }
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
 
 export function countStations() {
   return db.prepare("SELECT COUNT(*) AS count FROM stations").get()?.count || 0;

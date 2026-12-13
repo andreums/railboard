@@ -76,14 +76,14 @@ describe("Express app", () => {
   });
 
   it("has CORS headers", async () => {
-    const res = await request.get("/api/trains");
+    const res = await request.get("/api/trains").set("Authorization", authHeader).set("X-Organization-Id", "1");
     expect(res.headers["access-control-allow-origin"]).toBe("http://test.local");
   });
 
   // ── Public read endpoints ──
 
   it("GET /api/trains returns array", async () => {
-    const res = await request.get("/api/trains");
+    const res = await request.get("/api/trains").set("Authorization", authHeader).set("X-Organization-Id", "1");
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
@@ -139,7 +139,7 @@ describe("Express app", () => {
   it("POST /api/trains with auth creates train", async () => {
     const res = await request
       .post("/api/trains")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({
         number: "99999",
         origin: "Madrid",
@@ -153,13 +153,13 @@ describe("Express app", () => {
   });
 
   it("PUT /api/trains/:id with auth updates train", async () => {
-    const list = (await request.get("/api/trains")).body;
+    const list = (await request.get("/api/trains").set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
     const train = list.find((t) => t.number === "99999");
     expect(train).toBeDefined();
 
     const res = await request
       .put(`/api/trains/${train.id}`)
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({ status: "Delayed", platform: "5" });
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("Delayed");
@@ -167,25 +167,25 @@ describe("Express app", () => {
   });
 
   it("PATCH /api/trains/:id/status with auth", async () => {
-    const list = (await request.get("/api/trains")).body;
+    const list = (await request.get("/api/trains").set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
     const train = list[list.length - 1];
 
     const res = await request
       .patch(`/api/trains/${train.id}/status`)
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({ status: "Cancelled" });
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("Cancelled");
   });
 
   it("PATCH /api/trains/:id/delay with auth", async () => {
-    const list = (await request.get("/api/trains")).body;
+    const list = (await request.get("/api/trains").set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
     const train = list[list.length - 1];
     const origExpected = train.expected_time;
 
     const res = await request
       .patch(`/api/trains/${train.id}/delay`)
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({ minutes: 10 });
     expect(res.status).toBe(200);
     expect(res.body.expected_time).not.toBe(origExpected);
@@ -194,18 +194,18 @@ describe("Express app", () => {
   it("DELETE /api/trains with auth and X-Confirm clears all", async () => {
     const res = await request
       .delete("/api/trains")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .set("X-Confirm", "yes");
     expect(res.status).toBe(204);
 
-    const list = await request.get("/api/trains");
+    const list = await request.get("/api/trains").set("Authorization", authHeader).set("X-Organization-Id", "1");
     expect(list.body).toHaveLength(0);
   });
 
   it("DELETE /api/trains with auth but without X-Confirm returns 400", async () => {
     const res = await request
       .delete("/api/trains")
-      .set("Authorization", authHeader);
+      .set("Authorization", authHeader).set("X-Organization-Id", "1");
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("X-Confirm");
   });
@@ -215,7 +215,7 @@ describe("Express app", () => {
   it("PUT /api/config with auth updates config", async () => {
     const res = await request
       .put("/api/config")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({ station_name: "TEST STATION", mode: "arrivals" });
     expect(res.status).toBe(200);
     expect(res.body.station_name).toBe("TEST STATION");

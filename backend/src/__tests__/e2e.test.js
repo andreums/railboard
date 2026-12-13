@@ -43,7 +43,7 @@ describe("E2E: Full API workflow", () => {
   it("1. creates an operator", async () => {
     const res = await request
       .post("/api/operators")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .field("name", "Renfe");
     expect(res.status).toBe(201);
     const ops = res.body;
@@ -55,7 +55,7 @@ describe("E2E: Full API workflow", () => {
   it("2. creates a train type", async () => {
     const res = await request
       .post("/api/train-types")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .field("code", "AVE")
       .field("name", "Alta Velocidad")
       .field("color", "#7c1d2e");
@@ -69,13 +69,13 @@ describe("E2E: Full API workflow", () => {
   it("3. creates places", async () => {
     const res1 = await request
       .post("/api/places")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .field("name", "Madrid Puerta de Atocha");
     expect(res1.status).toBe(201);
 
     const res2 = await request
       .post("/api/places")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .field("name", "Barcelona Sants");
     expect(res2.status).toBe(201);
   });
@@ -83,7 +83,7 @@ describe("E2E: Full API workflow", () => {
   it("4. creates a train", async () => {
     const res = await request
       .post("/api/trains")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({
         number: "03104",
         operator_id: operatorId,
@@ -103,7 +103,7 @@ describe("E2E: Full API workflow", () => {
   });
 
   it("5. lists trains and sees the created train with joined fields", async () => {
-    const res = await request.get("/api/trains");
+    const res = await request.get("/api/trains").set("Authorization", authHeader).set("X-Organization-Id", "1");
     expect(res.status).toBe(200);
     const train = res.body.find((t) => t.id === trainId);
     expect(train).toBeDefined();
@@ -116,7 +116,7 @@ describe("E2E: Full API workflow", () => {
   it("6. updates train status", async () => {
     const res = await request
       .patch(`/api/trains/${trainId}/status`)
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({ status: "Boarding" });
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("Boarding");
@@ -125,7 +125,7 @@ describe("E2E: Full API workflow", () => {
   it("7. adds delay to train", async () => {
     const res = await request
       .patch(`/api/trains/${trainId}/delay`)
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({ minutes: 10 });
     expect(res.status).toBe(200);
     expect(res.body.expected_time).toBe("08:25");
@@ -135,7 +135,7 @@ describe("E2E: Full API workflow", () => {
   it("8. updates train platform", async () => {
     const res = await request
       .patch(`/api/trains/${trainId}/platform`)
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({ platform: "7", sector: "C" });
     expect(res.status).toBe(200);
     expect(res.body.platform).toBe("7");
@@ -146,7 +146,7 @@ describe("E2E: Full API workflow", () => {
     // Create a second train
     const t2 = await request
       .post("/api/trains")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({
         number: "99999",
         origin: "Madrid",
@@ -159,7 +159,7 @@ describe("E2E: Full API workflow", () => {
     // Reorder
     const res = await request
       .put("/api/trains/reorder")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .send({ ids: [t2.body.id, trainId] });
     expect(res.status).toBe(200);
     expect(res.body[0].id).toBe(t2.body.id);
@@ -170,7 +170,7 @@ describe("E2E: Full API workflow", () => {
     // First seed some data so the generator has operators/types/places
     const res = await request
       .post("/api/generate-random-train")
-      .set("Authorization", authHeader);
+      .set("Authorization", authHeader).set("X-Organization-Id", "1");
     expect(res.status).toBe(201);
     expect(res.body.number).toBeDefined();
     expect(res.body.origin).toBeDefined();
@@ -180,10 +180,10 @@ describe("E2E: Full API workflow", () => {
   it("11. deletes the train", async () => {
     const res = await request
       .delete(`/api/trains/${trainId}`)
-      .set("Authorization", authHeader);
+      .set("Authorization", authHeader).set("X-Organization-Id", "1");
     expect(res.status).toBe(204);
 
-    const list = await request.get("/api/trains");
+    const list = await request.get("/api/trains").set("Authorization", authHeader).set("X-Organization-Id", "1");
     expect(list.body.find((t) => t.id === trainId)).toBeUndefined();
   });
 
@@ -191,12 +191,12 @@ describe("E2E: Full API workflow", () => {
     // First clear
     await request
       .delete("/api/trains")
-      .set("Authorization", authHeader)
+      .set("Authorization", authHeader).set("X-Organization-Id", "1")
       .set("X-Confirm", "yes");
 
     const res = await request
       .post("/api/seed-trains")
-      .set("Authorization", authHeader);
+      .set("Authorization", authHeader).set("X-Organization-Id", "1");
     expect(res.status).toBe(200);
     expect(res.body.length).toBe(9);
   });

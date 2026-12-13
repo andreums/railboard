@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { db } from "../db.js";
+import { getDefaultOrganization, setMembership } from "./organizations.js";
 
-export const ROLES = ["admin", "viewer"];
 const USERNAME_RE = /^[a-zA-Z0-9._-]{3,32}$/;
 const MIN_PASSWORD = 8;
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
@@ -23,7 +23,7 @@ export function verifyPassword(password, stored) {
 }
 
 /** Valida datos de usuario. Devuelve un mensaje de error o null. */
-export function validateUserInput({ username, password, role }, { requirePassword = true } = {}) {
+export function validateUserInput({ username, password }, { requirePassword = true } = {}) {
   if (username !== undefined && !USERNAME_RE.test(String(username))) {
     return "El usuario debe tener 3-32 caracteres: letras, números, punto, guion o guion bajo.";
   }
@@ -32,14 +32,13 @@ export function validateUserInput({ username, password, role }, { requirePasswor
       return `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`;
     }
   }
-  if (role !== undefined && !ROLES.includes(role)) return "Rol no válido.";
   return null;
 }
 
 const toPublic = (row) => row && ({
   id: row.id,
   username: row.username,
-  role: row.role,
+  is_platform_admin: row.is_platform_admin === 1,
   active: row.active === 1,
   created_at: row.created_at,
 });
@@ -56,27 +55,30 @@ export function findUserRowByName(username) {
   return db.prepare("SELECT * FROM users WHERE username = ? COLLATE NOCASE").get(username);
 }
 
-export function countActiveAdmins(excludeId = null) {
+export function countActivePlatformAdmins(excludeId = null) {
   return db.prepare(
-    "SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1 AND id IS NOT ?"
+    "SELECT COUNT(*) AS n FROM users WHERE is_platform_admin = 1 AND active = 1 AND id IS NOT ?"
   ).get(excludeId).n;
 }
 
-export function createUser({ username, password, role }) {
+/** Crea un usuario. El campo `role` heredado se mantiene como espejo del rol de plataforma. */
+export function createUser({ username, password, isPlatformAdmin = false }) {
   const info = db.prepare(
-    "INSERT INTO users (username, password_hash, role, active) VALUES (?, ?, ?, 1)"
-  ).run(username, hashPassword(password), role);
+    "INSERT INTO users (username, password_hash, role, active, is_platform_admin) VALUES (?, ?, ?, 1, ?)"
+  ).run(username, hashPassword(password), isPlatformAdmin ? "admin" : "viewer", isPlatformAdmin ? 1 : 0);
   return getUser(info.lastInsertRowid);
 }
 
 /** Actualiza campos. Devuelve el usuario actualizado o null si no existe. */
-export function updateUser(id, { role, active, password }) {
+export function updateUser(id, { active, password, isPlatformAdmin }) {
   const current = db.prepare("SELECT * FROM users WHERE id = ?").get(id);
   if (!current) return null;
-  db.prepare("UPDATE users SET role = ?, active = ?, password_hash = ? WHERE id = ?").run(
-    role ?? current.role,
+  const platform = isPlatformAdmin === undefined ? current.is_platform_admin : (isPlatformAdmin ? 1 : 0);
+  db.prepare("UPDATE users SET active = ?, password_hash = ?, is_platform_admin = ?, role = ? WHERE id = ?").run(
     active === undefined ? current.active : (active ? 1 : 0),
     password !== undefined ? hashPassword(password) : current.password_hash,
+    platform,
+    platform ? "admin" : "viewer",
     id,
   );
   return getUser(id);
@@ -87,19 +89,25 @@ export function deleteUser(id) {
 }
 
 /**
- * Primer arranque: si no hay usuarios, crea «admin» con ADMIN_PASSWORD.
- * En desarrollo sin variable usa la contraseña de ejemplo «railboard».
- * Después, las contraseñas se gestionan desde el panel (Usuarios).
+ * Primer arranque: si no hay usuarios, crea «admin» con ADMIN_PASSWORD (o
+ * «railboard» en desarrollo), como administrador de plataforma y owner de la
+ * organización por defecto. Así nunca queda una instalación sin acceso.
  */
 export function ensureBootstrapAdmin() {
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM users").get();
   if (n > 0) return;
   const password = process.env.ADMIN_PASSWORD || "railboard";
-  createUser({ username: "admin", password: password.length >= MIN_PASSWORD ? password : "railboard", role: "admin" });
+  const user = createUser({
+    username: "admin",
+    password: password.length >= MIN_PASSWORD ? password : "railboard",
+    isPlatformAdmin: true,
+  });
+  const def = getDefaultOrganization();
+  if (def) setMembership(def.id, user.id, "owner");
 }
 
-// Caché de credenciales verificadas: scrypt cuesta ~50 ms por petición y el
-// panel hace muchas. Se invalida al cambiar cualquier usuario.
+// Caché de contraseñas verificadas (scrypt cuesta ~50 ms). Solo guarda el id
+// del usuario; el usuario, su estado y sus membresías se leen en cada petición.
 const CACHE_TTL_MS = 60_000;
 const credentialCache = new Map();
 
@@ -107,12 +115,12 @@ export function clearCredentialCache() {
   credentialCache.clear();
 }
 
-/** Devuelve el usuario (público) si las credenciales Basic son válidas y está activo. */
+/** Devuelve el usuario activo si las credenciales Basic son válidas. */
 export function authenticateBasic(header) {
   if (!header || !header.startsWith("Basic ")) return null;
   const key = crypto.createHash("sha256").update(header).digest("hex");
   const hit = credentialCache.get(key);
-  if (hit && hit.expires > Date.now()) return hit.user;
+  if (hit && hit.expires > Date.now()) return getUser(hit.userId)?.active ? getUser(hit.userId) : null;
 
   let decoded;
   try { decoded = Buffer.from(header.slice(6), "base64").toString("utf8"); } catch { return null; }
@@ -122,7 +130,6 @@ export function authenticateBasic(header) {
   if (!row || row.active !== 1) return null;
   if (!verifyPassword(decoded.slice(idx + 1), row.password_hash)) return null;
 
-  const user = toPublic(row);
-  credentialCache.set(key, { user, expires: Date.now() + CACHE_TTL_MS });
-  return user;
+  credentialCache.set(key, { userId: row.id, expires: Date.now() + CACHE_TTL_MS });
+  return toPublic(row);
 }
