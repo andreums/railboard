@@ -1,5 +1,4 @@
 import { Router } from "express";
-import basicAuth from "express-basic-auth";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -9,7 +8,17 @@ import { ensureTypeIcons, writeTypeIcon, routeForType } from "./services/typeIco
 import { ensureProductLogos, writeProductLogo } from "./services/productLogos.js";
 import { typeNameForRoute } from "./services/typeNames.js";
 import { pickScheduledOffset } from "./services/scheduleOffsets.js";
+import { pickDirection, pickPlatform, routeWeights, weightedIndex } from "./services/trainVariety.js";
 import { routesGeo } from "./services/routeGeo.js";
+import {
+  authenticateBasic, clearCredentialCache, createUser, deleteUser, findUserRowByName,
+  getUser, listUsers, countActivePlatformAdmins, updateUser, validateUserInput,
+} from "./services/users.js";
+import {
+  OrgError, createOrganization, deleteOrganization, findOrganizationByName, getMembership,
+  getOrganization, listMembers, listMembershipsForUser, listOrganizations, countOwners,
+  removeMembership, renameOrganization, roleAtLeast, setMembership, validateOrgName, ORG_ROLES,
+} from "./services/organizations.js";
 import { stationCatalog, findCatalogStation } from "./services/stationCatalog.js";
 import { listOfflineVoices, synthesize, TtsError } from "./services/offlineTts.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
@@ -24,6 +33,7 @@ import {
   operators, trainTypes, places, stations, trainIcons, countStations,
   getStationDisplayConfig, setStationDisplayConfig, listStationDisplayConfigs,
   services, serviceStops, serviceEvents,
+  stationIdFromRef,
 } from "./db.js";
 import SEED_FIXTURES from "./fixtures/seedTrains.js";
 import { broadcast } from "./ws.js";
@@ -31,15 +41,88 @@ import { getAllRoutes, getAvailableRegions, reloadRoutesDataset } from "./servic
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// En producción index.js exige un ADMIN_PASSWORD propio (no arranca con el de ejemplo).
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "railboard";
+// Autenticación del panel: usuario + contraseña (Basic) contra la tabla users.
+// Sin diálogo nativo del navegador: el panel muestra su propio formulario.
+function authenticate(req, res, next) {
+  const user = authenticateBasic(req.headers.authorization);
+  if (!user) return res.status(401).json({ error: "Credenciales no válidas" });
+  req.user = user;
+  next();
+}
 
-const adminAuth = basicAuth({
-  users: { admin: ADMIN_PASSWORD },
-  // Sin diálogo nativo del navegador: el panel muestra su propio formulario de acceso.
-  challenge: false,
-  realm: "Railboard Admin",
-});
+// ----- Autorización -----
+// Cada ruta lleva una guarda con nombre (`policy`). El test de inventario
+// comprueba que ninguna ruta queda sin clasificar.
+const withPolicy = (policy, fn) => Object.assign((req, res, next) => fn(req, res, next), { policy });
+
+function requirePlatform(req, res, next) {
+  if (!req.user.is_platform_admin) return res.status(403).json({ error: "Solo un administrador de plataforma puede hacer esto." });
+  next();
+}
+
+/** Acceso a datos de la organización activa (cabecera X-Organization-Id). */
+function orgScope(min) {
+  return (req, res, next) => {
+    const raw = req.get("X-Organization-Id");
+    const id = Number(raw);
+    if (!raw || !Number.isInteger(id)) return res.status(400).json({ error: "Falta la cabecera X-Organization-Id." });
+    const role = getMembership(id, req.user.id);
+    if (!role) return res.status(403).json({ error: "No perteneces a esa organización." });
+    if (!roleAtLeast(role, min)) return res.status(403).json({ error: "Tu rol no permite esta acción." });
+    req.org = { id, role };
+    next();
+  };
+}
+
+/** Gestión de miembros de la organización de la URL (:id). Los administradores de plataforma actúan como owner. */
+function memberScope(min) {
+  return (req, res, next) => {
+    const id = Number(req.params.id);
+    const role = req.user.is_platform_admin ? "owner" : getMembership(id, req.user.id);
+    if (!role) return res.status(403).json({ error: "No perteneces a esa organización." });
+    if (!roleAtLeast(role, min)) return res.status(403).json({ error: "Tu rol no permite gestionar miembros." });
+    req.orgRole = role;
+    req.orgId = id;
+    next();
+  };
+}
+
+/** Lectura o escritura de datos de la organización activa (requiere sesión). */
+const orgGuard = (min) => [withPolicy(`org:${min}`, authenticate), withPolicy(`org:${min}`, orgScope(min))];
+const orgViewer = orgGuard("viewer");
+const orgEditor = orgGuard("editor");
+const orgAdmin = orgGuard("admin");
+const platformOnly = [withPolicy("platform", authenticate), withPolicy("platform", requirePlatform)];
+const authed = [withPolicy("authed", authenticate)];
+/** Lectura pública (displays sin credenciales); con credenciales, se acota a la organización. */
+const sharedRead = [withPolicy("public-or-org", optionalAuth), withPolicy("public-or-org", optionalOrgScope)];
+const memberGuard = (min) => [withPolicy(`members:${min}`, authenticate), withPolicy(`members:${min}`, memberScope(min))];
+
+function optionalAuth(req, res, next) {
+  if (!req.headers.authorization) return next();
+  return authenticate(req, res, next);
+}
+function optionalOrgScope(req, res, next) {
+  if (!req.user) return next();
+  return orgScope("viewer")(req, res, next);
+}
+
+/** Estaciones visibles para la petición: las de la organización o, sin sesión, todas (display público). */
+const stationsFor = (req) => (req.org
+  ? stations.list().filter((st) => st.organization_id === req.org.id)
+  : stations.list());
+
+const stationOwnedBy = (stationId, orgId) => Boolean(db.prepare(
+  "SELECT 1 FROM stations WHERE id = ? AND organization_id = ?"
+).get(stationId, orgId));
+
+const trainOwnedBy = (trainId, orgId) => Boolean(db.prepare(
+  "SELECT 1 FROM trains WHERE id = ? AND organization_id = ?"
+).get(trainId, orgId));
+
+const stopOwnedBy = (stopId, orgId) => Boolean(db.prepare(`
+  SELECT 1 FROM service_stops ss JOIN stations st ON st.id = ss.station_id
+  WHERE ss.id = ? AND st.organization_id = ?`).get(stopId, orgId));
 
 const storage = multer.diskStorage({
   destination: path.resolve(__dirname, "../uploads"),
@@ -348,8 +431,176 @@ const pickDisplayLanguage = (config) => {
 const randomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // ----- auth -----
-/** Comprueba credenciales del panel (lo usa el formulario de acceso). */
-r.get("/auth/check", adminAuth, (_req, res) => res.json({ ok: true }));
+/** Comprueba credenciales; devuelve el usuario y sus membresías (el panel construye el selector). */
+r.get("/auth/check", authed, (req, res) => res.json({
+  ok: true,
+  user: req.user,
+  memberships: listMembershipsForUser(req.user.id),
+}));
+
+/** true si el usuario es el único owner activo de alguna organización. */
+const soleOwnerOfOrg = (userId) => db.prepare(
+  "SELECT organization_id FROM organization_members WHERE user_id = ? AND role = 'owner'"
+).all(userId).some((m) => countOwners(m.organization_id, userId) === 0);
+
+// ----- usuarios de plataforma -----
+r.get("/users", platformOnly, (_req, res) => res.json(listUsers()));
+
+r.post("/users", platformOnly, (req, res) => {
+  const { username, password, isPlatformAdmin = false } = req.body ?? {};
+  const error = validateUserInput({ username, password });
+  if (error) return res.status(400).json({ error });
+  if (typeof isPlatformAdmin !== "boolean") return res.status(400).json({ error: "isPlatformAdmin debe ser booleano." });
+  if (findUserRowByName(username)) return res.status(409).json({ error: "Ya existe un usuario con ese nombre." });
+  const user = createUser({ username, password, isPlatformAdmin });
+  clearCredentialCache();
+  res.status(201).json(user);
+});
+
+r.patch("/users/:id", platformOnly, (req, res) => {
+  const id = Number(req.params.id);
+  const current = getUser(id);
+  if (!current) return res.status(404).json({ error: "Usuario no encontrado." });
+  const { active, password, isPlatformAdmin } = req.body ?? {};
+  const error = validateUserInput({ password }, { requirePassword: false });
+  if (error) return res.status(400).json({ error });
+  if (active !== undefined && typeof active !== "boolean") return res.status(400).json({ error: "active debe ser booleano." });
+  if (isPlatformAdmin !== undefined && typeof isPlatformAdmin !== "boolean") {
+    return res.status(400).json({ error: "isPlatformAdmin debe ser booleano." });
+  }
+
+  const losesPlatform = current.is_platform_admin && current.active
+    && (isPlatformAdmin === false || active === false);
+  if (id === req.user.id && losesPlatform) {
+    return res.status(409).json({ error: "No puedes quitarte a ti mismo el acceso de plataforma ni desactivarte." });
+  }
+  if (losesPlatform && countActivePlatformAdmins(id) === 0) {
+    return res.status(409).json({ error: "Debe quedar al menos un administrador de plataforma activo." });
+  }
+  const losesActive = current.active && active === false;
+  if (losesActive && soleOwnerOfOrg(id)) {
+    return res.status(409).json({ error: "Es el único owner de una organización. Asigna otro owner antes." });
+  }
+  const user = updateUser(id, { active, password, isPlatformAdmin });
+  clearCredentialCache();
+  res.json(user);
+});
+
+r.delete("/users/:id", platformOnly, (req, res) => {
+  const id = Number(req.params.id);
+  const current = getUser(id);
+  if (!current) return res.status(404).json({ error: "Usuario no encontrado." });
+  if (id === req.user.id) return res.status(409).json({ error: "No puedes eliminar tu propio usuario." });
+  if (current.is_platform_admin && current.active && countActivePlatformAdmins(id) === 0) {
+    return res.status(409).json({ error: "Debe quedar al menos un administrador de plataforma activo." });
+  }
+  if (soleOwnerOfOrg(id)) {
+    return res.status(409).json({ error: "Es el único owner de una organización. Asigna otro owner antes." });
+  }
+  deleteUser(id);
+  clearCredentialCache();
+  res.status(204).end();
+});
+
+// ----- organizaciones (plataforma) y miembros -----
+r.get("/organizations", authed, (req, res) => {
+  res.json(req.user.is_platform_admin ? listOrganizations() : listMembershipsForUser(req.user.id));
+});
+
+r.post("/organizations", platformOnly, (req, res) => {
+  const name = req.body?.name;
+  const error = validateOrgName(name);
+  if (error) return res.status(400).json({ error });
+  if (findOrganizationByName(name)) return res.status(409).json({ error: "Ya existe una organización con ese nombre." });
+  res.status(201).json(createOrganization(name));
+});
+
+r.patch("/organizations/:id", platformOnly, (req, res) => {
+  const id = Number(req.params.id);
+  if (!getOrganization(id)) return res.status(404).json({ error: "Organización no encontrada." });
+  const error = validateOrgName(req.body?.name);
+  if (error) return res.status(400).json({ error });
+  const clash = findOrganizationByName(req.body.name);
+  if (clash && clash.id !== id) return res.status(409).json({ error: "Ya existe una organización con ese nombre." });
+  res.json(renameOrganization(id, req.body.name));
+});
+
+r.delete("/organizations/:id", platformOnly, (req, res) => {
+  const id = Number(req.params.id);
+  const org = getOrganization(id);
+  if (!org) return res.status(404).json({ error: "Organización no encontrada." });
+  // Confirmación explícita: el cliente debe reenviar el nombre exacto.
+  if (req.body?.confirm !== org.name) {
+    return res.status(400).json({ error: "Confirma el borrado enviando el nombre exacto de la organización en «confirm»." });
+  }
+  try {
+    deleteOrganization(id);
+  } catch (e) {
+    if (e instanceof OrgError) return res.status(e.status).json({ error: e.message });
+    throw e;
+  }
+  ping();
+  res.status(204).end();
+});
+
+r.get("/organizations/:id/members", memberGuard("admin"), (req, res) => res.json(listMembers(req.orgId)));
+
+r.post("/organizations/:id/members", memberGuard("admin"), (req, res) => {
+  const { username, password, role } = req.body ?? {};
+  if (!ORG_ROLES.includes(role)) return res.status(400).json({ error: "Rol no válido." });
+  if (role === "owner" && req.orgRole !== "owner" && !req.user.is_platform_admin) {
+    return res.status(403).json({ error: "Solo un owner puede asignar el rol owner." });
+  }
+  let user = findUserRowByName(String(username ?? "").trim());
+  if (!user) {
+    // Alta de usuario nuevo desde la organización: sin rol de plataforma.
+    const error = validateUserInput({ username, password });
+    if (error) return res.status(400).json({ error });
+    user = getUser(createUser({ username: String(username).trim(), password }).id);
+  } else {
+    user = { id: user.id };
+    if (!getUser(user.id)?.active) return res.status(409).json({ error: "Ese usuario está desactivado." });
+  }
+  const current = getMembership(req.orgId, user.id);
+  if (current === "owner" && req.orgRole !== "owner" && !req.user.is_platform_admin) {
+    return res.status(403).json({ error: "Un admin no puede modificar a un owner." });
+  }
+  setMembership(req.orgId, user.id, role);
+  clearCredentialCache();
+  res.status(201).json(listMembers(req.orgId).find((m) => m.id === user.id));
+});
+
+r.patch("/organizations/:id/members/:userId", memberGuard("admin"), (req, res) => {
+  const userId = Number(req.params.userId);
+  const { role } = req.body ?? {};
+  if (!ORG_ROLES.includes(role)) return res.status(400).json({ error: "Rol no válido." });
+  const current = getMembership(req.orgId, userId);
+  if (!current) return res.status(404).json({ error: "Ese usuario no es miembro de la organización." });
+  const actorIsOwner = req.orgRole === "owner" || req.user.is_platform_admin;
+  if ((current === "owner" || role === "owner") && !actorIsOwner) {
+    return res.status(403).json({ error: "Solo un owner puede cambiar owners." });
+  }
+  if (current === "owner" && role !== "owner" && countOwners(req.orgId, userId) === 0) {
+    return res.status(409).json({ error: "La organización debe conservar al menos un owner." });
+  }
+  setMembership(req.orgId, userId, role);
+  clearCredentialCache();
+  res.json(listMembers(req.orgId).find((m) => m.id === userId));
+});
+
+r.delete("/organizations/:id/members/:userId", memberGuard("admin"), (req, res) => {
+  const userId = Number(req.params.userId);
+  const current = getMembership(req.orgId, userId);
+  if (!current) return res.status(404).json({ error: "Ese usuario no es miembro de la organización." });
+  const actorIsOwner = req.orgRole === "owner" || req.user.is_platform_admin;
+  if (current === "owner" && !actorIsOwner) return res.status(403).json({ error: "Solo un owner puede quitar a un owner." });
+  if (current === "owner" && countOwners(req.orgId, userId) === 0) {
+    return res.status(409).json({ error: "La organización debe conservar al menos un owner." });
+  }
+  removeMembership(req.orgId, userId);
+  clearCredentialCache();
+  res.status(204).end();
+});
 
 // ----- config -----
 r.get("/config", (_req, res) => res.json(getConfig()));
@@ -372,7 +623,7 @@ function sanitizeConfigPatch(body) {
   return out;
 }
 
-r.put("/config", adminAuth, (req, res) => {
+r.put("/config", platformOnly, (req, res) => {
   const patch = sanitizeConfigPatch(req.body || {});
   if (!patch) return res.status(400).json({ error: "Configuración no válida" });
   setConfig(patch);
@@ -381,46 +632,55 @@ r.put("/config", adminAuth, (req, res) => {
 });
 
 // ----- display configs -----
-r.get("/displays", adminAuth, (_req, res) => {
+r.get("/displays", orgViewer, (req, res) => {
   res.json(
-    listStationDisplayConfigs().map(({ station, config }) => ({
-      station,
-      config,
-      trains: listTrains(station.id),
-    }))
+    listStationDisplayConfigs()
+      .filter(({ station }) => station.organization_id === req.org.id)
+      .map(({ station, config }) => ({
+        station,
+        config,
+        trains: listTrains(station.id, req.org.id),
+      }))
   );
 });
 
 r.get("/stations/:id/config", (req, res) => {
-  const config = getStationDisplayConfig(Number(req.params.id));
+  const config = getStationDisplayConfig(stationIdFromRef(req.params.id));
   if (!config) return res.status(404).json({ error: "Station not found" });
   res.json(config);
 });
 
-r.put("/stations/:id/config", adminAuth, (req, res) => {
+r.put("/stations/:id/config", orgEditor, (req, res) => {
+  const sid = stationIdFromRef(req.params.id);
+  if (!stationOwnedBy(sid, req.org.id)) return res.status(404).json({ error: "Display no encontrado." });
   const patch = sanitizeConfigPatch(req.body || {});
   if (!patch) return res.status(400).json({ error: "Configuración no válida" });
-  const config = setStationDisplayConfig(Number(req.params.id), patch);
+  const config = setStationDisplayConfig(sid, patch);
   if (!config) return res.status(404).json({ error: "Station not found" });
   ping();
   res.json(config);
 });
 
 // ----- trains -----
-r.get("/trains", (req, res) => {
+r.get("/trains", sharedRead, (req, res) => {
   const stationId = req.query.station_id != null ? Number(req.query.station_id) : null;
-  res.json(listTrains(stationId));
+  // Sin sesión solo se sirve el tablero de un display (no el listado completo de todas las organizaciones).
+  if (!req.org) {
+    if (stationId == null) return res.status(401).json({ error: "Inicia sesión o indica station_id." });
+    return res.json(listTrains(stationId));
+  }
+  res.json(listTrains(stationId, req.org.id));
 });
 
-r.delete("/trains", adminAuth, (req, res) => {
+r.delete("/trains", orgEditor, (req, res) => {
   if (req.headers["x-confirm"] !== "yes") {
     return res.status(400).json({ error: 'Requiere header X-Confirm: yes para borrar todos los trenes.' });
   }
   const stationId = req.query.station_id != null ? Number(req.query.station_id) : null;
   if (stationId != null && Number.isFinite(stationId)) {
-    db.prepare("DELETE FROM trains WHERE station_id = ?").run(stationId);
+    db.prepare("DELETE FROM trains WHERE station_id = ? AND organization_id = ?").run(stationId, req.org.id);
   } else {
-    db.exec("DELETE FROM trains");
+    db.prepare("DELETE FROM trains WHERE organization_id = ?").run(req.org.id);
   }
   ping();
   res.status(204).end();
@@ -431,25 +691,36 @@ const reorderTrains = db.transaction((ids) => {
   ids.forEach((id, idx) => stmt.run(idx, id));
 });
 
-r.put("/trains/reorder", adminAuth, (req, res) => {
+r.put("/trains/reorder", orgEditor, (req, res) => {
   const ids = req.body?.ids;
   if (!Array.isArray(ids) || ids.length > 5000 || !ids.every((id) => Number.isInteger(Number(id)))) {
     return res.status(400).json({ error: "Lista de trenes no válida" });
   }
+  if (!ids.every((id) => trainOwnedBy(Number(id), req.org.id))) {
+    return res.status(422).json({ error: "Hay trenes que no pertenecen a tu organización." });
+  }
   reorderTrains(ids.map(Number));
   ping();
-  res.json(listTrains());
+  res.json(listTrains(null, req.org.id));
 });
 
-r.post("/trains", adminAuth, upload.single("custom_icon"), validateImageContent, (req, res) => {
+r.post("/trains", orgEditor, upload.single("custom_icon"), validateImageContent, (req, res) => {
   const body = req.body;
   body.custom_icon_url = req.file ? `/uploads/${req.file.filename}` : safeAssetUrl(body.custom_icon_url);
+  if (body.station_id != null && body.station_id !== "" && !stationOwnedBy(Number(body.station_id), req.org.id)) {
+    return res.status(422).json({ error: "El display indicado no pertenece a tu organización." });
+  }
+  body.organization_id = req.org.id;
   const t = createTrain(body);
   ping();
   res.status(201).json(t);
 });
-r.put("/trains/:id", adminAuth, upload.single("custom_icon"), validateImageContent, (req, res) => {
+r.put("/trains/:id", orgEditor, upload.single("custom_icon"), validateImageContent, (req, res) => {
+  if (!trainOwnedBy(Number(req.params.id), req.org.id)) return res.status(404).end();
   const body = req.body;
+  if (body.station_id != null && body.station_id !== "" && !stationOwnedBy(Number(body.station_id), req.org.id)) {
+    return res.status(422).json({ error: "El display indicado no pertenece a tu organización." });
+  }
   if (req.file) {
     body.custom_icon_url = `/uploads/${req.file.filename}`;
   } else if ("custom_icon_url" in body) {
@@ -460,15 +731,16 @@ r.put("/trains/:id", adminAuth, upload.single("custom_icon"), validateImageConte
   ping();
   res.json(t);
 });
-r.patch("/trains/:id/status", adminAuth, (req, res) => {
+r.patch("/trains/:id/status", orgEditor, (req, res) => {
+  if (!trainOwnedBy(Number(req.params.id), req.org.id)) return res.status(404).end();
   const t = updateTrain(Number(req.params.id), { status: req.body.status });
   if (!t) return res.status(404).end();
   ping();
   res.json(t);
 });
-r.patch("/trains/:id/delay", adminAuth, (req, res) => {
+r.patch("/trains/:id/delay", orgEditor, (req, res) => {
   const cur = getTrain(Number(req.params.id));
-  if (!cur) return res.status(404).end();
+  if (!cur || !trainOwnedBy(cur.id, req.org.id)) return res.status(404).end();
   const minutes = Number(req.body.minutes || 0);
   const t = updateTrain(cur.id, {
     expected_time: addMinutes(cur.expected_time, minutes),
@@ -477,7 +749,8 @@ r.patch("/trains/:id/delay", adminAuth, (req, res) => {
   ping();
   res.json(t);
 });
-r.patch("/trains/:id/platform", adminAuth, (req, res) => {
+r.patch("/trains/:id/platform", orgEditor, (req, res) => {
+  if (!trainOwnedBy(Number(req.params.id), req.org.id)) return res.status(404).end();
   const t = updateTrain(Number(req.params.id), {
     platform: req.body.platform,
     sector: req.body.sector,
@@ -486,7 +759,8 @@ r.patch("/trains/:id/platform", adminAuth, (req, res) => {
   ping();
   res.json(t);
 });
-r.delete("/trains/:id", adminAuth, (req, res) => {
+r.delete("/trains/:id", orgEditor, (req, res) => {
+  if (!trainOwnedBy(Number(req.params.id), req.org.id)) return res.status(404).end();
   deleteTrain(Number(req.params.id));
   ping();
   res.status(204).end();
@@ -494,32 +768,32 @@ r.delete("/trains/:id", adminAuth, (req, res) => {
 
 // ----- operators -----
 r.get("/operators", (_req, res) => res.json(operators.list()));
-r.post("/operators", adminAuth, upload.single("logo"), validateImageContent, (req, res) => {
+r.post("/operators", platformOnly, upload.single("logo"), validateImageContent, (req, res) => {
   const logo_url = req.file ? `/uploads/${req.file.filename}` : writeOperatorLogo(req.body.name);
   operators.create({ name: req.body.name, logo_url });
   ping();
   res.status(201).json(operators.list());
 });
-r.put("/operators/:id", adminAuth, upload.single("logo"), validateImageContent, (req, res) => {
+r.put("/operators/:id", platformOnly, upload.single("logo"), validateImageContent, (req, res) => {
   const id = Number(req.params.id);
   const logo_url = req.file ? `/uploads/${req.file.filename}` : safeAssetUrl(req.body.logo_url);
   operators.update(id, { name: req.body.name, logo_url });
   ping();
   res.json(operators.list());
 });
-r.delete("/operators/:id", adminAuth, (req, res) => {
+r.delete("/operators/:id", platformOnly, (req, res) => {
   operators.remove(Number(req.params.id));
   ping();
   res.status(204).end();
 });
-r.post("/operators/:id/pre-announce", adminAuth, uploadAudio.single("file"), validateAudioContent, (req, res) => {
+r.post("/operators/:id/pre-announce", platformOnly, uploadAudio.single("file"), validateAudioContent, (req, res) => {
   const id = Number(req.params.id);
   const url = req.file ? `/uploads/${req.file.filename}` : null;
   operators.update(id, { pre_announce_ogg: url });
   ping();
   res.json(operators.list());
 });
-r.delete("/operators/:id/pre-announce", adminAuth, (req, res) => {
+r.delete("/operators/:id/pre-announce", platformOnly, (req, res) => {
   operators.update(Number(req.params.id), { pre_announce_ogg: null });
   ping();
   res.status(204).end();
@@ -542,30 +816,30 @@ r.get("/tts/speak", async (req, res) => {
 // Trazado de las rutas para el mapa (coordenadas de cada parada).
 r.get("/routes/geo", (_req, res) => res.json(routesGeo(getAllRoutes())));
 r.get("/regions", (_req, res) => res.json(getAvailableRegions()));
-r.get("/routes/export", adminAuth, (_req, res) => {
+r.get("/routes/export", platformOnly, (_req, res) => {
   const routes = getAllRoutes();
   res.setHeader("Content-Disposition", 'attachment; filename="railboard_routes.json"');
   res.type("application/json").send(JSON.stringify(routes, null, 2));
 });
-r.post("/routes/reload", adminAuth, (_req, res) => res.json(reloadRoutesDataset()));
+r.post("/routes/reload", platformOnly, (_req, res) => res.json(reloadRoutesDataset()));
 
 // ----- train icons (library) -----
 r.get("/train-icons", (_req, res) => res.json(trainIcons.list()));
-r.post("/train-icons", adminAuth, upload.single("icon"), validateImageContent, (req, res) => {
+r.post("/train-icons", platformOnly, upload.single("icon"), validateImageContent, (req, res) => {
   const icon_url = req.file ? `/uploads/${req.file.filename}` : null;
   if (!icon_url || !req.body.name) return res.status(400).json({ error: "name and icon required" });
   trainIcons.create({ name: req.body.name, icon_url });
   ping();
   res.status(201).json(trainIcons.list());
 });
-r.put("/train-icons/:id", adminAuth, upload.single("icon"), validateImageContent, (req, res) => {
+r.put("/train-icons/:id", platformOnly, upload.single("icon"), validateImageContent, (req, res) => {
   const id = Number(req.params.id);
   const icon_url = req.file ? `/uploads/${req.file.filename}` : req.body.icon_url;
   trainIcons.update(id, { name: req.body.name, icon_url });
   ping();
   res.json(trainIcons.list());
 });
-r.delete("/train-icons/:id", adminAuth, (req, res) => {
+r.delete("/train-icons/:id", platformOnly, (req, res) => {
   trainIcons.remove(Number(req.params.id));
   ping();
   res.status(204).end();
@@ -586,7 +860,7 @@ const uploadZip = multer({
   },
 });
 /** Exporta los logos actuales en un .zip compatible con el importador. */
-r.get("/logos/export", adminAuth, (_req, res) => {
+r.get("/logos/export", platformOnly, (_req, res) => {
   const { buffer, counts } = exportLogoPackage();
   res.setHeader("Content-Type", "application/zip");
   res.setHeader("Content-Disposition", 'attachment; filename="railboard-logos.zip"');
@@ -594,7 +868,7 @@ r.get("/logos/export", adminAuth, (_req, res) => {
   res.send(buffer);
 });
 
-r.post("/logos/import", adminAuth, uploadZip.single("package"), async (req, res) => {
+r.post("/logos/import", platformOnly, uploadZip.single("package"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Falta el archivo .zip" });
   try {
     const report = await importLogoPackage(req.file.buffer);
@@ -612,7 +886,7 @@ const uploadFields = upload.fields([
   { name: "destination_icon", maxCount: 1 },
 ]);
 
-r.post("/train-types", adminAuth, uploadFields, validateImageContent, (req, res) => {
+r.post("/train-types", platformOnly, uploadFields, validateImageContent, (req, res) => {
   const logo_url = req.files?.logo?.[0] ? `/uploads/${req.files.logo[0].filename}` : null;
   const destination_icon_url = req.files?.destination_icon?.[0] ? `/uploads/${req.files.destination_icon[0].filename}` : null;
   const code = String(req.body.code || "").trim();
@@ -642,7 +916,7 @@ r.post("/train-types", adminAuth, uploadFields, validateImageContent, (req, res)
   ping();
   res.status(statusCode).json(trainTypes.list());
 });
-r.put("/train-types/:id", adminAuth, uploadFields, validateImageContent, (req, res) => {
+r.put("/train-types/:id", platformOnly, uploadFields, validateImageContent, (req, res) => {
   const id = Number(req.params.id);
   const logo_url = req.files?.logo?.[0] ? `/uploads/${req.files.logo[0].filename}` : safeAssetUrl(req.body.logo_url);
   const destination_icon_url = req.files?.destination_icon?.[0] ? `/uploads/${req.files.destination_icon[0].filename}` : safeAssetUrl(req.body.destination_icon_url);
@@ -656,12 +930,12 @@ r.put("/train-types/:id", adminAuth, uploadFields, validateImageContent, (req, r
   ping();
   res.json(trainTypes.list());
 });
-r.delete("/train-types/:id", adminAuth, (req, res) => {
+r.delete("/train-types/:id", platformOnly, (req, res) => {
   trainTypes.remove(Number(req.params.id));
   ping();
   res.status(204).end();
 });
-r.post("/train-types/:id/pre-announce", adminAuth, uploadAudio.single("file"), validateAudioContent, (req, res) => {
+r.post("/train-types/:id/pre-announce", platformOnly, uploadAudio.single("file"), validateAudioContent, (req, res) => {
   const id = Number(req.params.id);
   const url = req.file ? `/uploads/${req.file.filename}` : null;
   trainTypes.update(id, { pre_announce_ogg: url });
@@ -672,7 +946,7 @@ r.post("/train-types/:id/pre-announce", adminAuth, uploadAudio.single("file"), v
 // Quitar guarda "" para que el arranque no lo vuelva a generar; restaurar
 // escribe de nuevo el logo generado por RailBoard (estilo y color de su línea).
 const TYPE_LOGO_FIELD = { product: "logo_url", line: "destination_icon_url" };
-r.delete("/train-types/:id/logo/:kind", adminAuth, (req, res) => {
+r.delete("/train-types/:id/logo/:kind", platformOnly, (req, res) => {
   const field = TYPE_LOGO_FIELD[req.params.kind];
   const type = trainTypes.list().find((t) => t.id === Number(req.params.id));
   if (!field) return res.status(400).json({ error: "Tipo de logo no válido (product o line)" });
@@ -681,7 +955,7 @@ r.delete("/train-types/:id/logo/:kind", adminAuth, (req, res) => {
   ping();
   res.json(trainTypes.list());
 });
-r.post("/train-types/:id/logo/:kind/restore", adminAuth, (req, res) => {
+r.post("/train-types/:id/logo/:kind/restore", platformOnly, (req, res) => {
   const field = TYPE_LOGO_FIELD[req.params.kind];
   const type = trainTypes.list().find((t) => t.id === Number(req.params.id));
   if (!field) return res.status(400).json({ error: "Tipo de logo no válido (product o line)" });
@@ -693,7 +967,7 @@ r.post("/train-types/:id/logo/:kind/restore", adminAuth, (req, res) => {
   ping();
   res.json(trainTypes.list());
 });
-r.delete("/train-types/:id/pre-announce", adminAuth, (req, res) => {
+r.delete("/train-types/:id/pre-announce", platformOnly, (req, res) => {
   trainTypes.update(Number(req.params.id), { pre_announce_ogg: null });
   ping();
   res.status(204).end();
@@ -701,70 +975,83 @@ r.delete("/train-types/:id/pre-announce", adminAuth, (req, res) => {
 
 // ----- places -----
 r.get("/places", (_req, res) => res.json(places.list()));
-r.post("/places", adminAuth, upload.single("logo"), validateImageContent, (req, res) => {
+r.post("/places", platformOnly, upload.single("logo"), validateImageContent, (req, res) => {
   const logo_url = req.file ? `/uploads/${req.file.filename}` : null;
   places.create({ name: req.body.name, logo_url });
   ping();
   res.status(201).json(places.list());
 });
-r.put("/places/:id", adminAuth, upload.single("logo"), validateImageContent, (req, res) => {
+r.put("/places/:id", platformOnly, upload.single("logo"), validateImageContent, (req, res) => {
   const id = Number(req.params.id);
   const logo_url = req.file ? `/uploads/${req.file.filename}` : safeAssetUrl(req.body.logo_url);
   places.update(id, { name: req.body.name, logo_url });
   ping();
   res.json(places.list());
 });
-r.delete("/places/:id", adminAuth, (req, res) => {
+r.delete("/places/:id", platformOnly, (req, res) => {
   places.remove(Number(req.params.id));
   ping();
   res.status(204).end();
 });
 
 // ----- stations -----
-r.get("/stations", (_req, res) => res.json(stations.list()));
+r.get("/stations", sharedRead, (req, res) => res.json(stationsFor(req)));
 // Catálogo de Renfe para elegir al crear un display (no crea nada).
-r.get("/stations/catalog", adminAuth, (_req, res) => {
+r.get("/stations/catalog", authed, (_req, res) => {
   res.json(stationCatalog().map(({ code, name, province, cercanias }) => ({ code, name, province, cercanias })));
 });
-r.post("/stations", adminAuth, (req, res) => {
+r.post("/stations", orgAdmin, (req, res) => {
   // Si el nombre es una estación del catálogo, se guardan su código y coordenadas.
-  const body = req.body || {};
+  const body = { ...(req.body || {}), organization_id: req.org.id };
   const match = findCatalogStation({ code: body.code, name: body.name });
-  const s = stations.create(match ? { ...body, code: match.code, lat: match.lat, lon: match.lon } : body);
+  stations.create(match ? { ...body, code: match.code, lat: match.lat, lon: match.lon } : body);
   ping();
-  res.status(201).json(stations.list());
+  res.status(201).json(stationsFor(req));
 });
-r.put("/stations/:id", adminAuth, (req, res) => {
-  const s = stations.update(Number(req.params.id), req.body);
+r.put("/stations/:id", orgEditor, (req, res) => {
+  const sid = stationIdFromRef(req.params.id);
+  if (!stationOwnedBy(sid, req.org.id)) return res.status(404).end();
+  const s = stations.update(sid, req.body);
   if (!s) return res.status(404).end();
   ping();
-  res.json(stations.list());
+  res.json(stationsFor(req));
 });
-r.delete("/stations/:id", adminAuth, (req, res) => {
-  if (countStations() <= 1) {
-    return res.status(400).json({ error: "Debe existir al menos un display." });
+r.delete("/stations/:id", orgAdmin, (req, res) => {
+  const id = stationIdFromRef(req.params.id);
+  if (!stationOwnedBy(id, req.org.id)) return res.status(404).json({ error: "Display no encontrado." });
+  const { n } = db.prepare("SELECT COUNT(*) AS n FROM stations WHERE organization_id = ?").get(req.org.id);
+  if (n <= 1) return res.status(400).json({ error: "Debe existir al menos un display en la organización." });
+  try {
+    stations.remove(id);
+  } catch (e) {
+    if (String(e.message).includes("FOREIGN KEY")) {
+      return res.status(409).json({ error: "El display tiene paradas de servicio asociadas." });
+    }
+    throw e;
   }
-  stations.remove(Number(req.params.id));
   ping();
   res.status(204).end();
 });
-r.post("/stations/:id/pre-announce", adminAuth, uploadAudio.single("file"), validateAudioContent, (req, res) => {
-  const id = Number(req.params.id);
+r.post("/stations/:id/pre-announce", orgEditor, uploadAudio.single("file"), validateAudioContent, (req, res) => {
+  const id = stationIdFromRef(req.params.id);
+  if (!stationOwnedBy(id, req.org.id)) return res.status(404).json({ error: "Display no encontrado." });
   const url = req.file ? `/uploads/${req.file.filename}` : null;
   stations.update(id, { pre_announce_ogg: url });
   ping();
-  res.json(stations.list());
+  res.json(stationsFor(req));
 });
-r.delete("/stations/:id/pre-announce", adminAuth, (req, res) => {
-  stations.update(Number(req.params.id), { pre_announce_ogg: null });
+r.delete("/stations/:id/pre-announce", orgEditor, (req, res) => {
+  const sid = stationIdFromRef(req.params.id);
+  if (!stationOwnedBy(sid, req.org.id)) return res.status(404).json({ error: "Display no encontrado." });
+  stations.update(sid, { pre_announce_ogg: null });
   ping();
   res.status(204).end();
 });
 
 // ----- export trains -----
-r.get("/trains/export", adminAuth, (req, res) => {
+r.get("/trains/export", orgViewer, (req, res) => {
   const stationId = req.query.station_id != null ? Number(req.query.station_id) : null;
-  const trains = listTrains(Number.isFinite(stationId) ? stationId : undefined);
+  const trains = listTrains(Number.isFinite(stationId) ? stationId : undefined, req.org.id);
   const filename = Number.isFinite(stationId)
     ? `railboard_trains_station_${stationId}.json`
     : "railboard_trains.json";
@@ -773,8 +1060,8 @@ r.get("/trains/export", adminAuth, (req, res) => {
 });
 
 // ----- seed (load demo trains) -----
-r.post("/seed-trains", adminAuth, (_req, res) => {
-  db.exec("DELETE FROM trains");
+r.post("/seed-trains", orgEditor, (req, res) => {
+  db.prepare("DELETE FROM trains WHERE organization_id = ?").run(req.org.id);
 
   const opList = operators.list().map((o) => o.name);
   if (!opList.includes("Renfe")) operators.create({ name: "Renfe" });
@@ -814,15 +1101,16 @@ r.post("/seed-trains", adminAuth, (_req, res) => {
       platform: f.platform,
       sector: f.sector,
       status: f.status,
+      organization_id: req.org.id,
     });
   }
 
   ping();
-  res.json(listTrains());
+  res.json(listTrains(null, req.org.id));
 });
 
 // ----- generate random train -----
-r.post("/generate-random-train", adminAuth, (req, res) => {
+r.post("/generate-random-train", orgEditor, (req, res) => {
   ensureLearnedRailData();
   const railRoutes = getAllRoutes();
 
@@ -883,18 +1171,13 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
         : "No routes available for this display",
     });
   }
-  const existing = listTrains().filter((t) => !["Departed", "Arrived"].includes(t.status));
-  const routeCounts = new Map();
-  for (const train of existing) routeCounts.set(train.type_code, (routeCounts.get(train.type_code) || 0) + 1);
-  const pool = (routePool.length ? routePool : railRoutes).map((r) => ({ route: r, count: routeCounts.get(routeTypeCode(r)) || 0 }));
-  const weights = pool.map((p) => 1 / (1 + p.count));
-  const totalWeight = weights.reduce((s, w) => s + w, 0);
-  let pick = Math.random() * totalWeight;
-  let chosenIndex = 0;
-  for (let i = 0; i < weights.length; i++) {
-    pick -= weights[i];
-    if (pick <= 0) { chosenIndex = i; break; }
-  }
+  const existing = listTrains(null, req.org.id).filter((t) => !["Departed", "Arrived"].includes(t.status));
+  // Variedad: se cuenta sobre los trenes pendientes de ESTE display (antes,
+  // de todas las estaciones) y se penalizan los destinos repetidos, no solo el
+  // tipo de tren (ver services/trainVariety.js).
+  const existingHere = existing.filter((t) => (stationRow ? t.station_id === stationRow.id : true));
+  const pool = (routePool.length ? routePool : railRoutes).map((r) => ({ route: r }));
+  const chosenIndex = weightedIndex(routeWeights(pool.map((p) => p.route), existingHere, routeTypeCode, station));
   // Ruta elegida por el usuario (route_code) o, si no, una al azar ponderada.
   const requestedCode = String(req.body?.route_code || "").trim();
   const requestedRoute = requestedCode ? railRoutes.find((r) => r.code === requestedCode) : null;
@@ -902,7 +1185,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   const route = requestedRoute || pool[chosenIndex % pool.length].route;
   const routeStationIndex = stationIndex(route.stations, station);
   const currentIndex = routeStationIndex >= 0 ? routeStationIndex : 0;
-  const direction = currentIndex === 0 ? 1 : currentIndex === route.stations.length - 1 ? -1 : randomItem([-1, 1]);
+  const direction = pickDirection({ stations: route.stations, currentIndex, existingHere, mode });
   const terminalIndex = direction === 1 ? route.stations.length - 1 : 0;
   // Terminales intermedios (route.turnbacks): algunos trenes acaban antes del
   // final de línea, p. ej. R15 en Reus o R16 en Tortosa. La C-2 conserva su
@@ -922,7 +1205,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
     || randomItem(opList);
   const typeCode = routeTypeCode(route);
   const type = typeList.find((t) => t.code === typeCode) || randomItem(typeList);
-  const sameLineUpcoming = existing
+  const sameLineUpcoming = existingHere
     .filter((t) => t.type_code === typeCode)
     .map((t) => minutesUntilHHMM(t.scheduled_time, clockBase))
     .filter((offset) => offset > -5)
@@ -947,7 +1230,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   // las desplaza si no caben). Antes se recortaban al azar a 4–9.
   const stops = routeStops;
   // Todos los trenes (también los ya salidos) para no repetir número en el día
-  const usedNumbers = new Set(listTrains().map((t) => t.number));
+  const usedNumbers = new Set(listTrains(null, req.org.id).map((t) => t.number));
   const observations = pickObservation({
     language: pickDisplayLanguage(stationConfig || config),
     status,
@@ -956,6 +1239,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
   });
 
   const train = createTrain({
+    organization_id: req.org.id,
     number: nextTrainNumber(route.numbers, usedNumbers),
     operator_id: op.id,
     train_type_id: type.id,
@@ -964,7 +1248,11 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
     stops,
     scheduled_time: hhmmFromOffset(scheduledOffset),
     expected_time: hhmmFromOffset(expectedOffset),
-    platform: randomItem(choiceFromConfig(stationConfig, "platform", route.platforms)),
+    platform: pickPlatform({
+      options: choiceFromConfig(stationConfig, "platform", route.platforms),
+      scheduled: hhmmFromOffset(scheduledOffset),
+      existingHere,
+    }),
     sector: randomItem(choiceFromConfig(stationConfig, "sector", [""])),
     status,
     observations,
@@ -976,7 +1264,7 @@ r.post("/generate-random-train", adminAuth, (req, res) => {
 });
 
 // ----- generate train from specific route -----
-r.post("/trains/from-route/:code", adminAuth, (req, res) => {
+r.post("/trains/from-route/:code", orgEditor, (req, res) => {
   ensureLearnedRailData();
   const railRoutes = getAllRoutes();
   const { code } = req.params;
@@ -1003,7 +1291,7 @@ r.post("/trains/from-route/:code", adminAuth, (req, res) => {
   const config = getConfig();
   const mode = config.mode === "arrivals" ? "arrivals" : "departures";
   const station = config.station_name || "Madrid Puerta de Atocha";
-  const stationRow = stations.list().find((s) => normalizeStation(s.name) === normalizeStation(station)) || null;
+  const stationRow = stationsFor(req).find((s) => normalizeStation(s.name) === normalizeStation(station)) || null;
   const stationConfig = stationRow ? getStationDisplayConfig(stationRow.id) : config;
   const routeStationIndex = route.stations.indexOf(station);
   const currentIndex = routeStationIndex >= 0 ? routeStationIndex : 0;
@@ -1015,7 +1303,7 @@ r.post("/trains/from-route/:code", adminAuth, (req, res) => {
   const op = opList[0];
   const type = typeList.find(t => t.code === routeTypeCode(route)) || randomItem(typeList);
 
-  const existing = listTrains();
+  const existing = listTrains(null, req.org.id);
   const usedNumbers = new Set(existing.map(t => t.number));
 
   const hhmmNow = () => {
@@ -1028,6 +1316,7 @@ r.post("/trains/from-route/:code", adminAuth, (req, res) => {
   const stops = routeStops.slice(0, stopLimit);
 
   const train = createTrain({
+    organization_id: req.org.id,
     number: nextTrainNumber(route.numbers, usedNumbers),
     operator_id: op.id,
     train_type_id: type.id,
@@ -1055,7 +1344,7 @@ r.post("/trains/from-route/:code", adminAuth, (req, res) => {
 // ============ MULTISTATION SERVICES ENDPOINTS ============
 
 // GET /admin/services - List all services with filters
-r.get("/services", adminAuth, (req, res) => {
+r.get("/services", authed, (req, res) => {
   const { status, operator_id } = req.query;
   const filters = {};
   if (status) filters.status = status;
@@ -1066,7 +1355,7 @@ r.get("/services", adminAuth, (req, res) => {
 });
 
 // POST /admin/services - Create new service
-r.post("/services", adminAuth, (req, res) => {
+r.post("/services", platformOnly, (req, res) => {
   const { number, operator_id, train_type_id, origin_place_id, destination_place_id, notes } = req.body;
 
   if (!number) return res.status(400).json({ status: "error", error: "number is required" });
@@ -1091,7 +1380,7 @@ r.post("/services", adminAuth, (req, res) => {
 });
 
 // GET /admin/services/:id - Get service detail with all stops
-r.get("/services/:id", adminAuth, (req, res) => {
+r.get("/services/:id", authed, (req, res) => {
   const { id } = req.params;
   const service = services.get(Number(id));
 
@@ -1104,7 +1393,7 @@ r.get("/services/:id", adminAuth, (req, res) => {
 });
 
 // PATCH /admin/services/:id - Update service
-r.patch("/services/:id", adminAuth, (req, res) => {
+r.patch("/services/:id", platformOnly, (req, res) => {
   const { id } = req.params;
   const { status, notes } = req.body;
 
@@ -1116,7 +1405,7 @@ r.patch("/services/:id", adminAuth, (req, res) => {
 });
 
 // DELETE /admin/services/:id - Delete service
-r.delete("/services/:id", adminAuth, (req, res) => {
+r.delete("/services/:id", platformOnly, (req, res) => {
   const { id } = req.params;
   services.remove(Number(id));
   broadcast({ type: "service_deleted", service_id: Number(id), timestamp: Date.now() });
@@ -1124,7 +1413,7 @@ r.delete("/services/:id", adminAuth, (req, res) => {
 });
 
 // POST /admin/services/:id/cancel - Cancel service
-r.post("/services/:id/cancel", adminAuth, (req, res) => {
+r.post("/services/:id/cancel", platformOnly, (req, res) => {
   const { id } = req.params;
   const { reason } = req.body;
 
@@ -1138,14 +1427,14 @@ r.post("/services/:id/cancel", adminAuth, (req, res) => {
 // ============ SERVICE STOPS ENDPOINTS ============
 
 // GET /admin/services/:serviceId/stops - List stops for a service
-r.get("/services/:serviceId/stops", adminAuth, (req, res) => {
+r.get("/services/:serviceId/stops", authed, (req, res) => {
   const { serviceId } = req.params;
   const stops = serviceStops.listByService(Number(serviceId));
   res.json({ status: "ok", data: stops });
 });
 
 // POST /admin/services/:serviceId/stops - Create a stop
-r.post("/services/:serviceId/stops", adminAuth, (req, res) => {
+r.post("/services/:serviceId/stops", platformOnly, (req, res) => {
   const { serviceId } = req.params;
   const { station_id, stop_number, stop_type, arrival_scheduled, departure_scheduled, platform, sector, notes } = req.body;
 
@@ -1176,7 +1465,7 @@ r.post("/services/:serviceId/stops", adminAuth, (req, res) => {
 });
 
 // PATCH /admin/services/:serviceId/stops/:stopId - Update a stop
-r.patch("/services/:serviceId/stops/:stopId", adminAuth, (req, res) => {
+r.patch("/services/:serviceId/stops/:stopId", platformOnly, (req, res) => {
   const { stopId } = req.params;
   const { platform, sector, notes, delay_locked } = req.body;
 
@@ -1188,7 +1477,7 @@ r.patch("/services/:serviceId/stops/:stopId", adminAuth, (req, res) => {
 });
 
 // DELETE /admin/services/:serviceId/stops/:stopId - Delete a stop
-r.delete("/services/:serviceId/stops/:stopId", adminAuth, (req, res) => {
+r.delete("/services/:serviceId/stops/:stopId", platformOnly, (req, res) => {
   const { stopId } = req.params;
   serviceStops.remove(Number(stopId));
   broadcast({ type: "service_stop_deleted", stop_id: Number(stopId), timestamp: Date.now() });
@@ -1196,7 +1485,7 @@ r.delete("/services/:serviceId/stops/:stopId", adminAuth, (req, res) => {
 });
 
 // POST /admin/services/:serviceId/stops/reorder - Reorder stops
-r.post("/services/:serviceId/stops/reorder", adminAuth, (req, res) => {
+r.post("/services/:serviceId/stops/reorder", platformOnly, (req, res) => {
   const { serviceId } = req.params;
   const { order } = req.body;  // array of stop IDs in new order
 
@@ -1212,8 +1501,9 @@ r.post("/services/:serviceId/stops/reorder", adminAuth, (req, res) => {
 // ============ SERVICE STOP OPERATIONS ============
 
 // POST /admin/stops/:stopId/arrival - Mark arrival
-r.post("/stops/:stopId/arrival", adminAuth, (req, res) => {
+r.post("/stops/:stopId/arrival", orgEditor, (req, res) => {
   const { stopId } = req.params;
+  if (!stopOwnedBy(Number(stopId), req.org.id)) return res.status(404).json({ error: "Parada no encontrada." });
   const { actual_time, platform } = req.body;
 
   if (!actual_time) {
@@ -1236,8 +1526,9 @@ r.post("/stops/:stopId/arrival", adminAuth, (req, res) => {
 });
 
 // POST /admin/stops/:stopId/departure - Mark departure
-r.post("/stops/:stopId/departure", adminAuth, (req, res) => {
+r.post("/stops/:stopId/departure", orgEditor, (req, res) => {
   const { stopId } = req.params;
+  if (!stopOwnedBy(Number(stopId), req.org.id)) return res.status(404).json({ error: "Parada no encontrada." });
   const { actual_time } = req.body;
 
   if (!actual_time) {
@@ -1259,8 +1550,9 @@ r.post("/stops/:stopId/departure", adminAuth, (req, res) => {
 });
 
 // POST /admin/stops/:stopId/pass - Mark as passed (no stop)
-r.post("/stops/:stopId/pass", adminAuth, (req, res) => {
+r.post("/stops/:stopId/pass", orgEditor, (req, res) => {
   const { stopId } = req.params;
+  if (!stopOwnedBy(Number(stopId), req.org.id)) return res.status(404).json({ error: "Parada no encontrada." });
   const { actual_time } = req.body;
 
   if (!actual_time) {
@@ -1282,8 +1574,9 @@ r.post("/stops/:stopId/pass", adminAuth, (req, res) => {
 });
 
 // POST /admin/stops/:stopId/delay - Add delay
-r.post("/stops/:stopId/delay", adminAuth, (req, res) => {
+r.post("/stops/:stopId/delay", orgEditor, (req, res) => {
   const { stopId } = req.params;
+  if (!stopOwnedBy(Number(stopId), req.org.id)) return res.status(404).json({ error: "Parada no encontrada." });
   const { minutes, reason } = req.body;
 
   if (!minutes || isNaN(minutes)) {
@@ -1312,7 +1605,7 @@ r.post("/stops/:stopId/delay", adminAuth, (req, res) => {
 r.get("/stations/:stationId/board", (req, res) => {
   const { stationId } = req.params;
   const { mode = "departures" } = req.query;
-  const station = stations.list().find(s => s.id === Number(stationId));
+  const station = stations.list().find(s => s.id === stationIdFromRef(stationId));
 
   if (!station) {
     return res.status(404).json({ status: "error", error: "Station not found" });

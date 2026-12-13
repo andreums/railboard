@@ -1,0 +1,183 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { KeyRound, Plus, Trash2 } from "lucide-react";
+import { usersApi, type AdminUser, type SessionInfo } from "../../lib/api";
+import { confirmDialog, promptDialog } from "./dialogs";
+
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Usuarios de la plataforma: alta, acceso de plataforma, activación, contraseñas y borrado. */
+export default function UsersPanel() {
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [me, setMe] = useState<SessionInfo["user"] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ username: "", password: "", isPlatformAdmin: false });
+
+  const load = async () => {
+    try {
+      const [list, session] = await Promise.all([usersApi.list(), usersApi.session()]);
+      setUsers(list);
+      setMe(session.user);
+      setError(null);
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const run = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await load();
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const create = (e: FormEvent) => {
+    e.preventDefault();
+    run(async () => {
+      await usersApi.create({ ...form, username: form.username.trim() });
+      setForm({ username: "", password: "", isPlatformAdmin: false });
+    });
+  };
+
+  const resetPassword = async (u: AdminUser) => {
+    const values = await promptDialog({
+      title: `Nueva contraseña para ${u.username}`,
+      confirmLabel: "Cambiar contraseña",
+      fields: [{ name: "password", label: "Contraseña (mín. 8 caracteres)", required: true, maxLength: 200, secret: true }],
+    });
+    if (!values?.password) return;
+    run(() => usersApi.update(u.id, { password: values.password }));
+  };
+
+  const remove = async (u: AdminUser) => {
+    const ok = await confirmDialog({
+      title: `Eliminar a ${u.username}`,
+      message: "El usuario dejará de poder entrar y se quitará de todas sus organizaciones. Esta acción no se puede deshacer.",
+      confirmLabel: "Eliminar",
+      danger: true,
+    });
+    if (ok) run(() => usersApi.remove(u.id));
+  };
+
+  const inputClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none";
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="mb-2 text-lg font-bold text-slate-900">Usuarios</h2>
+        <p className="mb-4 text-sm text-slate-500">
+          Los administradores de plataforma gestionan organizaciones y el catálogo común. El acceso a los trenes y displays de cada organización se asigna en la sección «Miembros».
+        </p>
+
+        {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="py-2 pr-4 font-semibold">Usuario</th>
+                <th className="py-2 pr-4 font-semibold">Plataforma</th>
+                <th className="py-2 pr-4 font-semibold">Estado</th>
+                <th className="py-2 text-right font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {users.map((u) => {
+                const isMe = me?.id === u.id;
+                return (
+                  <tr key={u.id}>
+                    <td className="py-3 pr-4 font-medium text-slate-900">
+                      {u.username}{isMe && <span className="ml-2 text-xs text-slate-400">(tú)</span>}
+                    </td>
+                    <td className="py-3 pr-4">
+                      <select
+                        aria-label={`Acceso de plataforma de ${u.username}`}
+                        value={u.is_platform_admin ? "yes" : "no"}
+                        disabled={busy || isMe}
+                        onChange={(e) => run(() => usersApi.update(u.id, { isPlatformAdmin: e.target.value === "yes" }))}
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm disabled:opacity-60"
+                      >
+                        <option value="yes">Administrador de plataforma</option>
+                        <option value="no">Sin acceso de plataforma</option>
+                      </select>
+                    </td>
+                    <td className="py-3 pr-4">
+                      <button
+                        type="button"
+                        disabled={busy || isMe}
+                        onClick={() => run(() => usersApi.update(u.id, { active: !u.active }))}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold disabled:opacity-60 ${
+                          u.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {u.active ? "Activo" : "Desactivado"}
+                      </button>
+                    </td>
+                    <td className="py-3 text-right">
+                      <div className="inline-flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => resetPassword(u)}
+                          disabled={busy}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                        >
+                          <KeyRound size={14} aria-hidden="true" /> Contraseña
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => remove(u)}
+                          disabled={busy || isMe}
+                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                        >
+                          <Trash2 size={14} aria-hidden="true" /> Eliminar
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+          <Plus size={16} aria-hidden="true" /> Nuevo usuario
+        </h3>
+        <form onSubmit={create} className="grid gap-4 md:grid-cols-4 md:items-end">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Usuario</span>
+            <input className={inputClass} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })}
+              autoComplete="off" required minLength={3} maxLength={32} pattern="[A-Za-z0-9._\-]{3,32}" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Contraseña</span>
+            <input type="password" className={inputClass} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
+              autoComplete="new-password" required minLength={8} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Acceso</span>
+            <select className={inputClass} value={form.isPlatformAdmin ? "yes" : "no"}
+              onChange={(e) => setForm({ ...form, isPlatformAdmin: e.target.value === "yes" })}>
+              <option value="no">Sin acceso de plataforma</option>
+              <option value="yes">Administrador de plataforma</option>
+            </select>
+          </label>
+          <button type="submit" disabled={busy}
+            className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
+            Crear usuario
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}

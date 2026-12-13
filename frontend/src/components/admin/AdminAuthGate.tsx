@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Lock } from "lucide-react";
-import { AUTH_REQUIRED_EVENT, adminSession, verifyAdminPassword } from "../../lib/api";
+import { AUTH_REQUIRED_EVENT, adminSession, usersApi, verifyAdminCredentials } from "../../lib/api";
 import { adminRootClass, useAdminTheme } from "./AdminShell";
 
 /**
@@ -12,10 +12,10 @@ export default function AdminAuthGate({ children }: { children: ReactNode }) {
   const { dark } = useAdminTheme();
   const [authed, setAuthed] = useState<boolean>(() => Boolean(adminSession.token()));
   const [session, setSession] = useState(0);
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onAuthRequired = () => setAuthed(false);
@@ -24,25 +24,28 @@ export default function AdminAuthGate({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!authed) inputRef.current?.focus();
+    if (!authed) document.getElementById("admin-username")?.focus();
   }, [authed]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!password) {
-      setError("Introduce la contraseña.");
+    if (!username.trim() || !password) {
+      setError("Introduce usuario y contraseña.");
       return;
     }
     setChecking(true);
     setError(null);
     try {
-      if (await verifyAdminPassword(password)) {
-        adminSession.save(password);
+      if (await verifyAdminCredentials(username.trim(), password)) {
+        adminSession.save(username.trim(), password);
+        // Organización activa: la primera a la que pertenece el usuario.
+        const session = await usersApi.session();
+        adminSession.setOrg(session.memberships[0]?.id ?? null);
         setPassword("");
         setSession((n) => n + 1);
         setAuthed(true);
       } else {
-        setError("Contraseña incorrecta.");
+        setError("Usuario o contraseña incorrectos.");
       }
     } catch {
       setError("No se pudo conectar con el servidor. Inténtalo de nuevo.");
@@ -66,17 +69,26 @@ export default function AdminAuthGate({ children }: { children: ReactNode }) {
           </div>
           <div>
             <h1 id="admin-login-title" className="text-lg font-bold text-slate-900">RailBoard · Administración</h1>
-            <p className="text-sm text-slate-500">Introduce la contraseña del panel.</p>
+            <p className="text-sm text-slate-500">Introduce tu usuario y contraseña.</p>
           </div>
         </div>
 
-        {/* Usuario fijo, oculto: ayuda a los gestores de contraseñas a asociar la credencial */}
-        <input type="text" name="username" autoComplete="username" value="admin" readOnly hidden />
+        <label htmlFor="admin-username" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Usuario
+        </label>
+        <input
+          id="admin-username"
+          type="text"
+          name="username"
+          autoComplete="username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          className="mb-4 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
+        />
         <label htmlFor="admin-password" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
           Contraseña
         </label>
         <input
-          ref={inputRef}
           id="admin-password"
           type="password"
           autoComplete="current-password"

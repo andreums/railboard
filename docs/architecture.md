@@ -319,7 +319,7 @@ sequenceDiagram
 | Entorno | Puerto | CORS_ORIGIN | RATE_LIMIT_MAX | ADMIN_PASSWORD |
 |---|---|---|---|---|
 | Desarrollo | `:4000` (backend directo) | `http://localhost:5173` | 1000 | `railboard` |
-| Producción (Docker) | `:80` (Nginx) | `http://localhost` | 120 | Variable |
+| Producción (Docker) | `:80` (Nginx) | `http://localhost` | 300 | Variable |
 
 ### 8.2 Proxy Nginx
 

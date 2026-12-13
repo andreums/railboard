@@ -11,6 +11,8 @@ import railRoutesApi from "./railRoutesApi.js";
 import { attachWebSocket } from "./ws.js";
 import { db } from "./db.js";
 import { runMigrations } from "./migrations.js";
+import { ensureBootstrapAdmin } from "./services/users.js";
+import { ensureOrganizationData } from "./services/organizations.js";
 import { logRouteStats } from "./services/routeService.js";
 import { startAutoDepart } from "./services/autoDepart.js";
 import { ensureOperatorLogos } from "./services/operatorLogos.js";
@@ -58,11 +60,22 @@ app.use(cors({
 }));
 
 const rateLimitWindowMs = 60 * 1000;
-const rateLimitMax = process.env.RATE_LIMIT_MAX ? Number(process.env.RATE_LIMIT_MAX) : (process.env.NODE_ENV === "production" ? 120 : 1000);
+const rateLimitMax = process.env.RATE_LIMIT_MAX ? Number(process.env.RATE_LIMIT_MAX) : (process.env.NODE_ENV === "production" ? 300 : 1000);
+/**
+ * Lecturas públicas (sin contraseña) que cada pantalla repite en cada refresco
+ * (cada 5 s y en cada aviso por WebSocket): configuración, estaciones, lugares,
+ * configuración del display, trenes y tipos. Cuentan en el límite amplio de las
+ * pantallas, no en el de administración; si no, dos o tres pantallas abiertas
+ * agotan las 120 peticiones/min y el panel muestra «Demasiadas peticiones».
+ */
+const PUBLIC_READS = /^\/(config|stations|stations\/\d+\/config|places|trains|train-types)\/?$/;
+const isPublicRead = (req) => req.method === "GET" && PUBLIC_READS.test(req.path);
+
 const generalLimiter = rateLimit({
   windowMs: rateLimitWindowMs,
   // Allow a higher limit during development to avoid hitting the limiter
   max: rateLimitMax,
+  skip: isPublicRead,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Demasiadas peticiones. Intenta de nuevo en un minuto." },
@@ -79,6 +92,8 @@ const apiLimiter = rateLimit({
   message: { error: "Demasiadas peticiones. Intenta de nuevo en un minuto." },
 });
 app.use("/api", apiLimiter);
+// Las lecturas públicas de /admin comparten el límite de las pantallas.
+app.use("/admin", (req, res, next) => (isPublicRead(req) ? apiLimiter(req, res, next) : next()));
 
 const writeLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -121,6 +136,8 @@ attachWebSocket(server);
 
 // Run database migrations before starting the server
 runMigrations(db);
+ensureBootstrapAdmin();
+ensureOrganizationData();
 // Todo operador tiene logo: genera uno propio para los que no lo tengan
 const operatorLogosFilled = ensureOperatorLogos();
 if (operatorLogosFilled) console.log(`[operators] ${operatorLogosFilled} logo(s) generado(s)`);

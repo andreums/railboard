@@ -7,6 +7,7 @@ export const API_URL = (import.meta as any).env.VITE_API_URL ?? "http://localhos
 // La contraseña NUNCA va en el código: el panel la pide al entrar y la guarda
 // solo durante la sesión de la pestaña (sessionStorage).
 const AUTH_KEY = "rb-admin-auth";
+const ORG_KEY = "rb-admin-org";
 export const AUTH_REQUIRED_EVENT = "rb:auth-required";
 
 const toBase64 = (text: string) => {
@@ -20,20 +21,38 @@ export const adminSession = {
   token(): string | null {
     try { return window.sessionStorage.getItem(AUTH_KEY); } catch { return null; }
   },
-  save(password: string) {
-    try { window.sessionStorage.setItem(AUTH_KEY, toBase64(`admin:${password}`)); } catch { /* sin almacenamiento */ }
+  save(username: string, password: string) {
+    try { window.sessionStorage.setItem(AUTH_KEY, toBase64(`${username}:${password}`)); } catch { /* sin almacenamiento */ }
   },
   clear() {
-    try { window.sessionStorage.removeItem(AUTH_KEY); } catch { /* sin almacenamiento */ }
+    try {
+      window.sessionStorage.removeItem(AUTH_KEY);
+      window.sessionStorage.removeItem(ORG_KEY);
+    } catch { /* sin almacenamiento */ }
+  },
+  /** Organización activa (cabecera X-Organization-Id de las rutas de datos). */
+  org(): number | null {
+    try {
+      const v = Number(window.sessionStorage.getItem(ORG_KEY));
+      return Number.isInteger(v) && v > 0 ? v : null;
+    } catch { return null; }
+  },
+  setOrg(id: number | null) {
+    try {
+      if (id == null) window.sessionStorage.removeItem(ORG_KEY);
+      else window.sessionStorage.setItem(ORG_KEY, String(id));
+    } catch { /* sin almacenamiento */ }
   },
 };
 
 /** Cabeceras para el API de administración (credenciales + marca anti-CSRF). */
 export function authHeaders(): Record<string, string> {
   const token = adminSession.token();
+  const org = adminSession.org();
   return {
     "X-Requested-With": "railboard",
     ...(token ? { Authorization: `Basic ${token}` } : {}),
+    ...(org != null ? { "X-Organization-Id": String(org) } : {}),
   };
 }
 
@@ -46,13 +65,33 @@ function handleUnauthorized(response: Response) {
   return response;
 }
 
-/** Comprueba una contraseña contra el servidor sin guardarla. */
-export async function verifyAdminPassword(password: string): Promise<boolean> {
+/** Comprueba usuario y contraseña contra el servidor sin guardarlos. */
+export async function verifyAdminCredentials(username: string, password: string): Promise<boolean> {
   const response = await fetch(`${API_URL}/admin/auth/check`, {
-    headers: { Authorization: `Basic ${toBase64(`admin:${password}`)}`, "X-Requested-With": "railboard" },
+    headers: { Authorization: `Basic ${toBase64(`${username}:${password}`)}`, "X-Requested-With": "railboard" },
   });
   return response.ok;
 }
+
+export type AdminUser = { id: number; username: string; is_platform_admin: boolean; active: boolean; created_at: string };
+export type OrgRole = "owner" | "admin" | "editor" | "viewer";
+export const ORG_ROLE_LABEL: Record<OrgRole, string> = {
+  owner: "Owner",
+  admin: "Administrador",
+  editor: "Editor",
+  viewer: "Solo lectura",
+};
+export type Organization = {
+  id: number;
+  name: string;
+  is_default: boolean;
+  role?: OrgRole;
+  member_count?: number;
+  train_count?: number;
+  display_count?: number;
+};
+export type OrgMember = { id: number; username: string; active: boolean; role: OrgRole };
+export type SessionInfo = { user: AdminUser; memberships: Organization[] };
 
 export type LogoImportReport = {
   types: string[];
@@ -182,7 +221,24 @@ export type Config = {
   displayMode?: "single" | "multiple";
   /** Tipo de panel: "tft" (ADIF actual, por defecto), "led" (LED ámbar) o uno
    *  de los tipos recuperados del antiguo develop (ver pages/DisplayScreens). */
-  displayStyle?: "tft" | "led" | "platform_vista" | "platform" | "train_info" | "clock" | "disruptions" | "bus" | "custom";
+  /** Panel de paletas Solari: rótulo de los trenes de Cercanías. */
+  solariTrainWord?: "TRANVIA" | "CERC";
+  /** Salidas de largo recorrido Solari: columna «tren» rotulada o con el logo del tipo. */
+  solariTrainCards?: "text" | "image";
+  /** Tablero LED de MP Electronics para ADIF: color de las filas. */
+  adifLedColor?: "ambar" | "verde" | "rojo" | "naranja";
+  /** Tablero LED de ADIF: lengua de los rótulos además del castellano (Eixides, Sortides...). */
+  adifRegional?: "" | "ca" | "va" | "eu" | "gl";
+  /** Indicador de andén de ADIF: el de Cercanías Madrid o el de Lleida (con reloj de agujas). */
+  adifAndenModel?: "cercanias" | "lleida";
+  /** Monitor TFT de ADIF: el de Zaragoza-Delicias o el moderno, con reloj y avisos (Cataluña). */
+  adifTftModel?: "zaragoza" | "moderno";
+  /** Tablero LED AVE Madrid-Barcelona: cara blanca (2005-2006) o de ADIF, y rótulos en catalán. */
+  aveFace?: "white" | "adif";
+  aveCatalan?: boolean;
+  /** Teleindicador de Metrovalencia: de cristal líquido (por defecto) o LED. */
+  metroType?: "lcd" | "led" | "rojo" | "rojo_reloj";
+  displayStyle?: "tft" | "led" | "solari_cercanias" | "solari_largo" | "adif_led" | "ave_led" | "page_anden" | "page_anden_dos_vias" | "page_vestibulo_2" | "page_vestibulo_4" | "metrovalencia" | "aesys" | "adif_anden" | "adif_tft" | "platform_vista" | "platform" | "train_info" | "clock" | "disruptions" | "bus" | "custom";
   /** Vía que muestra el panel de andén (vacío = la próxima salida). */
   screenPlatform?: string;
   routeRegion?: string;
@@ -561,3 +617,30 @@ export function fileUrl(p: string | null | undefined) {
   if (!p) return null;
   return p.startsWith("http") ? p : `${API_URL}${p}`;
 }
+
+/** Usuarios de plataforma, sesión y organizaciones. */
+export const usersApi = {
+  session: () => json("/auth/check") as Promise<SessionInfo & { ok: boolean }>,
+  list: () => json("/users") as Promise<AdminUser[]>,
+  create: (data: { username: string; password: string; isPlatformAdmin: boolean }) =>
+    json("/users", { method: "POST", body: JSON.stringify(data) }) as Promise<AdminUser>,
+  update: (id: number, data: { active?: boolean; password?: string; isPlatformAdmin?: boolean }) =>
+    json(`/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }) as Promise<AdminUser>,
+  remove: (id: number) => json(`/users/${id}`, { method: "DELETE" }) as Promise<null>,
+};
+
+export const orgsApi = {
+  list: () => json("/organizations") as Promise<Organization[]>,
+  create: (name: string) => json("/organizations", { method: "POST", body: JSON.stringify({ name }) }) as Promise<Organization>,
+  rename: (id: number, name: string) =>
+    json(`/organizations/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }) as Promise<Organization>,
+  remove: (id: number, confirm: string) =>
+    json(`/organizations/${id}`, { method: "DELETE", body: JSON.stringify({ confirm }) }) as Promise<null>,
+  members: (id: number) => json(`/organizations/${id}/members`) as Promise<OrgMember[]>,
+  addMember: (id: number, data: { username: string; password?: string; role: OrgRole }) =>
+    json(`/organizations/${id}/members`, { method: "POST", body: JSON.stringify(data) }) as Promise<OrgMember>,
+  setMemberRole: (id: number, userId: number, role: OrgRole) =>
+    json(`/organizations/${id}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ role }) }) as Promise<OrgMember>,
+  removeMember: (id: number, userId: number) =>
+    json(`/organizations/${id}/members/${userId}`, { method: "DELETE" }) as Promise<null>,
+};
