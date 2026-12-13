@@ -20,7 +20,9 @@ const SYNTH_TIMEOUT_MS = 30_000;
 export const ttsDir = () => process.env.RAILBOARD_TTS_DIR || path.join(os.homedir(), ".railboard", "tts");
 const voicesDir = () => path.join(ttsDir(), "voices");
 const cacheDir = () => path.join(ttsDir(), "cache");
-const pythonBin = () => path.join(ttsDir(), "venv", "bin", "python");
+// En Docker el motor va dentro de la imagen (RAILBOARD_PIPER_PYTHON) y solo las voces y la caché
+// están en el volumen; en local, el motor vive junto a las voces (scripts/install-offline-voices.sh).
+const pythonBin = () => process.env.RAILBOARD_PIPER_PYTHON || path.join(ttsDir(), "venv", "bin", "python");
 
 const prettyName = (id) => {
   // "eu_ES-antton-medium" → "Antton"

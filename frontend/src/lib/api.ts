@@ -97,6 +97,8 @@ export type LogoImportReport = {
   types: string[];
   lines: string[];
   operators: string[];
+  /** Tipos y operadores que no existían y se han creado a partir del paquete. */
+  created?: { types: string[]; operators: string[] };
   skipped: { file: string; reason: string }[];
 };
 
@@ -220,6 +222,10 @@ export type Config = {
   autoAnnounce?: boolean;
   /** Eventos que anuncia: pre_departure (5 min antes) | ready_to_depart (1 min antes) | boarding | delay | cancelled | platform_change. */
   autoAnnounceEvents?: string[];
+  /** Avisos generales aleatorios (andén/estación) cada X minutos aproximadamente. */
+  randomAnnounce?: boolean;
+  randomAnnounceMinutes?: number;
+  randomAnnounceScopes?: ("platform" | "station")[];
   station_name: string;
   mode: "departures" | "arrivals";
   displayMode?: "single" | "multiple";

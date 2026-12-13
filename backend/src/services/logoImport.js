@@ -87,6 +87,42 @@ const stem = (entryName) => path.basename(entryName).replace(/\.[^.]+$/, "");
  * Importa un paquete. Devuelve un informe con lo aplicado y lo omitido.
  * @param {Buffer} zipBuffer
  */
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const MAX_DEFINITIONS = 1000;
+
+/** Crea los tipos de tren y operadores del paquete que todavía no existen. */
+function createMissingDefinitions(definitions, report) {
+  const types = Array.isArray(definitions?.types) ? definitions.types.slice(0, MAX_DEFINITIONS) : [];
+  const ops = Array.isArray(definitions?.operators) ? definitions.operators.slice(0, MAX_DEFINITIONS) : [];
+  const haveTypes = new Set(trainTypes.list().map((t) => t.code.toLowerCase()));
+  const haveOps = new Set(operators.list().map((o) => o.name.toLowerCase()));
+
+  for (const t of types) {
+    const code = String(t?.code ?? "").trim();
+    const name = String(t?.name ?? "").trim() || code;
+    if (!code || code.length > 40 || name.length > 120) {
+      report.skipped.push({ file: `tipo ${JSON.stringify(t?.code ?? "")}`, reason: "Código o nombre no válido" });
+      continue;
+    }
+    if (haveTypes.has(code.toLowerCase())) continue;
+    const color = HEX_COLOR.test(String(t?.color ?? "")) ? String(t.color) : undefined;
+    trainTypes.create({ code, name, color });
+    haveTypes.add(code.toLowerCase());
+    report.created.types.push(code);
+  }
+  for (const raw of ops) {
+    const name = String(raw ?? "").trim();
+    if (!name || name.length > 120) {
+      report.skipped.push({ file: `operador ${JSON.stringify(raw)}`, reason: "Nombre no válido" });
+      continue;
+    }
+    if (haveOps.has(name.toLowerCase())) continue;
+    operators.create({ name });
+    haveOps.add(name.toLowerCase());
+    report.created.operators.push(name);
+  }
+}
+
 export async function importLogoPackage(zipBuffer) {
   if (!Buffer.isBuffer(zipBuffer) || zipBuffer.length === 0) throw new Error("Paquete vacío");
   if (zipBuffer.length > LIMITS.zipBytes) throw new Error("El paquete supera el tamaño máximo (25 MB)");
@@ -108,11 +144,12 @@ export async function importLogoPackage(zipBuffer) {
   if (total > LIMITS.totalBytes) throw new Error("El contenido descomprimido es demasiado grande");
 
   const byName = new Map(entries.map((e) => [e.entryName.replace(/^\.?\//, ""), e]));
-  const report = { types: [], lines: [], operators: [], skipped: [] };
+  const report = { types: [], lines: [], operators: [], created: { types: [], operators: [] }, skipped: [] };
 
   // Peticiones: { kind: "types"|"lines"|"operators", key, entryName }
   const requests = [];
   const manifestEntry = byName.get("manifest.json");
+  let definitions = null;
   if (manifestEntry) {
     let manifest;
     try {
@@ -120,6 +157,7 @@ export async function importLogoPackage(zipBuffer) {
     } catch {
       throw new Error("manifest.json no es JSON válido");
     }
+    definitions = manifest?.definitions ?? null;
     for (const [code, spec] of Object.entries(manifest?.types || {})) {
       if (spec?.logo) requests.push({ kind: "types", key: code, entryName: String(spec.logo) });
       if (spec?.destination_icon) requests.push({ kind: "lines", key: code, entryName: String(spec.destination_icon) });
@@ -132,6 +170,10 @@ export async function importLogoPackage(zipBuffer) {
     const m = name.match(/^(types|lines|operators)\/([^/]+)$/);
     if (m) requests.push({ kind: m[1], key: stem(m[2]), entryName: name });
   }
+
+  // Definiciones (paquetes exportados por RailBoard): se crean los tipos y operadores que no existan.
+  // Los que ya existen no se tocan (ni nombre ni color).
+  if (definitions) createMissingDefinitions(definitions, report);
 
   const typeList = trainTypes.list();
   const opList = operators.list();
@@ -197,6 +239,11 @@ Estructura (la misma que acepta Admin → Importación de datos → Importar log
   lines/<CÓDIGO>.<ext>       icono pequeño de línea (delante del destino)
   operators/<Nombre>.<ext>   logo de operador
 
+manifest.json     tipos de tren (código, nombre, color) y operadores con sus logos.
+                  Al importar en otra instalación se CREAN los tipos y operadores que
+                  no existan; los que ya existen solo reciben el logo (no se cambia
+                  su nombre ni su color).
+
 Para cambiar un logo, sustituye el archivo manteniendo su nombre (puede cambiar
 la extensión: PNG, JPEG, GIF, WebP o SVG sin scripts) y vuelve a importar el zip.
 Los archivos que borres del paquete no se modifican al importar.
@@ -210,17 +257,28 @@ Los archivos que borres del paquete no se modifican al importar.
 export function exportLogoPackage() {
   const zip = new AdmZip();
   const counts = { types: 0, lines: 0, operators: 0 };
+  // Devuelve el nombre del archivo dentro del zip, o null si el logo no es un archivo propio.
   const add = (folder, key, url) => {
     const file = localUpload(url);
-    if (!file) return;
-    zip.addFile(`${folder}/${zipName(key)}${path.extname(file).toLowerCase()}`, fs.readFileSync(file));
+    if (!file) return null;
+    const entry = `${folder}/${zipName(key)}${path.extname(file).toLowerCase()}`;
+    zip.addFile(entry, fs.readFileSync(file));
     counts[folder]++;
+    return entry;
   };
+  const manifest = { format: 1, definitions: { types: [], operators: [] }, types: {}, operators: {} };
   for (const t of trainTypes.list()) {
-    add("types", t.code, t.logo_url);
-    add("lines", t.code, t.destination_icon_url);
+    manifest.definitions.types.push({ code: t.code, name: t.name, color: t.color });
+    const logo = add("types", t.code, t.logo_url);
+    const icon = add("lines", t.code, t.destination_icon_url);
+    if (logo || icon) manifest.types[t.code] = { ...(logo && { logo }), ...(icon && { destination_icon: icon }) };
   }
-  for (const o of operators.list()) add("operators", o.name, o.logo_url);
+  for (const o of operators.list()) {
+    manifest.definitions.operators.push(o.name);
+    const logo = add("operators", o.name, o.logo_url);
+    if (logo) manifest.operators[o.name] = logo;
+  }
+  zip.addFile("manifest.json", Buffer.from(JSON.stringify(manifest, null, 2), "utf8"));
   zip.addFile("LEEME.txt", Buffer.from(README, "utf8"));
   return { buffer: zip.toBuffer(), counts };
 }

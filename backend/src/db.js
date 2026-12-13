@@ -511,6 +511,15 @@ const normalizeAutoAnnounce = (config) => {
   return {
     autoAnnounce: config?.autoAnnounce === true || config?.autoAnnounce === "true" || config?.autoAnnounce === 1,
     autoAnnounceEvents: events,
+    // Avisos generales aleatorios de estación/andén (no ligados a ningún tren)
+    randomAnnounce: config?.randomAnnounce === true || config?.randomAnnounce === "true" || config?.randomAnnounce === 1,
+    randomAnnounceMinutes: Math.min(120, Math.max(1, Math.round(Number(config?.randomAnnounceMinutes)) || 10)),
+    randomAnnounceScopes: (() => {
+      let l = config?.randomAnnounceScopes;
+      if (typeof l === "string") { try { l = JSON.parse(l); } catch { l = null; } }
+      const ok = ["platform", "station"].filter((x) => Array.isArray(l) && l.includes(x));
+      return Array.isArray(l) ? ok : ["platform", "station"];
+    })(),
   };
 };
 

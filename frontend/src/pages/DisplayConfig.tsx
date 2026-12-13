@@ -828,6 +828,53 @@ export default function DisplayConfigPage() {
                   })}
                 </div>
               </div>
+              <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <label className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <input
+                    type="checkbox"
+                    checked={displayedConfig?.randomAnnounce === true}
+                    disabled={displayedConfig?.autoAnnounce !== true}
+                    onChange={(e) => update({ randomAnnounce: e.target.checked })}
+                  />
+                  Avisos generales aleatorios
+                </label>
+                <p className="mt-1 text-xs text-slate-500">
+                  De vez en cuando suena un aviso de estación o andén (línea amarilla, equipaje desatendido, prohibido fumar,
+                  billete obligatorio…) en los idiomas del display. Requiere la megafonía automática.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-700">
+                  <label className="flex items-center gap-2">
+                    Cada unos
+                    <input
+                      type="number"
+                      min={1}
+                      max={120}
+                      disabled={displayedConfig?.randomAnnounce !== true || displayedConfig?.autoAnnounce !== true}
+                      value={displayedConfig?.randomAnnounceMinutes ?? 10}
+                      onChange={(e) => update({ randomAnnounceMinutes: Math.min(120, Math.max(1, Number(e.target.value) || 10)) })}
+                      className="w-20 rounded-lg border border-slate-300 px-2 py-1"
+                    />
+                    minutos
+                  </label>
+                  {([
+                    ["platform", "Andén"],
+                    ["station", "Estación"],
+                  ] as const).map(([key, label]) => {
+                    const scopes = displayedConfig?.randomAnnounceScopes ?? ["platform", "station"];
+                    return (
+                      <label key={key} className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          disabled={displayedConfig?.randomAnnounce !== true || displayedConfig?.autoAnnounce !== true}
+                          checked={scopes.includes(key)}
+                          onChange={(e) => update({ randomAnnounceScopes: e.target.checked ? [...scopes.filter((x) => x !== key), key] : scopes.filter((x) => x !== key) })}
+                        />
+                        {label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Voz por idioma</label>
                 <p className="mb-2 text-xs text-slate-500">Voz de la megafonía de este display en cada idioma. «Automática» usa la general de Admin → Voz e idiomas o, si no hay, una local del idioma.</p>

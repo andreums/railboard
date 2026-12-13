@@ -4,7 +4,8 @@ import { Volume2, VolumeX } from "lucide-react";
 import type { BoardData } from "../hooks/useBoardData";
 import type { Train } from "../lib/api";
 import { announcementFor, announcementKey, minutesUntil, snapOf, timedAnnouncementFor, type TrainSnap } from "../lib/autoAnnounce";
-import { announceTrain, getAnnouncementTemplate, placeholdersToAsk, resolveDisplayLanguage, stopSpeaking, type AnnouncementType } from "../lib/tts";
+import { announceTrain, getAnnouncementTemplate, getVoiceURIForLanguage, loadVoiceSettings, placeholdersToAsk, resolveDisplayLanguage, speak, stopSpeaking, type AnnouncementType } from "../lib/tts";
+import { ambientText, nextAmbientDelayMs, normalizeMinutes, pickAmbient, type AmbientScope } from "../lib/ambientAnnouncements";
 
 const LAST_DISPLAY_KEY = "rb-last-display";
 const isStandalone = () =>
@@ -56,6 +57,44 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
     if (!enabled) return;
     if (isStandalone()) probeAutoplay().then((ok) => ok && setUnlocked(true));
   }, [enabled]);
+
+  // Avisos generales aleatorios de estación y andén, cada X minutos aproximadamente (±30 %).
+  // Van por la misma cola que los trenes: nunca pisan un anuncio en curso.
+  const randomOn = data.config?.randomAnnounce === true;
+  const randomMinutes = normalizeMinutes(data.config?.randomAnnounceMinutes);
+  const randomScopes = (data.config?.randomAnnounceScopes ?? ["platform", "station"]) as AmbientScope[];
+  const randomScopesKey = randomScopes.join(",");
+  const lastAmbient = useRef<string | null>(null);
+  useEffect(() => {
+    if (!enabled || !randomOn || !unlocked) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(() => {
+        if (!mutedRef.current) {
+          const msg = pickAmbient(randomScopesKey ? (randomScopesKey.split(",") as AmbientScope[]) : [], lastAmbient.current);
+          if (msg) {
+            lastAmbient.current = msg.id;
+            queue.current = queue.current.then(async () => {
+              const { config, displayLanguages } = dataRef.current;
+              const langs = displayLanguages.length > 0 ? displayLanguages : [resolveDisplayLanguage(config as any)];
+              for (const lang of langs) {
+                const l = resolveDisplayLanguage(config as any, lang);
+                const vs = { ...loadVoiceSettings(config as any), voiceURI: getVoiceURIForLanguage(config as any, l) };
+                await new Promise<void>((resolve) => {
+                  const h = speak(ambientText(msg, l), vs, l);
+                  h.onend = () => resolve();
+                  h.onerror = () => resolve();
+                });
+              }
+            }).catch(() => {});
+          }
+        }
+        schedule();
+      }, nextAmbientDelayMs(randomMinutes));
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, [enabled, randomOn, unlocked, randomMinutes, randomScopesKey]);
 
   // Mantiene la pantalla encendida mientras la megafonía está activa.
   useEffect(() => {

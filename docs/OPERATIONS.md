@@ -464,6 +464,15 @@ Se registran altas, cambios y borrados de usuarios, organizaciones y membresías
 
 Tras 10 fallos por IP y usuario en 15 minutos, las peticiones de esa pareja responden 429 durante la ventana. El contador vive en memoria: un reinicio del backend lo reinicia.
 
+### Mover logos y tipos de tren entre instalaciones
+
+En la instalación de origen (por ejemplo, tu Mac): **Admin → Importación de datos → Exportar logos y tipos (.zip)**. En la de destino (la VPS): **Importar logos (.zip)** con ese archivo.
+
+- El paquete lleva los logos de tipos, los iconos de línea y los logos de operadores, y un `manifest.json` con el código, nombre y color de cada tipo y los nombres de los operadores.
+- Al importar se **crean** los tipos y operadores que no existan, con su logo. Los que ya existen solo reciben el logo: no se cambia su nombre ni su color.
+- Solo viajan los logos propios (los subidos al servidor). Los logos con una URL externa, los audios de pre-aviso y los trenes no se incluyen. Para los trenes usa `/trains/export`.
+- Límites: 25 MB por paquete, 600 archivos, 3 MB por archivo. Solo administradores de plataforma.
+
 ### Voces sin conexión: euskera y gallego
 
 Las voces sin conexión usan Piper y se instalan con `scripts/install-offline-voices.sh` en `~/.railboard/tts` (o `RAILBOARD_TTS_DIR`):
@@ -476,7 +485,13 @@ scripts/install-offline-voices.sh eu eu-maider     # y también la femenina (Mai
 Cada voz ocupa unos 60 MB. Reinicia el backend y aparecerán en Admin → Voz e idiomas como «Sin conexión (servidor)».
 
 - **Gallego:** no existe una voz gallega en formato Piper. Las de Proxecto Nós (Celtia, Sabela, Iacia) son checkpoints de Coqui TTS (`.pth`) y Piper no las carga. Usa la voz `gl-ES` del navegador o del sistema: Microsoft Edge trae Sabela y Roi (necesitan conexión). Si consigues una voz Piper gallega (`.onnx` y `.onnx.json`), instálala con `scripts/install-offline-voices.sh --url https://…/gl_ES-nombre-medium`.
-- **Docker:** la imagen del backend es `node:20-alpine` y no incluye Python ni Piper, así que **dentro de Docker las voces sin conexión no están disponibles** (la lista de voces del servidor sale vacía). Funcionan al ejecutar el backend directamente en una máquina con el script instalado. Para tenerlas en la VPS con Docker hay que construir el backend sobre una imagen Debian con Python y montar la carpeta de voces como volumen.
+- **Docker (VPS):** la imagen del backend es ahora Debian con Python y Piper dentro (`WITH_TTS=0` en el `.env` la construye sin ellos, unos 300 MB menos). Las voces no van en la imagen: viven en el volumen `tts-data`. Tras reconstruir (`make prod-build` y `make prod-up CONFIRM=yes`), instala las voces con:
+
+  ```bash
+  make prod-voices VOICES="eu eu-maider"     # también dev-voices y stg-voices
+  ```
+
+  Descarga las voces al volumen (~60 MB cada una) y reinicia el backend. Sobreviven a reconstrucciones de la imagen.
 
 ### Megafonía automática (PWA)
 
@@ -493,6 +508,7 @@ https://TU-DOMINIO/display/<uuid>
   - **1 min antes:** «… va a efectuar su salida».
   - **Estado «Próxima salida»:** al poner un tren en ese estado suena al momento el aviso de 5 min. Si ya sonó por reloj, o al revés, no se repite para la misma hora de salida.
   - **Embarque, retraso, cancelación y cambio de vía** (este último con el sector).
+- **Avisos generales aleatorios:** en el mismo bloque, «Avisos generales aleatorios» hace sonar de vez en cuando un aviso de estación o andén que no depende de ningún tren: línea amarilla, esperar a que pare el tren, dejar salir antes de entrar, hueco con el andén, no cruzar las vías, vigilar a los niños, equipaje desatendido, conservar el billete, **billete obligatorio**, **prohibido fumar en las instalaciones**, objetos personales, ayuda a personas con movilidad reducida y despedida. Se eligen al azar sin repetir el último, cada X minutos (1–120, ±30 % para que no suene como un reloj), en todos los idiomas del display y con sus voces. Puedes limitarlo a «Andén» o «Estación». Usan la misma cola que los trenes y no pisan un anuncio en curso. Los textos están en `frontend/src/lib/ambientAnnouncements.ts`.
 - **Plantillas:** el aviso de 5 min es el tipo «Salida próxima» en Admin → Voz y locuciones; el de 1 min es «A punto de salir». Las plantillas que ya personalizaste se respetan.
 - **Displays que ya guardaron la lista de eventos:** conservan la que tenían; marca los dos nuevos (5 min y 1 min) en su configuración.
 - **Cómo arrancar:** abre la URL en Chrome o Edge y toca una vez «Toca para activar la megafonía automática». Los navegadores no dejan sonar audio sin un gesto previo.

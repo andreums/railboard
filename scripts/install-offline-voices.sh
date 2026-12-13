@@ -5,6 +5,7 @@
 #   scripts/install-offline-voices.sh            # instala motor y voces
 #   scripts/install-offline-voices.sh es eu      # solo esas voces
 #   scripts/install-offline-voices.sh eu eu-maider   # las dos voces en euskera
+#   scripts/install-offline-voices.sh --voices-only eu   # solo descarga voces (sin instalar el motor)
 #   scripts/install-offline-voices.sh --url https://…/gl_ES-xxx-medium   # una voz Piper de otra fuente
 #
 # El backend las encuentra solo si usas la misma carpeta (variable
@@ -54,12 +55,17 @@ pick_python() {
 
 mkdir -p "$VOICES_DIR"
 
-if [ ! -x "$VENV/bin/python" ]; then
+# --voices-only: no instala el motor (Docker lo trae en la imagen; también si RAILBOARD_PIPER_PYTHON está definido).
+VOICES_ONLY=0
+if [ "${1:-}" = "--voices-only" ]; then VOICES_ONLY=1; shift; fi
+if [ -n "${RAILBOARD_PIPER_PYTHON:-}" ]; then VOICES_ONLY=1; fi
+
+if [ "$VOICES_ONLY" = "0" ] && [ ! -x "$VENV/bin/python" ]; then
   PY=$(pick_python) || { echo "Necesitas Python 3.10–3.13 (p. ej. brew install python@3.13)." >&2; exit 1; }
   echo "→ Creando entorno Python en $VENV con $PY"
   "$PY" -m venv "$VENV"
 fi
-if ! "$VENV/bin/python" -c "import piper" >/dev/null 2>&1; then
+if [ "$VOICES_ONLY" = "0" ] && ! "$VENV/bin/python" -c "import piper" >/dev/null 2>&1; then
   echo "→ Instalando piper-tts $PIPER_VERSION"
   "$VENV/bin/pip" install -q --upgrade pip
   "$VENV/bin/pip" install -q "piper-tts==$PIPER_VERSION"

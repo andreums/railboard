@@ -65,7 +65,9 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
       </p>
       <p className="mt-2 text-sm text-slate-500">
         ¿No sabes por dónde empezar? Exporta los logos actuales: obtendrás un paquete con la estructura correcta para
-        sustituir las imágenes que quieras y volver a importarlo.
+        sustituir las imágenes que quieras y volver a importarlo. El paquete incluye también los tipos de tren (código,
+        nombre y color) y los operadores: al importarlo en otra instalación se crean los que no existan, y los que ya
+        existen solo reciben el logo.
       </p>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -89,7 +91,7 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
         >
           <Download size={16} aria-hidden="true" />
-          {exporting ? "Exportando…" : "Exportar logos (.zip)"}
+          {exporting ? "Exportando…" : "Exportar logos y tipos (.zip)"}
         </button>
         <button
           type="button"
@@ -111,7 +113,9 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
             {applied} logo{applied === 1 ? "" : "s"} importado{applied === 1 ? "" : "s"}
             {report.skipped.length > 0 && ` · ${report.skipped.length} omitido${report.skipped.length === 1 ? "" : "s"}`}
           </p>
-          {report.types.length > 0 && <p>Tipos: {report.types.join(", ")}</p>}
+          {(report.created?.types.length ?? 0) > 0 && <p>Tipos creados: {report.created!.types.join(", ")}</p>}
+          {(report.created?.operators.length ?? 0) > 0 && <p>Operadores creados: {report.created!.operators.join(", ")}</p>}
+          {report.types.length > 0 && <p>Logos de tipos: {report.types.join(", ")}</p>}
           {report.lines.length > 0 && <p>Iconos de línea: {report.lines.join(", ")}</p>}
           {report.operators.length > 0 && <p>Operadores: {report.operators.join(", ")}</p>}
           {report.skipped.length > 0 && (

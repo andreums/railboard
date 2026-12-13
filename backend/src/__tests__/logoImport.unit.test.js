@@ -76,10 +76,63 @@ describe("exportLogoPackage", () => {
     const { buffer, counts } = mod.exportLogoPackage();
     expect(counts).toEqual({ types: 1, lines: 1, operators: 1 });
     const names = new AdmZip(buffer).getEntries().map((e) => e.entryName).sort();
-    expect(names).toEqual(["LEEME.txt", "lines/R15.svg", "operators/Renfe.png", "types/R15.png"]);
+    expect(names).toEqual(["LEEME.txt", "lines/R15.svg", "manifest.json", "operators/Renfe.png", "types/R15.png"]);
     const report = await mod.importLogoPackage(buffer);
     expect(report.types).toEqual(["R15"]);
     expect(report.operators).toEqual(["Renfe"]);
     expect(report.skipped).toEqual([]);
+  });
+});
+
+describe("paquete con definiciones de tipos y operadores", () => {
+  it("el export incluye en el manifest el nombre y el color de cada tipo y los operadores", () => {
+    const { buffer } = mod.exportLogoPackage();
+    const manifest = JSON.parse(new AdmZip(buffer).getEntry("manifest.json").getData().toString("utf8"));
+    expect(manifest.format).toBe(1);
+    expect(manifest.definitions.types).toContainEqual({ code: "R15", name: "Regional Exprés", color: "#000" });
+    expect(manifest.definitions.operators).toContain("Renfe");
+    expect(manifest.types.R15.logo).toBe("types/R15.png");
+  });
+
+  it("al importar crea los tipos y operadores que faltan y les pone el logo", async () => {
+    const manifest = {
+      definitions: {
+        types: [{ code: "TGV", name: "Train à Grande Vitesse", color: "#1d4ed8" }],
+        operators: ["SNCF"],
+      },
+      types: { TGV: { logo: "types/TGV.png" } },
+      operators: { SNCF: "operators/SNCF.png" },
+    };
+    const report = await mod.importLogoPackage(zipOf({
+      "manifest.json": JSON.stringify(manifest),
+      "types/TGV.png": PNG,
+      "operators/SNCF.png": PNG,
+    }));
+    expect(report.created).toEqual({ types: ["TGV"], operators: ["SNCF"] });
+    expect(report.types).toContain("TGV");
+    expect(report.operators).toContain("SNCF");
+    const tgv = db.trainTypes.list().find((t) => t.code === "TGV");
+    expect(tgv.name).toBe("Train à Grande Vitesse");
+    expect(tgv.color).toBe("#1d4ed8");
+    expect(tgv.logo_url).toMatch(/^\/uploads\//);
+  });
+
+  it("no cambia el nombre ni el color de lo que ya existe", async () => {
+    const report = await mod.importLogoPackage(zipOf({
+      "manifest.json": JSON.stringify({ definitions: { types: [{ code: "r15", name: "Otro nombre", color: "#fff" }], operators: ["renfe"] } }),
+    }));
+    expect(report.created).toEqual({ types: [], operators: [] });
+    const r15 = db.trainTypes.list().find((t) => t.code === "R15");
+    expect(r15.name).toBe("Regional Exprés");
+    expect(r15.color).toBe("#000");
+  });
+
+  it("un color no válido usa el predeterminado y un código vacío se omite", async () => {
+    const report = await mod.importLogoPackage(zipOf({
+      "manifest.json": JSON.stringify({ definitions: { types: [{ code: "ICE", name: "ICE", color: "rojo;<script>" }, { code: "", name: "Sin código" }] } }),
+    }));
+    expect(report.created.types).toEqual(["ICE"]);
+    expect(db.trainTypes.list().find((t) => t.code === "ICE").color).toBe("#7c1d2e");
+    expect(report.skipped.some((x) => /Código o nombre no válido/.test(x.reason))).toBe(true);
   });
 });

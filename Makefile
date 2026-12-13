@@ -27,7 +27,7 @@ PROJECT  := railboard-$(ENV)
 COMPOSE  := docker compose -p $(PROJECT) --env-file $(ENV_FILE) -f docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev-install stg-install prod-install dev-up stg-up prod-up dev-down stg-down prod-down dev-restart stg-restart prod-restart dev-logs stg-logs prod-logs dev-ps stg-ps prod-ps dev-build stg-build prod-build dev-backup stg-backup prod-backup email-test dev-email-test stg-email-test prod-email-test check-tools env-file deps test build dev stg prod up down restart logs ps status backup
+.PHONY: voices dev-voices stg-voices prod-voices help install dev-install stg-install prod-install dev-up stg-up prod-up dev-down stg-down prod-down dev-restart stg-restart prod-restart dev-logs stg-logs prod-logs dev-ps stg-ps prod-ps dev-build stg-build prod-build dev-backup stg-backup prod-backup email-test dev-email-test stg-email-test prod-email-test check-tools env-file deps test build dev stg prod up down restart logs ps status backup
 
 help: ## Muestra los comandos disponibles
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -188,6 +188,21 @@ ps: ## Estado de los contenedores del entorno ENV
 	$(COMPOSE) ps
 
 status: ps ## Alias de ps
+
+VOICES ?= eu
+
+voices: ## Instala voces sin conexión en el contenedor: make ENV=prod voices VOICES="eu eu-maider"
+	$(COMPOSE) exec -T backend bash /app/scripts/install-offline-voices.sh --voices-only $(VOICES)
+	$(COMPOSE) restart backend
+
+dev-voices: ## Instala voces en dev: make dev-voices VOICES="eu eu-maider"
+	@$(MAKE) --no-print-directory ENV=dev VOICES="$(VOICES)" voices
+
+stg-voices: ## Instala voces en stg: make stg-voices VOICES="eu eu-maider"
+	@$(MAKE) --no-print-directory ENV=stg VOICES="$(VOICES)" voices
+
+prod-voices: ## Instala voces en prod: make prod-voices VOICES="eu eu-maider"
+	@$(MAKE) --no-print-directory ENV=prod VOICES="$(VOICES)" voices
 
 backup: ## Copia de seguridad de la base de datos del entorno ENV
 	@mkdir -p backups

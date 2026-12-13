@@ -233,6 +233,29 @@ describe("configuración de megafonía automática por display", () => {
     expect(pub.body.autoAnnounce).toBe(true);
   });
 
+  it("avisos aleatorios: valores por defecto y normalización", async () => {
+    const def = await request.get(`/admin/stations/${stationUuid}/config`);
+    expect(def.body.randomAnnounce).toBe(false);
+    expect(def.body.randomAnnounceMinutes).toBe(10);
+    expect(def.body.randomAnnounceScopes).toEqual(["platform", "station"]);
+
+    const put = await request.put(`/admin/stations/${stationId}/config`).set("Authorization", ADMIN).set("X-Organization-Id", String(orgId)).set(R)
+      .send({ randomAnnounce: true, randomAnnounceMinutes: 9999, randomAnnounceScopes: ["station", "otro"] });
+    expect(put.status).toBe(200);
+    expect(put.body.randomAnnounce).toBe(true);
+    expect(put.body.randomAnnounceMinutes).toBe(120);
+    expect(put.body.randomAnnounceScopes).toEqual(["station"]);
+
+    const low = await request.put(`/admin/stations/${stationId}/config`).set("Authorization", ADMIN).set("X-Organization-Id", String(orgId)).set(R)
+      .send({ randomAnnounceMinutes: "basura", randomAnnounceScopes: "no-json" });
+    expect(low.body.randomAnnounceMinutes).toBe(10);
+    expect(low.body.randomAnnounceScopes).toEqual(["platform", "station"]);
+
+    const none = await request.put(`/admin/stations/${stationId}/config`).set("Authorization", ADMIN).set("X-Organization-Id", String(orgId)).set(R)
+      .send({ randomAnnounceScopes: [] });
+    expect(none.body.randomAnnounceScopes).toEqual([]);
+  });
+
   it("un valor que no es booleano no activa la megafonía", async () => {
     const put = await request.put(`/admin/stations/${stationId}/config`).set("Authorization", ADMIN).set("X-Organization-Id", String(orgId)).set(R)
       .send({ autoAnnounce: "quizá", autoAnnounceEvents: "no-es-json" });

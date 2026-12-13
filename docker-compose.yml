@@ -3,6 +3,9 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        # 0 = sin Python ni Piper (sin voces sin conexión); ver docs/OPERATIONS.md
+        WITH_TTS: ${WITH_TTS:-1}
     container_name: railboard-backend
     restart: unless-stopped
     environment:
@@ -30,10 +33,14 @@ services:
       - db-data:/app/data
       - uploads:/app/uploads
       - ./backups:/app/backups
+      # Voces sin conexión (.onnx) y caché de audio; se instalan con make <entorno>-voices
+      - tts-data:/app/tts
+      - ./scripts/install-offline-voices.sh:/app/scripts/install-offline-voices.sh:ro
     expose:
       - "4000"
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:4000/health"]
+      # Debian slim no trae wget: se usa el fetch de Node 20
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -61,4 +68,6 @@ volumes:
   db-data:
     driver: local
   uploads:
+    driver: local
+  tts-data:
     driver: local
