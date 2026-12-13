@@ -48,9 +48,14 @@ export function weightedIndex(weights, rand = Math.random) {
  * - Un destino ya repetido pesa mucho menos (al cuadrado); un tipo repetido,
  *   algo menos.
  */
-export function routeWeights(routes, existingHere, typeCodeOf, station = "") {
+export function routeWeights(routes, existingHere, typeCodeOf, station = "", operatorOf = null) {
   const here = norm(station);
   const types = tally(existingHere.map((t) => t.type_code));
+  // Liberalización: con varios operadores en el pool, cada ruta pesa 1/√(rutas de su operador).
+  // Así Iryo y Ouigo (pocas rutas) no desaparecen frente a las decenas de Renfe, pero tampoco
+  // la igualan: con 100 rutas de Renfe y 5 de cada rival salen ≈ 70 / 15 / 15 %.
+  const operators = operatorOf ? tally(routes.map((r) => operatorOf(r))) : null;
+  const operatorsHere = operatorOf ? tally(existingHere.map((t) => t.operator_name)) : null;
   const places = tally(existingHere.flatMap((t) => [t.destination, t.origin]).filter((name) => norm(name) !== here));
   const farEnds = (route) => {
     const stations = route.stations || [];
@@ -63,7 +68,12 @@ export function routeWeights(routes, existingHere, typeCodeOf, station = "") {
     const endUse = Math.min(...farEnds(route).map((name) => places.get(norm(name)) || 0));
     const typeUse = types.get(norm(typeCodeOf(route))) || 0;
     const share = 1 / (routesPerDestination.get(destinationKey(route)) || 1);
-    return share / ((1 + 0.5 * typeUse) * (1 + 2 * endUse) ** 2);
+    let operatorFactor = 1;
+    if (operatorOf && operators.size > 1) {
+      const op = norm(operatorOf(route));
+      operatorFactor = 1 / Math.sqrt(operators.get(op) || 1) / (1 + 0.1 * (operatorsHere.get(op) || 0));
+    }
+    return (share * operatorFactor) / ((1 + 0.5 * typeUse) * (1 + 2 * endUse) ** 2);
   });
 }
 
@@ -113,4 +123,62 @@ export function pickPlatform({ options, scheduled, existingHere, windowMin = 15,
   const least = Math.min(...list.map((p) => uses.get(norm(p)) || 0));
   const quiet = list.filter((p) => (uses.get(norm(p)) || 0) === least);
   return quiet[Math.floor(rand() * quiet.length)];
+}
+
+// ----- Variedad dentro de cada ruta -----
+
+const FAST_TYPES = /^(AVE|AVLO|IRYO|OUIGO|AVANT|EMD|ALVIA|INOUI|TGV|EUROMED|ARCO|ALARIS|TALGO)$/i;
+const MIDDLE_TYPES = /^(MD|IC|REG|REGIONAL|INTERCITY|R1[1-7]|RG\d|RL\d|RT\d|ER\d*|SE-MDHU)$/i;
+
+/** Alta velocidad/larga distancia, Media Distancia o cercanías (todo lo demás). */
+export const serviceClass = (typeCode) => {
+  const code = String(typeCode ?? "").trim();
+  if (FAST_TYPES.test(code)) return "fast";
+  if (MIDDLE_TYPES.test(code)) return "middle";
+  return "commuter";
+};
+
+/**
+ * Paradas de este tren: no todos los trenes de una línea paran en todas las estaciones.
+ * Los AVE/Avant/Iryo/Ouigo suelen ser semidirectos (se queda entre el 30 y el 75 %), Media
+ * Distancia y Intercity a veces, y las Cercanías paran siempre en todas. Conserva el orden.
+ */
+export function pickStopPattern({ stops, typeCode, rand = Math.random }) {
+  const list = stops || [];
+  if (list.length < 3) return list;
+  const kind = serviceClass(typeCode);
+  if (kind === "commuter") return list;
+  const [chance, lo, hi] = kind === "fast" ? [0.7, 0.3, 0.75] : [0.4, 0.5, 0.9];
+  if (rand() >= chance) return list;
+  const keep = Math.max(1, Math.round(list.length * (lo + rand() * (hi - lo))));
+  const chosen = new Set();
+  while (chosen.size < Math.min(keep, list.length)) chosen.add(Math.floor(rand() * list.length));
+  return list.filter((_, i) => chosen.has(i));
+}
+
+/**
+ * Estación donde acaba el tren. Ya había terminales intermedios definidos en la ruta
+ * (`turnbacks`); además, a veces el servicio es parcial y acaba en una estación intermedia
+ * cualquiera (un Madrid–Sevilla que llega solo hasta Córdoba). Devuelve un índice de `stations`.
+ */
+export function pickEndIndex({ currentIndex, terminalIndex, turnbackIndexes = [], turnbackChance = 0.45, typeCode, rand = Math.random }) {
+  const dir = terminalIndex > currentIndex ? 1 : -1;
+  if (turnbackIndexes.length && rand() < turnbackChance) return turnbackIndexes[Math.floor(rand() * turnbackIndexes.length)];
+  const remaining = Math.abs(terminalIndex - currentIndex);
+  const [minRemaining, chance] = serviceClass(typeCode) === "commuter" ? [6, 0.12] : serviceClass(typeCode) === "fast" ? [4, 0.2] : [4, 0.3];
+  if (remaining >= minRemaining && rand() < chance) {
+    const steps = 2 + Math.floor(rand() * (remaining - 2)); // al menos 2 estaciones más allá y nunca el final
+    return currentIndex + dir * steps;
+  }
+  return terminalIndex;
+}
+
+/**
+ * Estación del display dentro de la ruta cuando su nombre no es una estación real (p. ej. el
+ * «Display 2» por defecto): una al azar, de las de la región si se ha pedido una. Antes se
+ * tomaba siempre la primera de la ruta, así que todos los trenes salían de su cabecera.
+ */
+export function pickBoardIndex({ stationCount, regionIndexes = null, rand = Math.random }) {
+  const pool = regionIndexes && regionIndexes.length ? regionIndexes : Array.from({ length: stationCount }, (_, i) => i);
+  return pool[Math.floor(rand() * pool.length)];
 }

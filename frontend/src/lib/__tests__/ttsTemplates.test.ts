@@ -1,17 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS } from "../tts";
+import { spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
 
-const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_name: "Renfe", destination: "Barcelona Sants", platform: "1", sector: "A" };
+const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_name: "Renfe", destination: "Barcelona Sants", platform: "1", sector: "A", scheduled_time: "14:30" };
 
 describe("announcement templates", () => {
   it("starts with the service and says type and operator once", () => {
     expect(renderTemplate(defaultTemplate("departures", "es"), train, "es")).toBe(
-      "AVE Renfe 123, con destino a Barcelona Sants, efectuará su salida por vía 1, sector A.",
+      "AVE Renfe, destino Barcelona Sants, con salida a las 14 horas y 30 minutos, vía 1, sector A.",
     );
   });
   it("fills {delay} from scheduled and expected times", () => {
     const late = { ...train, scheduled_time: "13:57", expected_time: "14:09" };
-    expect(renderTemplate(defaultTemplate("delay", "es"), late, "es")).toContain("retraso aproximado de 12 minutos");
+    expect(renderTemplate(defaultTemplate("delay", "es"), late, "es")).toContain("demora estimada de 12 minutos");
   });
   it("localises the operator wording", () => {
     expect(serviceLabel(train, "en")).toBe("AVE Renfe");
@@ -48,12 +48,12 @@ describe("announcement templates", () => {
   });
   it("handles a commuter train without platform like the board does", () => {
     const c3 = { number: "76626", type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", origin: "València Estació del Nord", platform: "", sector: "D", scheduled_time: "13:00", expected_time: "13:04" };
-    expect(renderTemplate(defaultTemplate("departures", "es"), c3, "es")).toBe("Cercanías C-3, con destino a Buñol.");
-    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3, amb destinació Buñol.");
+    expect(renderTemplate(defaultTemplate("departures", "es"), c3, "es")).toBe("Cercanías C-3, destino Buñol, con salida a las 13 horas.");
+    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3, destinació Buñol, amb sortida a les 13 hores.");
     expect(renderTemplate(defaultTemplate("delay", "eu"), c3, "eu")).toContain("Aldirikoak C-3 trenak");
     expect(renderTemplate(defaultTemplate("platform_change", "es"), c3, "es")).toContain("por vía pendiente de asignar");
     expect(renderTemplate(defaultTemplate("departures", "es"), { ...c3, platform: "2" }, "es")).toBe(
-      "Cercanías C-3, con destino a Buñol, efectuará su salida por vía 2, sector D.",
+      "Cercanías C-3, destino Buñol, con salida a las 13 horas, vía 2, sector D.",
     );
   });
   it("ignores a display copy of the old single-language template for other languages", () => {
@@ -72,13 +72,29 @@ describe("announcement templates", () => {
     expect(placeholdersToAsk(defaultTemplate("delay", "es"), { ...onTime, expected_time: "14:10" }, "es", "delay")).toEqual([]);
     expect(placeholdersToAsk("Por {?motivo_de_la_incidencia}.", train)).toEqual([{ key: "?motivo_de_la_incidencia", label: "Motivo de la incidencia" }]);
     expect(placeholdersToAsk(defaultTemplate("platform_change", "es"), { ...train, platform: "" }, "es", "platform_change")).toEqual([{ key: "platform", label: "Nueva vía" }]);
-    expect(renderTemplate(defaultTemplate("delay", "es"), onTime, "es", { delay: "15" })).toContain("retraso aproximado de 15 minutos");
+    expect(renderTemplate(defaultTemplate("delay", "es"), onTime, "es", { delay: "15" })).toContain("demora estimada de 15 minutos");
     expect(renderTemplate("Por {?motivo}.", train, "es", { "?motivo": "obras" })).toBe("Por obras.");
   });
   it("speaks Valencian with its own forms and Catalan voices", () => {
-    const c3 = { type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", platform: "2", sector: "" };
-    expect(renderTemplate(defaultTemplate("departures", "va"), c3, "va")).toBe("Rodalia C-3, amb destinació Buñol, efectuarà l'eixida per la via 2.");
-    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3, amb destinació Buñol, efectuarà la sortida per la via 2.");
+    const c3 = { type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", platform: "2", sector: "", scheduled_time: "13:00" };
+    expect(renderTemplate(defaultTemplate("departures", "va"), c3, "va")).toBe("Rodalia C-3, destinació Buñol, amb eixida a les 13 hores, via 2.");
+    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3, destinació Buñol, amb sortida a les 13 hores, via 2.");
+  });
+  it("las plantillas anteriores guardadas en Admin se actualizan al estilo ADIF", () => {
+    const antes = "{service} {number}, con destino a {destination}, efectuará su salida por vía {platform}, sector {sector}.";
+    for (const v of [antes, antes.replace("{number}, ", "{number} ")]) {
+      const cfg = { announce_templates_map: JSON.stringify({ es: { departures: v } }) };
+      expect(getAnnouncementTemplate(cfg as never, "departures", "es")).toBe(defaultTemplate("departures", "es"));
+    }
+    const propia = { announce_templates_map: JSON.stringify({ es: { departures: "Mi aviso {service}" } }) };
+    expect(getAnnouncementTemplate(propia as never, "departures", "es")).toBe("Mi aviso {service}");
+  });
+  it("ADIF: sin número en salidas, con número en retrasos y cancelaciones; vía pendiente en cambio de vía", () => {
+    const t = { ...train, number: "AVE 5410", platform: "" };
+    expect(renderTemplate(defaultTemplate("departures", "es"), t, "es")).not.toContain("5410");
+    expect(renderTemplate(defaultTemplate("cancelled", "es"), t, "es")).toContain("AVE Renfe 5410, destino Barcelona Sants");
+    expect(renderTemplate(defaultTemplate("cancelled", "es"), t, "es")).toContain("queda sin servicio en esta estación");
+    expect(renderTemplate(defaultTemplate("platform_change", "es"), t, "es")).toBe("Cambio de vía. AVE Renfe, destino Barcelona Sants, con salida a las 14 horas y 30 minutos por vía pendiente de asignar, sector A.");
   });
   it("says times in words per language", () => {
     expect(spokenTime("19:45", "es")).toBe("19 horas y 45 minutos");
@@ -109,5 +125,49 @@ describe("announcement templates", () => {
     expect(commuterName({ type_name: "R1 Rodalies Barcelona", type_code: "R1" })).toBe("Rodalies R1");
     expect(commuterName({ type_name: "R2 Nord", type_code: "R2N" })).toBe("Rodalies R2 Nord");
     expect(serviceLabel({ type_name: "Cercanías Madrid C-7", type_code: "MA-C7", operator_name: "Renfe" }, "eu")).toBe("Aldirikoak C-7");
+  });
+  it("pronuncia Iryo como «Irio» y Ouigo como «Uigo» solo para la voz", () => {
+    expect(spokenPronunciation("IRYO, destino Barcelona Sants", "es")).toBe("Irio, destino Barcelona Sants");
+    expect(spokenPronunciation("Tren OUIGO con destino a Madrid. Ouigo y iryo.", "ca")).toBe("Tren Uigo con destino a Madrid. Uigo y Irio.");
+    expect(spokenPronunciation("OUIGO", "fr")).toBe("OUIGO");
+    expect(spokenPronunciation("IRYO", "en")).toBe("IRYO");
+    expect(spokenPronunciation("Iryos y Ouigoland", "es")).toBe("Iryos y Ouigoland"); // solo la palabra entera
+    expect(renderTemplate(defaultTemplate("departures", "es"), { ...train, type_name: "IRYO", type_code: "IRYO", operator_name: "Iryo" }, "es")).toContain("IRYO");
+  });
+  it("salida inmediata: tipo, destino, paradas, vía, sector y «sortida immediata», sin hora", () => {
+    const ave = { type_name: "AVE", operator_name: "Renfe", destination: "València-Joaquín Sorolla", stops: ["Cuenca-Fernando Zóbel"], platform: "1", sector: "C", scheduled_time: "14:30" };
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "ca"), ave, "ca")).toBe(
+      "AVE Renfe, destinació València-Joaquín Sorolla, amb parada a Cuenca-Fernando Zóbel, via 1, sector C, sortida immediata.",
+    );
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), { ...ave, stops: ["Cuenca", "Requena", "Utiel"] }, "es")).toBe(
+      "AVE Renfe, destino València-Joaquín Sorolla, con paradas en Cuenca, Requena y Utiel, vía 1, sector C, salida inmediata.",
+    );
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "va"), ave, "va")).toContain("eixida immediata");
+  });
+  it("salida inmediata sin paradas ni sector no deja comas sueltas ni pregunta datos", () => {
+    const t = { type_name: "AVE", operator_name: "Renfe", destination: "Valencia", stops: [], platform: "2", sector: "", scheduled_time: "14:30" };
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), t, "es")).toBe("AVE Renfe, destino Valencia, vía 2, salida inmediata.");
+    expect(placeholdersToAsk(defaultTemplate("ready_to_depart", "es"), t, "es", "ready_to_depart")).toEqual([]);
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), { ...t, platform: "" }, "es")).toBe("AVE Renfe, destino Valencia, salida inmediata.");
+  });
+});
+
+describe("jingles del display", () => {
+  const url = (name: string) => `/uploads/${name}.mp3`;
+
+  it("cada tipo de aviso usa su hueco; las incidencias caen en el de trenes", () => {
+    expect(jingleSlotFor("departures")).toBe("train");
+    expect(jingleSlotFor("arrivals")).toBe("train");
+    expect(jingleSlotFor("boarding")).toBe("train");
+    expect(jingleSlotFor("delay")).toBe("incident");
+    expect(jingleSlotFor("cancelled")).toBe("incident");
+    expect(jingleSlotFor("platform_change")).toBe("incident");
+    const cfg = { jingles: { train: url("t") } };
+    expect(displayJingle(cfg, "train")).toBe(url("t"));
+    expect(displayJingle(cfg, "incident")).toBe(url("t"));
+    expect(displayJingle(cfg, "general")).toBeNull();
+    expect(displayJingle({ jingles: { train: url("t"), incident: url("i") } }, "incident")).toBe(url("i"));
+    expect(displayJingle(null, "train")).toBeNull();
+    expect(displayJingle({}, "train")).toBeNull();
   });
 });

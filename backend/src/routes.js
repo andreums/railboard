@@ -2,13 +2,14 @@ import { Router } from "express";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
-import { nextTrainNumber } from "./services/trainNumbers.js";
+import { nextTrainNumber, pickTrainNumber } from "./services/trainNumbers.js";
 import { ensureOperatorLogos, writeOperatorLogo } from "./services/operatorLogos.js";
 import { ensureTypeIcons, writeTypeIcon, routeForType } from "./services/typeIcons.js";
 import { ensureProductLogos, writeProductLogo } from "./services/productLogos.js";
 import { typeNameForRoute } from "./services/typeNames.js";
 import { pickScheduledOffset } from "./services/scheduleOffsets.js";
-import { pickDirection, pickPlatform, routeWeights, weightedIndex } from "./services/trainVariety.js";
+import { pickBoardIndex, pickDirection, pickEndIndex, pickPlatform, pickStopPattern, routeWeights, weightedIndex } from "./services/trainVariety.js";
+import { availableGeoRegions, indexesInRegion, isGeoRegion, routeTouchesRegion } from "./services/regions.js";
 import { routesGeo } from "./services/routeGeo.js";
 import { sendMail, mailConfigured } from "./services/mailer.js";
 import {
@@ -35,7 +36,7 @@ import {
   listTrains, createTrain, updateTrain, deleteTrain, getTrain,
   addMinutes,
   operators, trainTypes, places, stations, trainIcons, countStations,
-  getStationDisplayConfig, setStationDisplayConfig, listStationDisplayConfigs,
+  getStationDisplayConfig, setStationDisplayConfig, listStationDisplayConfigs, JINGLE_SLOTS,
   services, serviceStops, serviceEvents,
   stationIdFromRef, stationIdFromUuid,
 } from "./db.js";
@@ -747,6 +748,9 @@ function sanitizeConfigPatch(body) {
     out[key] = value;
   }
   if ("logo_url" in out) out.logo_url = safeAssetUrl(out.logo_url) ?? "";
+  // Los jingles solo se cambian con sus propios endpoints (subida validada); así una copia
+  // antigua de la configuración, al guardarla, no los pisa ni los borra.
+  delete out.jingles;
   return out;
 }
 
@@ -786,6 +790,41 @@ r.put("/stations/:id/config", orgEditor, (req, res) => {
   if (!patch) return res.status(400).json({ error: "Configuración no válida" });
   const config = setStationDisplayConfig(sid, patch);
   if (!config) return res.status(404).json({ error: "Station not found" });
+  ping();
+  res.json(config);
+});
+
+// ----- jingles / audios de pre-anuncio por display -----
+const removeUpload = (url) => {
+  const m = String(url || "").match(/^\/uploads\/([\w.-]+)$/);
+  if (!m) return;
+  fs.unlink(path.resolve(__dirname, "../uploads", m[1])).catch(() => { /* ya no está */ });
+};
+const jingleDisplay = (req, res) => {
+  const sid = stationIdFromRef(req.params.id);
+  if (!stationOwnedBy(sid, req.org.id)) { res.status(404).json({ error: "Display no encontrado." }); return null; }
+  if (!JINGLE_SLOTS.includes(req.params.slot)) { res.status(400).json({ error: `Tipo de jingle no válido (${JINGLE_SLOTS.join(", ")}).` }); return null; }
+  return sid;
+};
+r.post("/stations/:id/jingles/:slot", orgEditor, uploadAudio.single("file"), validateAudioContent, (req, res) => {
+  const sid = jingleDisplay(req, res);
+  if (sid == null) { if (req.file) removeUpload(`/uploads/${req.file.filename}`); return; }
+  if (!req.file) return res.status(400).json({ error: "Falta el archivo de audio (OGG, Opus o MP3, máximo 5 MB)." });
+  const before = getStationDisplayConfig(sid)?.jingles || {};
+  const config = setStationDisplayConfig(sid, { jingles: { ...before, [req.params.slot]: `/uploads/${req.file.filename}` } });
+  if (before[req.params.slot]) removeUpload(before[req.params.slot]);
+  audit(req, "display.jingle.set", { organizationId: req.org.id, target: String(sid), detail: { slot: req.params.slot } });
+  ping();
+  res.json(config);
+});
+r.delete("/stations/:id/jingles/:slot", orgEditor, (req, res) => {
+  const sid = jingleDisplay(req, res);
+  if (sid == null) return;
+  const before = getStationDisplayConfig(sid)?.jingles || {};
+  const { [req.params.slot]: removed, ...rest } = before;
+  const config = setStationDisplayConfig(sid, { jingles: rest });
+  if (removed) removeUpload(removed);
+  audit(req, "display.jingle.remove", { organizationId: req.org.id, target: String(sid), detail: { slot: req.params.slot } });
   ping();
   res.json(config);
 });
@@ -946,7 +985,12 @@ r.get("/tts/speak", async (req, res) => {
 });
 // Trazado de las rutas para el mapa (coordenadas de cada parada).
 r.get("/routes/geo", (_req, res) => res.json(routesGeo(getAllRoutes())));
-r.get("/regions", (_req, res) => res.json(getAvailableRegions()));
+// Primero las comunidades autónomas (todas las rutas que pasan por ellas) y después las redes antiguas.
+r.get("/regions", (_req, res) => {
+  const routes = getAllRoutes();
+  const geo = availableGeoRegions(routes);
+  res.json([...geo, ...getAvailableRegions().filter((name) => !geo.includes(name))]);
+});
 r.get("/routes/export", platformOnly, (_req, res) => {
   const routes = getAllRoutes();
   res.setHeader("Content-Disposition", 'attachment; filename="railboard_routes.json"');
@@ -1296,11 +1340,24 @@ r.post("/generate-random-train", orgEditor, (req, res) => {
   const station = stationRow?.name || config.station_name || "Madrid Puerta de Atocha";
   const stationConfig = stationRow ? getStationDisplayConfig(stationRow.id) : config;
   const routesAtStation = railRoutes.filter((r) => stationIndex(r.stations, station) >= 0);
-  const requestedRegion = String(stationConfig?.routeRegion || "").trim();
+  // Región: la de la petición (p. ej. el selector del generador) o, si no, la del display.
+  // Una comunidad autónoma trae TODAS las rutas que pasan por ella (AVE, Iryo, Ouigo, Media
+  // Distancia, Cercanías…); las regiones antiguas (redes como «Larga Distancia») siguen igual.
+  const requestedRegion = String(req.body?.region ?? stationConfig?.routeRegion ?? "").trim();
+  const geoRegion = isGeoRegion(requestedRegion);
   const routePoolSource = routesAtStation.length ? routesAtStation : railRoutes;
-  const routePool = requestedRegion
-    ? routePoolSource.filter((route) => getRouteRegion(route) === requestedRegion)
-    : routePoolSource;
+  // Los trenes históricos (Estrella, Talgo antiguos…) siguen saliendo, pero poco (peso 0,15),
+  // salvo que se pida «Históricos Renfe», donde pesan como los demás.
+  const wantsHistoric = /hist[oó]ric/i.test(requestedRegion);
+  const isHistoric = (route) => /hist[oó]ric/i.test(route.operator || "");
+  const modernOnly = (list) => list;
+  const inRegion = (list) => (geoRegion
+    ? modernOnly(list.filter((route) => routeTouchesRegion(route, requestedRegion)))
+    : list.filter((route) => getRouteRegion(route) === requestedRegion));
+  let routePool = !requestedRegion ? modernOnly(routePoolSource) : inRegion(routePoolSource);
+  // Ninguna ruta pasa a la vez por la estación del display y por la región pedida (p. ej. Atocha
+  // y Galicia): se usan todas las de la región, en vez de fallar.
+  if (!routePool.length && requestedRegion && routePoolSource !== railRoutes) routePool = inRegion(railRoutes);
   if (!routePool.length && !req.body?.route_code) {
     return res.status(400).json({
       error: requestedRegion
@@ -1314,14 +1371,20 @@ r.post("/generate-random-train", orgEditor, (req, res) => {
   // tipo de tren (ver services/trainVariety.js).
   const existingHere = existing.filter((t) => (stationRow ? t.station_id === stationRow.id : true));
   const pool = (routePool.length ? routePool : railRoutes).map((r) => ({ route: r }));
-  const chosenIndex = weightedIndex(routeWeights(pool.map((p) => p.route), existingHere, routeTypeCode, station));
+  const weights = routeWeights(pool.map((p) => p.route), existingHere, routeTypeCode, station, (route) => route.operator)
+    .map((w, i) => (!wantsHistoric && isHistoric(pool[i].route) ? w * 0.15 : w));
+  const chosenIndex = weightedIndex(weights);
   // Ruta elegida por el usuario (route_code) o, si no, una al azar ponderada.
   const requestedCode = String(req.body?.route_code || "").trim();
   const requestedRoute = requestedCode ? railRoutes.find((r) => r.code === requestedCode) : null;
   if (requestedCode && !requestedRoute) return res.status(400).json({ error: `Ruta desconocida: ${requestedCode}` });
   const route = requestedRoute || pool[chosenIndex % pool.length].route;
   const routeStationIndex = stationIndex(route.stations, station);
-  const currentIndex = routeStationIndex >= 0 ? routeStationIndex : 0;
+  // Si el display no se llama como ninguna estación de la ruta, se coloca en una al azar
+  // (de la región pedida, si hay), no siempre en la cabecera.
+  const currentIndex = routeStationIndex >= 0
+    ? routeStationIndex
+    : pickBoardIndex({ stationCount: route.stations.length, regionIndexes: geoRegion ? indexesInRegion(route, requestedRegion) : null });
   const direction = pickDirection({ stations: route.stations, currentIndex, existingHere, mode });
   const terminalIndex = direction === 1 ? route.stations.length - 1 : 0;
   // Terminales intermedios (route.turnbacks): algunos trenes acaban antes del
@@ -1332,11 +1395,10 @@ r.post("/generate-random-train", orgEditor, (req, res) => {
     .map((name) => route.stations.indexOf(name))
     .filter((i) => i >= 0 && (direction === 1 ? i > currentIndex && i < terminalIndex : i < currentIndex && i > terminalIndex));
   const turnbackChance = route.code === "C-2" ? (direction === 1 ? 0.55 : 0) : 0.45;
-  const endIndex = turnbackIndexes.length && Math.random() < turnbackChance
-    ? randomItem(turnbackIndexes)
-    : terminalIndex;
+  const endIndex = pickEndIndex({ currentIndex, terminalIndex, turnbackIndexes, turnbackChance, typeCode: routeTypeCode(route) });
   const [fromIndex, toIndex] = mode === "arrivals" ? [endIndex, currentIndex] : [currentIndex, endIndex];
-  const routeStops = orderedIntermediateStops(route.stations, fromIndex, toIndex);
+  const allStops = orderedIntermediateStops(route.stations, fromIndex, toIndex);
+  const routeStops = pickStopPattern({ stops: allStops, typeCode: routeTypeCode(route) });
   const op = opList.find((o) => o.name === (route.operator || "Renfe"))
     || opList.find((o) => o.name === "Renfe")
     || randomItem(opList);
@@ -1362,9 +1424,11 @@ r.post("/generate-random-train", orgEditor, (req, res) => {
     : rawStatus === "Advanced"
       ? Math.max(1, scheduledOffset - randomInt(1, Math.min(7, profile.delayMax)))
       : scheduledOffset;
-  const status = rawStatus === "Advanced" ? "Scheduled" : rawStatus;
-  // Todas las paradas hasta el destino, como en los paneles reales (la pantalla
-  // las desplaza si no caben). Antes se recortaban al azar a 4–9.
+  let status = rawStatus === "Advanced" ? "Scheduled" : rawStatus;
+  // El siguiente en salir (entre 3 y 10 min) a veces lleva ya «Próxima salida».
+  if (status === "Scheduled" && mode === "departures" && scheduledOffset >= 3 && scheduledOffset <= 10 && Math.random() < 0.3) status = "NextDeparture";
+  // Paradas según el tipo de tren: los de Cercanías paran en todas; los de alta velocidad y
+  // Media Distancia suelen ser semidirectos (ver services/trainVariety.js).
   const stops = routeStops;
   // Todos los trenes (también los ya salidos) para no repetir número en el día
   const usedNumbers = new Set(listTrains(null, req.org.id).map((t) => t.number));
@@ -1377,7 +1441,7 @@ r.post("/generate-random-train", orgEditor, (req, res) => {
 
   const train = createTrain({
     organization_id: req.org.id,
-    number: nextTrainNumber(route.numbers, usedNumbers),
+    number: pickTrainNumber(route.numbers, usedNumbers),
     operator_id: op.id,
     train_type_id: type.id,
     origin: route.stations[fromIndex],
@@ -1448,13 +1512,12 @@ r.post("/trains/from-route/:code", orgEditor, (req, res) => {
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   };
 
-  const maxStopLimit = Math.min(9, routeStops.length);
-  const stopLimit = maxStopLimit > 0 ? randomInt(Math.min(3, maxStopLimit), maxStopLimit) : 0;
-  const stops = routeStops.slice(0, stopLimit);
+  // Antes se recortaban a las primeras 3–9 paradas; ahora un patrón según el tipo de tren.
+  const stops = pickStopPattern({ stops: routeStops, typeCode: routeTypeCode(route) });
 
   const train = createTrain({
     organization_id: req.org.id,
-    number: nextTrainNumber(route.numbers, usedNumbers),
+    number: pickTrainNumber(route.numbers, usedNumbers),
     operator_id: op.id,
     train_type_id: type.id,
     origin: route.stations[fromIndex],

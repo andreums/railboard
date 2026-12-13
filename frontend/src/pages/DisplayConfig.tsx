@@ -167,6 +167,25 @@ export default function DisplayConfigPage() {
     }));
   };
 
+  // Jingles / audios de pre-anuncio: se suben y borran al momento (no esperan a «Guardar»).
+  const [jingleBusy, setJingleBusy] = useState<string | null>(null);
+  const changeJingle = async (slot: "train" | "incident" | "general", file: File | null) => {
+    if (!displayedStation) return;
+    try {
+      setJingleBusy(slot);
+      setError(null);
+      const next = file
+        ? await api.uploadDisplayJingle(displayedStation.id, slot, file)
+        : await api.deleteDisplayJingle(displayedStation.id, slot);
+      update({ jingles: next.jingles || {} });
+      flash(file ? "Jingle guardado" : "Jingle eliminado");
+    } catch (err: any) {
+      setError(err?.message || "No se pudo guardar el jingle");
+    } finally {
+      setJingleBusy(null);
+    }
+  };
+
   const setDisplayLanguages = (languages: Language[]) => {
     const next = (languages.length ? Array.from(new Set(languages)) : ["es"]) as Language[];
     update({ languages: next, language: next[0] });
@@ -291,9 +310,11 @@ export default function DisplayConfigPage() {
     }
     const seq = ++announceSeq.current;
     stopSpeaking();
+    let first = true;
     for (const lang of langs) {
       if (seq !== announceSeq.current) return; // se ha detenido o empezado otra
-      await announceTrain(train, announceConfig(), undefined, lang, type, answers);
+      await announceTrain(train, announceConfig(), undefined, lang, type, answers, { playPre: first });
+      first = false;
     }
   };
   const stopAnnouncement = () => {
@@ -871,6 +892,56 @@ export default function DisplayConfigPage() {
                         />
                         {label}
                       </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <p className="text-sm font-semibold text-slate-900">Jingles y audios de pre-anuncio</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Un sonido (OGG, Opus o MP3, hasta 5 MB) que suena justo antes de la voz en este display. Con varios idiomas suena una sola
+                  vez, antes del primero. Tiene prioridad sobre los audios del tipo de tren, del operador y de la estación. Se guarda al subirlo.
+                </p>
+                <div className="mt-3 space-y-3">
+                  {([
+                    ["train", "Antes de los trenes", "Embarque, salida, llegada…"],
+                    ["incident", "Antes de retrasos, cancelaciones y cambios de vía", "Si no hay, se usa el de los trenes."],
+                    ["general", "Antes de los avisos generales", "Línea amarilla, equipajes, prohibido fumar…"],
+                  ] as const).map(([slot, label, hint]) => {
+                    const url = displayedConfig?.jingles?.[slot];
+                    return (
+                      <div key={slot} className="rounded-lg border border-slate-200 bg-white p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-medium text-slate-800">{label}</p>
+                            <p className="text-xs text-slate-500">{hint}</p>
+                          </div>
+                          {url && (
+                            <button
+                              type="button"
+                              disabled={jingleBusy !== null}
+                              onClick={() => changeJingle(slot, null)}
+                              className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-50"
+                            >
+                              Quitar
+                            </button>
+                          )}
+                        </div>
+                        {url && <audio src={fileUrl(url) ?? undefined} controls className="mt-2 h-9 w-full" />}
+                        <input
+                          type="file"
+                          aria-label={`${label}: ${url ? "sustituir" : "subir"} audio`}
+                          accept=".ogg,.opus,.mp3,audio/ogg,audio/opus,audio/mpeg"
+                          disabled={jingleBusy !== null}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (file) changeJingle(slot, file);
+                          }}
+                          className="mt-2 block w-full text-xs text-slate-900 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white"
+                        />
+                        {jingleBusy === slot && <p className="mt-1 text-xs text-slate-500">Guardando…</p>}
+                      </div>
                     );
                   })}
                 </div>

@@ -573,8 +573,8 @@ for (const [lang, groups] of Object.entries(EXTRA)) {
 
 /** Probabilidad de que un tren lleve observación, según su estado. */
 export const OBSERVATION_CHANCE = {
-  Scheduled: 0.15,
-  Boarding: 0.2,
+  Scheduled: 0.3,
+  Boarding: 0.35,
   Delayed: 0.55,
   Cancelled: 0.6,
 };

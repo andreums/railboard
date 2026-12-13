@@ -464,6 +464,34 @@ Se registran altas, cambios y borrados de usuarios, organizaciones y membresías
 
 Tras 10 fallos por IP y usuario en 15 minutos, las peticiones de esa pareja responden 429 durante la ventana. El contador vive en memoria: un reinicio del backend lo reinicia.
 
+### Trenes aleatorios: variedad y regiones
+
+Admin → Trenes: «Generar 1 Tren», «Panel completo (8)» y la generación automática usan el mismo generador.
+
+- **Región:** el selector «Región de los trenes aleatorios» (y el de cada display, en Displays → Región de rutas) acepta una **comunidad autónoma**: salen todos los trenes que pasan por ella, sea cual sea su producto (Cercanías, Media Distancia, AVE, Avlo, Iryo, Ouigo…). Antes «Comunitat Valenciana» solo traía las Cercanías de València. La región de cada estación sale de `backend/src/data/estaciones.json`; las estaciones que no están ahí heredan la de su vecina en la línea. Las redes antiguas («Larga Distancia», «Media Distancia»…) siguen en la lista. Si no hay trenes que pasen a la vez por la estación del display y por la región, se usan todos los de la región.
+- **Estación del display:** si el display no se llama como una estación real (el «Display 2» por defecto), el tren se coloca en una estación cualquiera de su ruta (de la región, si hay), no siempre en la cabecera. Ponle a tu display el nombre de una estación real para que sus trenes salgan de ella.
+- **Variedad por tren:** los AVE/Avant/Iryo/Ouigo suelen ser semidirectos (paran en el 30–75 % de las estaciones), Media Distancia a veces, y las Cercanías paran en todas; algunos servicios son parciales y acaban en una estación intermedia; los números de tren se toman de cualquier posición de la serie de la ruta (antes se agotaban primero los 3–16 de referencia, y cada panel nuevo arrancaba igual); el siguiente en salir lleva a veces «Próxima salida»; más trenes llevan observación.
+- **Operadores:** cada ruta pesa 1/√(rutas de su operador), así que Iryo y Ouigo salen sin quitar a Renfe, y un operador ya repetido en el panel pesa algo menos. Medido con 300 trenes en un display de la Comunitat Valenciana: 254 Renfe, 18 históricos, 17 Ouigo y 11 Iryo, porque hay pocas rutas suyas. **Límite de los datos:** solo hay 10 rutas que no son de Renfe (5 de Iryo y 5 de Ouigo, todas con cabecera en Madrid); para más operadores o más corredores hay que añadir sus rutas a `backend/src/data/railboard_routes.json`.
+- **Históricos:** los trenes históricos (Estrella, Talgo antiguos…) salen poco (peso 0,15) salvo que elijas la región «Históricos Renfe», donde salen todos con el mismo peso.
+- **Estaciones de Portugal y Francia** (Viana do Castelo, Perpignan, Marseille…) no pertenecen a ninguna comunidad: un tren Vigo–Oporto cuenta para Galicia por Vigo, pero no por Oporto.
+- **Pronunciación:** la voz dice «Irio» y «Uigo» para Iryo y Ouigo (en pantalla se sigue viendo IRYO y OUIGO). Se aplica en castellano, catalán, valenciano, gallego y euskera; está en `PRONUNCIATIONS` de `frontend/src/lib/tts.ts`.
+
+### Jingles y audios de pre-anuncio por display
+
+Displays → (el display) → «Jingles y audios de pre-anuncio». Tres huecos, cada uno con su audio (OGG, Opus o MP3, hasta 5 MB), que suena justo antes de la voz:
+
+| Hueco | Suena antes de |
+|---|---|
+| Trenes | embarque, salida, llegada… |
+| Incidencias | retrasos, cancelaciones y cambios de vía (si no hay, se usa el de trenes) |
+| Avisos generales | línea amarilla, equipajes, prohibido fumar… |
+
+- Se suben y se quitan al momento, sin pulsar «Guardar». Subir otro sustituye al anterior y borra su archivo.
+- Tienen prioridad sobre los audios de pre-aviso del tipo de tren, del operador y de la estación (que siguen funcionando si el display no tiene jingle).
+- Con varios idiomas suena **una vez**, antes del primero. Si el archivo falla o tarda más de 20 s, la voz sigue igual.
+- Se sirven desde `/uploads` como el resto de audios; se valida el contenido real del archivo (no basta la extensión). Guardar la configuración del display desde una pantalla abierta antes no los borra.
+- No se pueden poner URLs externas: solo archivos subidos al servidor.
+
 ### Mover logos y tipos de tren entre instalaciones
 
 En la instalación de origen (por ejemplo, tu Mac): **Admin → Importación de datos → Exportar logos y tipos (.zip)**. En la de destino (la VPS): **Importar logos (.zip)** con ese archivo.
@@ -509,7 +537,7 @@ https://TU-DOMINIO/display/<uuid>
   - **Estado «Próxima salida»:** al poner un tren en ese estado suena al momento el aviso de 5 min. Si ya sonó por reloj, o al revés, no se repite para la misma hora de salida.
   - **Embarque, retraso, cancelación y cambio de vía** (este último con el sector).
 - **Avisos generales aleatorios:** en el mismo bloque, «Avisos generales aleatorios» hace sonar de vez en cuando un aviso de estación o andén que no depende de ningún tren: línea amarilla, esperar a que pare el tren, dejar salir antes de entrar, hueco con el andén, no cruzar las vías, vigilar a los niños, equipaje desatendido, conservar el billete, **billete obligatorio**, **prohibido fumar en las instalaciones**, objetos personales, ayuda a personas con movilidad reducida y despedida. Se eligen al azar sin repetir el último, cada X minutos (1–120, ±30 % para que no suene como un reloj), en todos los idiomas del display y con sus voces. Puedes limitarlo a «Andén» o «Estación». Usan la misma cola que los trenes y no pisan un anuncio en curso. Los textos están en `frontend/src/lib/ambientAnnouncements.ts`.
-- **Pausa entre tren y destino:** las plantillas por defecto llevan una coma tras el tren («Cercanías C-3, con destino a Buñol…») para que la voz haga una pausa. Las que hayas personalizado se respetan tal cual.
+- **Estilo ADIF de las plantillas (es, ca, va):** las plantillas por defecto siguen el Manual de megafonía de Adif (rev. 2, 2019): «AVE Renfe, destino Barcelona Sants, con salida a las 14 horas y 30 minutos, vía 1, sector A». Cada dato va separado por una coma para que la voz haga una pausa. El número de tren **solo se dice en retrasos y cancelaciones** («AVE Renfe 5410, destino Valencia, … queda sin servicio en esta estación»), como indica el manual. Las copias guardadas de las plantillas anteriores (con o sin coma) se actualizan solas; las que hayas personalizado no se tocan. Inglés, francés, euskera y gallego no cambian.
 - **Plantillas:** el aviso de 5 min es el tipo «Salida próxima» en Admin → Voz y locuciones; el de 1 min es «A punto de salir». Las plantillas que ya personalizaste se respetan.
 - **Displays que ya guardaron la lista de eventos:** conservan la que tenían; marca los dos nuevos (5 min y 1 min) en su configuración.
 - **Cómo arrancar:** abre la URL en Chrome o Edge y toca una vez «Toca para activar la megafonía automática». Los navegadores no dejan sonar audio sin un gesto previo.

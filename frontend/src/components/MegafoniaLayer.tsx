@@ -4,7 +4,8 @@ import { Volume2, VolumeX } from "lucide-react";
 import type { BoardData } from "../hooks/useBoardData";
 import type { Train } from "../lib/api";
 import { announcementFor, announcementKey, minutesUntil, snapOf, timedAnnouncementFor, type TrainSnap } from "../lib/autoAnnounce";
-import { announceTrain, getAnnouncementTemplate, getVoiceURIForLanguage, loadVoiceSettings, placeholdersToAsk, resolveDisplayLanguage, speak, stopSpeaking, type AnnouncementType } from "../lib/tts";
+import { announceTrain, displayJingle, getAnnouncementTemplate, playJingle, getVoiceURIForLanguage, loadVoiceSettings, placeholdersToAsk, resolveDisplayLanguage, speak, stopSpeaking, type AnnouncementType } from "../lib/tts";
+
 import { ambientText, nextAmbientDelayMs, normalizeMinutes, pickAmbient, type AmbientScope } from "../lib/ambientAnnouncements";
 
 const LAST_DISPLAY_KEY = "rb-last-display";
@@ -77,6 +78,9 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
             queue.current = queue.current.then(async () => {
               const { config, displayLanguages } = dataRef.current;
               const langs = displayLanguages.length > 0 ? displayLanguages : [resolveDisplayLanguage(config as any)];
+              // Jingle de los avisos generales (una vez, antes del primer idioma)
+              const jingle = displayJingle(config as any, "general");
+              if (jingle) await playJingle(jingle, loadVoiceSettings(config as any).volume ?? 1);
               for (const lang of langs) {
                 const l = resolveDisplayLanguage(config as any, lang);
                 const vs = { ...loadVoiceSettings(config as any), voiceURI: getVoiceURIForLanguage(config as any, l) };
@@ -118,13 +122,15 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
     queue.current = queue.current.then(async () => {
       const { config, displayLanguages } = dataRef.current;
       const langs = displayLanguages.length > 0 ? displayLanguages : [resolveDisplayLanguage(config as any)];
+      let jinglePlayed = false; // el jingle suena solo antes del primer idioma que se diga de verdad
       for (const lang of langs) {
         // Sin paradas conocidas, el anuncio de 5 min usa la plantilla normal de salida.
         const effective: AnnouncementType = type === "pre_departure" && !(tr.stops && tr.stops.length > 0) ? "departures" : type;
         const template = getAnnouncementTemplate(config as any, effective, lang);
         // Las plantillas que piden datos a mano no se pueden anunciar solas.
         if (placeholdersToAsk(template, tr as any, lang, effective).length > 0) continue;
-        await announceTrain(tr as any, config as any, undefined, lang, effective);
+        await announceTrain(tr as any, config as any, undefined, lang, effective, {}, { playPre: !jinglePlayed });
+        jinglePlayed = true;
       }
     }).catch(() => {});
   };

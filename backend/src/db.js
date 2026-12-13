@@ -501,6 +501,24 @@ const normalizeDisplayLanguages = (value, fallbackLanguage = "es") => {
 // Eventos que la megafonía automática puede anunciar por su cuenta.
 export const AUTO_ANNOUNCE_EVENTS = ["pre_departure", "ready_to_depart", "boarding", "delay", "cancelled", "platform_change"];
 
+// Jingles / audios de pre-anuncio de un display: uno por tipo de aviso.
+//   train    antes de los anuncios de trenes
+//   incident antes de retrasos, cancelaciones y cambios de vía (si no hay, se usa «train»)
+//   general  antes de los avisos generales de estación y andén
+export const JINGLE_SLOTS = ["train", "incident", "general"];
+
+const normalizeJingles = (value) => {
+  let raw = value;
+  if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = null; } }
+  const out = {};
+  for (const slot of JINGLE_SLOTS) {
+    const url = raw && typeof raw === "object" ? raw[slot] : null;
+    // Solo archivos propios subidos al servidor: nunca una URL externa.
+    if (typeof url === "string" && /^\/uploads\/[\w.-]+$/.test(url)) out[slot] = url;
+  }
+  return out;
+};
+
 const normalizeAutoAnnounce = (config) => {
   const raw = config?.autoAnnounceEvents;
   let list = raw;
@@ -511,6 +529,7 @@ const normalizeAutoAnnounce = (config) => {
   return {
     autoAnnounce: config?.autoAnnounce === true || config?.autoAnnounce === "true" || config?.autoAnnounce === 1,
     autoAnnounceEvents: events,
+    jingles: normalizeJingles(config?.jingles),
     // Avisos generales aleatorios de estación/andén (no ligados a ningún tren)
     randomAnnounce: config?.randomAnnounce === true || config?.randomAnnounce === "true" || config?.randomAnnounce === 1,
     randomAnnounceMinutes: Math.min(120, Math.max(1, Math.round(Number(config?.randomAnnounceMinutes)) || 10)),

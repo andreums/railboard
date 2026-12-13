@@ -55,3 +55,26 @@ export function nextTrainNumber(routeNumbers, used, rng = Math.random) {
   }
   return String(start).padStart(width, "0");
 }
+
+/**
+ * Como nextTrainNumber, pero sin agotar siempre primero los pocos números de referencia de
+ * la ruta (con ellos, cada panel nuevo arrancaba con los mismos): el 80 % de las veces toma
+ * una posición cualquiera de la serie (semilla + paso·k, con la misma paridad y anchura).
+ */
+export function pickTrainNumber(routeNumbers, used, rng = Math.random) {
+  const usedSet = used instanceof Set ? used : new Set(used);
+  const seeds = (routeNumbers || []).map(String).filter((n) => /^\d+$/.test(n));
+  if (!seeds.length) return nextTrainNumber(routeNumbers, usedSet, rng);
+  const free = seeds.filter((n) => !usedSet.has(n));
+  if (free.length && rng() < 0.2) return free[Math.floor(rng() * free.length)];
+  const width = Math.max(...seeds.map((n) => n.length));
+  const max = 10 ** width;
+  const step = seriesStep(seeds);
+  for (let i = 0; i < 80; i++) {
+    const base = Number(seeds[Math.floor(rng() * seeds.length)]);
+    const value = (base + step * (1 + Math.floor(rng() * 60))) % max;
+    const candidate = String(value).padStart(width, "0");
+    if (!usedSet.has(candidate)) return candidate;
+  }
+  return nextTrainNumber(routeNumbers, usedSet, rng);
+}

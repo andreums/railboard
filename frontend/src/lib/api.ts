@@ -222,6 +222,8 @@ export type Config = {
   autoAnnounce?: boolean;
   /** Eventos que anuncia: pre_departure (5 min antes) | ready_to_depart (1 min antes) | boarding | delay | cancelled | platform_change. */
   autoAnnounceEvents?: string[];
+  /** Jingles / audios de pre-anuncio de este display (URLs /uploads/…). */
+  jingles?: Partial<Record<"train" | "incident" | "general", string>>;
   /** Avisos generales aleatorios (andén/estación) cada X minutos aproximadamente. */
   randomAnnounce?: boolean;
   randomAnnounceMinutes?: number;
@@ -394,11 +396,16 @@ export const api = {
   deleteTrain: (id: number) => json(`/trains/${id}`, { method: "DELETE" }),
   clearTrains: (stationId?: number) =>
     json(stationId != null ? `/trains?station_id=${stationId}` : "/trains", { method: "DELETE", headers: { "X-Confirm": "yes" } }),
-  /** Genera un tren; con `routeCode`, de esa ruta (si no, una al azar de las que pasan por el display). */
-  generateRandomTrain: (stationId?: number, routeCode?: string): Promise<Train> =>
+  /** Genera un tren; con `routeCode`, de esa ruta; con `region`, de las rutas que pasan por esa región (si no, una al azar de las del display). */
+  generateRandomTrain: (stationId?: number, routeCode?: string, region?: string): Promise<Train> =>
     json("/generate-random-train", {
       method: "POST",
-      body: JSON.stringify({ ...(stationId != null ? { station_id: stationId } : {}), ...(routeCode ? { route_code: routeCode } : {}) }),
+      body: JSON.stringify({
+        ...(stationId != null ? { station_id: stationId } : {}),
+        ...(routeCode ? { route_code: routeCode } : {}),
+        // Región para esta generación (comunidad autónoma o red); si no, la del display.
+        ...(region ? { region } : {}),
+      }),
     }),
   generateTrainFromRoute: (code: string, options?: { operator_id?: number; observations?: string }): Promise<Train> =>
     json(`/trains/from-route/${encodeURIComponent(code)}`, { method: "POST", body: JSON.stringify(options || {}) }),
@@ -528,6 +535,21 @@ export const api = {
     return authFetch(`/stations/${id}/pre-announce`, { method: "POST", body: fd }).then((r) => r.json());
   },
   deleteStationPre: (id: number) => authFetch(`/stations/${id}/pre-announce`, { method: "DELETE" }),
+  /** Sube el jingle de un display para un tipo de aviso (OGG, Opus o MP3, máx. 5 MB). Devuelve la configuración. */
+  uploadDisplayJingle: async (stationId: number, slot: "train" | "incident" | "general", file: File): Promise<Config> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const r = await authFetch(`/stations/${stationId}/jingles/${slot}`, { method: "POST", body: fd });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body?.error || `HTTP ${r.status}`);
+    return body as Config;
+  },
+  deleteDisplayJingle: async (stationId: number, slot: "train" | "incident" | "general"): Promise<Config> => {
+    const r = await authFetch(`/stations/${stationId}/jingles/${slot}`, { method: "DELETE" });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body?.error || `HTTP ${r.status}`);
+    return body as Config;
+  },
 
   seedTrains: (): Promise<Train[]> => json("/seed-trains", { method: "POST" }),
 

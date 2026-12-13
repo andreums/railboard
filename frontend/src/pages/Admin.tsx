@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, useRef } from "react";
 import { Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin, Monitor, Palette, Mic, Volume2, GitBranch, X, Info, Settings, Compass, Plus, LayoutList, MonitorSmartphone, Trash2, FileText, Pin, CheckCircle2, XCircle, RefreshCw, ExternalLink, Zap } from "lucide-react";
 import { DISPLAY_STYLE_OPTIONS, usesScreenPlatform } from "../lib/displayStyles";
 import { api, connectWS, fileUrl, type Config, type Place, type Train, type Route, type Operator, type TrainType, type Station, type DisplaySummary } from "../lib/api";
-import { fetchNetworks, fetchStations, reloadRailwayRoutes, type RailwayReloadStats } from "../services/routeApi";
+import { fetchNetworks, fetchRegions, fetchStations, reloadRailwayRoutes, type RailwayReloadStats } from "../services/routeApi";
 import GenerationPanel from "../components/admin/GenerationPanel";
 import LogoImportPanel from "../components/admin/LogoImportPanel";
 import ServicesPanel from "../components/admin/ServicesPanel";
@@ -581,7 +581,7 @@ export default function Admin() {
     if (autoGen) {
       autoRef.current = window.setInterval(async () => {
         try {
-          await api.generateRandomTrain(selectedTrainStationId ?? undefined);
+          await api.generateRandomTrain(selectedTrainStationId ?? undefined, undefined, localStorage.getItem("rb-gen-region") || undefined);
           await refreshLive();
         } catch (e: any) {
           // No reintentar en silencio: se detiene y se avisa una sola vez.
@@ -649,9 +649,18 @@ export default function Admin() {
   };
 
   const [genRouteCode, setGenRouteCode] = useState("");
+  // Región para generar (vacío = la del display). Se recuerda entre visitas.
+  const [genRegion, setGenRegion] = useState(() => localStorage.getItem("rb-gen-region") || "");
+  const [genRegions, setGenRegions] = useState<string[]>([]);
+  useEffect(() => {
+    fetchRegions().then(setGenRegions).catch(() => setGenRegions([]));
+  }, []);
+  useEffect(() => {
+    localStorage.setItem("rb-gen-region", genRegion);
+  }, [genRegion]);
   const handleGenerateRandomTrain = async () => {
     try {
-      await api.generateRandomTrain(selectedTrainStationId ?? undefined, genRouteCode || undefined);
+      await api.generateRandomTrain(selectedTrainStationId ?? undefined, genRouteCode || undefined, genRegion || undefined);
       await refreshLive();
       showNotification("success", "Tren generado", "Nuevo tren agregado al panel");
     } catch (err: any) {
@@ -691,7 +700,7 @@ export default function Admin() {
     try {
       await api.clearTrains(selectedTrainStationId ?? undefined);
       for (let i = 0; i < 8; i++) {
-        await api.generateRandomTrain(selectedTrainStationId ?? undefined);
+        await api.generateRandomTrain(selectedTrainStationId ?? undefined, undefined, genRegion || undefined);
       }
       await refreshLive();
       showNotification("success", "Panel generado", "8 trenes con horarios escalonados");
@@ -1669,7 +1678,8 @@ export default function Admin() {
                                   onChange={(e) => updateDisplayConfig(s.id, { routeRegion: e.target.value })}
                                 >
                                   <option value="">Todas las regiones</option>
-                                  {routeRegions.map((region) => (
+                                  {/* Las del servidor (comunidades autónomas y redes) y, si hace falta, la ya guardada */}
+                                  {Array.from(new Set([...genRegions, ...(cfg.routeRegion ? [cfg.routeRegion] : [])])).map((region) => (
                                     <option key={region} value={region}>{region}</option>
                                   ))}
                                 </select>
@@ -1932,6 +1942,23 @@ export default function Admin() {
                       >
                         <Plus size={16} aria-hidden="true" /> Añadir tren manual
                       </button>
+                      <div className="sm:col-span-2">
+                        <label htmlFor="gen-region" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Región de los trenes aleatorios</label>
+                        <select
+                          id="gen-region"
+                          value={genRegion}
+                          onChange={(e) => setGenRegion(e.target.value)}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        >
+                          <option value="">La del display (o cualquiera)</option>
+                          {genRegions.map((region) => (
+                            <option key={region} value={region}>{region}</option>
+                          ))}
+                        </select>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Una comunidad autónoma incluye todos los trenes que pasan por ella: Cercanías, Media Distancia y alta velocidad (Renfe, Iryo, Ouigo…).
+                        </p>
+                      </div>
                       <div className="sm:col-span-2">
                         <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Ruta para «Generar 1 Tren»</label>
                         <RoutePicker
