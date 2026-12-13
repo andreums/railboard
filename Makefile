@@ -1,6 +1,8 @@
 # RailBoard — instalación y despliegue por entorno.
 #
-#   make install            instala dependencias y crea .env.<entorno> desde la plantilla
+#   make dev-install        prepara el entorno dev (dependencias + .env.dev)
+#   make stg-install        prepara el entorno stg (dependencias + .env.stg)
+#   make prod-install       prepara el entorno prod (dependencias + .env.prod)
 #   make dev | stg | prod   despliega ese entorno (build + up)
 #   make ENV=stg status     estado de un entorno concreto
 #
@@ -25,7 +27,7 @@ PROJECT  := railboard-$(ENV)
 COMPOSE  := docker compose -p $(PROJECT) --env-file $(ENV_FILE) -f docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help install check-tools env-file deps test build dev stg prod up down restart logs ps status backup
+.PHONY: help install dev-install stg-install prod-install check-tools env-file deps test build dev stg prod up down restart logs ps status backup
 
 help: ## Muestra los comandos disponibles
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -55,6 +57,15 @@ deps: ## Instala dependencias de backend y frontend (npm ci)
 
 install: check-tools deps env-file ## Instala todo y prepara .env.<ENV>
 	@echo "Instalación lista para ENV=$(ENV)."
+
+dev-install: ## Prepara el entorno dev (no despliega)
+	@$(MAKE) --no-print-directory ENV=dev install
+
+stg-install: ## Prepara el entorno stg (no despliega)
+	@$(MAKE) --no-print-directory ENV=stg install
+
+prod-install: ## Prepara el entorno prod (no despliega)
+	@$(MAKE) --no-print-directory ENV=prod install
 
 test: ## Ejecuta los tests de backend y frontend
 	cd backend && npx vitest run
