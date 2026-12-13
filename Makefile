@@ -27,7 +27,7 @@ PROJECT  := railboard-$(ENV)
 COMPOSE  := docker compose -p $(PROJECT) --env-file $(ENV_FILE) -f docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev-install stg-install prod-install check-tools env-file deps test build dev stg prod up down restart logs ps status backup
+.PHONY: help install dev-install stg-install prod-install email-test dev-email-test stg-email-test prod-email-test check-tools env-file deps test build dev stg prod up down restart logs ps status backup
 
 help: ## Muestra los comandos disponibles
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -66,6 +66,20 @@ stg-install: ## Prepara el entorno stg (no despliega)
 
 prod-install: ## Prepara el entorno prod (no despliega)
 	@$(MAKE) --no-print-directory ENV=prod install
+
+email-test: ## Envía un correo de prueba con la SMTP del entorno: make ENV=stg email-test TO=correo@dominio
+	@[ -n "$(TO)" ] || { echo "Indica destinatario: make ENV=$(ENV) email-test TO=correo@dominio"; exit 1; }
+	@[ -f $(ENV_FILE) ] || { echo "Falta $(ENV_FILE). Ejecuta make $(ENV)-install"; exit 1; }
+	set -a; . ./$(ENV_FILE); set +a; cd backend && node src/scripts/test-mail.js "$(TO)"
+
+dev-email-test: ## Prueba de correo en dev: make dev-email-test TO=correo@dominio
+	@$(MAKE) --no-print-directory ENV=dev TO="$(TO)" email-test
+
+stg-email-test: ## Prueba de correo en stg: make stg-email-test TO=correo@dominio
+	@$(MAKE) --no-print-directory ENV=stg TO="$(TO)" email-test
+
+prod-email-test: ## Prueba de correo en prod: make prod-email-test TO=correo@dominio
+	@$(MAKE) --no-print-directory ENV=prod TO="$(TO)" email-test
 
 test: ## Ejecuta los tests de backend y frontend
 	cd backend && npx vitest run
