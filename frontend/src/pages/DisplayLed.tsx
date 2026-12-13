@@ -23,14 +23,14 @@ const RED_LED = "#FF4A3D";
 const GREEN = "#0B9A5B";
 
 /** Textos de observaciones por idioma (como el panel real). */
-const REMARKS: Record<string, { delayed: string; expected: string; cancelled: string; boarding: string; bus: string }> = {
-  es: { delayed: "DEMORADO", expected: "ESTIMADO", cancelled: "CANCELADO", boarding: "EMBARQUE", bus: "POR CARRETERA" },
-  ca: { delayed: "RETARDAT", expected: "ESTIMAT", cancelled: "CANCEL·LAT", boarding: "EMBARCAMENT", bus: "PER CARRETERA" },
-  va: { delayed: "RETARDAT", expected: "ESTIMAT", cancelled: "CANCEL·LAT", boarding: "EMBARCAMENT", bus: "PER CARRETERA" },
-  en: { delayed: "DELAYED", expected: "EXPECTED", cancelled: "CANCELLED", boarding: "BOARDING", bus: "BY ROAD" },
-  fr: { delayed: "RETARDE", expected: "PREVU", cancelled: "SUPPRIME", boarding: "EMBARQUEMENT", bus: "PAR AUTOCAR" },
-  eu: { delayed: "ATZERATUA", expected: "AURREIKUSIA", cancelled: "BERTAN BEHERA", boarding: "IGOTZEN", bus: "ERREPIDEZ" },
-  gl: { delayed: "ATRASADO", expected: "ESTIMADO", cancelled: "CANCELADO", boarding: "EMBARQUE", bus: "POR ESTRADA" },
+const REMARKS: Record<string, { delayed: string; expected: string; cancelled: string; boarding: string; next: string; bus: string }> = {
+  es: { delayed: "DEMORADO", expected: "ESTIMADO", cancelled: "CANCELADO", boarding: "EMBARQUE", next: "PROXIMA SALIDA", bus: "POR CARRETERA" },
+  ca: { delayed: "RETARDAT", expected: "ESTIMAT", cancelled: "CANCEL·LAT", boarding: "EMBARCAMENT", next: "PROPERA SORTIDA", bus: "PER CARRETERA" },
+  va: { delayed: "RETARDAT", expected: "ESTIMAT", cancelled: "CANCEL·LAT", boarding: "EMBARCAMENT", next: "PROXIMA EIXIDA", bus: "PER CARRETERA" },
+  en: { delayed: "DELAYED", expected: "EXPECTED", cancelled: "CANCELLED", boarding: "BOARDING", next: "NEXT DEPARTURE", bus: "BY ROAD" },
+  fr: { delayed: "RETARDE", expected: "PREVU", cancelled: "SUPPRIME", boarding: "EMBARQUEMENT", next: "PROCHAIN DEPART", bus: "PAR AUTOCAR" },
+  eu: { delayed: "ATZERATUA", expected: "AURREIKUSIA", cancelled: "BERTAN BEHERA", boarding: "IGOTZEN", next: "HURRENGO IRTEERA", bus: "ERREPIDEZ" },
+  gl: { delayed: "ATRASADO", expected: "ESTIMADO", cancelled: "CANCELADO", boarding: "EMBARQUE", next: "PROXIMA SAIDA", bus: "POR ESTRADA" },
 };
 
 /** Cabeceras de columna: idioma en pantalla + inglés debajo. */
@@ -132,6 +132,7 @@ function remarkFor(train: Train, lang: Language): { text: string; blink?: boolea
       : { text: r.delayed };
   }
   if (train.status === "Boarding") return { text: r.boarding, blink: true };
+  if (train.status === "NextDeparture") return { text: r.next, blink: true };
   if (train.observations?.trim()) return { text: fitWords(ledText(train.observations), 15) };
   return { text: "" };
 }

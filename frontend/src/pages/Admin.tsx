@@ -35,6 +35,7 @@ function tabFromHash(): TabType {
 /** Etiquetas y colores de estado: mismo significado en todo el panel. */
 const TRAIN_STATUS: Record<string, { label: string; className: string }> = {
   Scheduled: { label: "Programado", className: "bg-slate-100 text-slate-700" },
+  NextDeparture: { label: "Próxima salida", className: "bg-sky-50 text-sky-800" },
   Boarding: { label: "Embarcando", className: "bg-teal-50 text-teal-800" },
   Delayed: { label: "Retrasado", className: "bg-amber-100 text-amber-800" },
   Advanced: { label: "Adelantado", className: "bg-blue-50 text-blue-900" },
@@ -3185,6 +3186,7 @@ export default function Admin() {
                   onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value as Train["status"] })}
                 >
                   <option value="Scheduled">Programado</option>
+                  <option value="NextDeparture">Próxima salida</option>
                   <option value="Boarding">Embarque</option>
                   <option value="Departed">Salido</option>
                   <option value="Delayed">Retrasado</option>

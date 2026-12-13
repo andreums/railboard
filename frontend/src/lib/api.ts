@@ -133,7 +133,7 @@ export type Train = {
   custom_icon_url?: string | null;
   custom_icon_file?: File;
   status:
-  | "Scheduled" | "Boarding" | "Delayed"
+  | "Scheduled" | "NextDeparture" | "Boarding" | "Delayed"
   | "Departed" | "Arrived" | "Cancelled";
 };
 
@@ -218,7 +218,7 @@ export type ServiceStop = {
 export type Config = {
   /** Megafonía automática de este display: anuncia sola los cambios de sus trenes. */
   autoAnnounce?: boolean;
-  /** Eventos que anuncia: boarding | delay | cancelled | platform_change. */
+  /** Eventos que anuncia: pre_departure (5 min antes) | ready_to_depart (1 min antes) | boarding | delay | cancelled | platform_change. */
   autoAnnounceEvents?: string[];
   station_name: string;
   mode: "departures" | "arrivals";

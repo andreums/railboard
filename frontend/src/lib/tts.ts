@@ -58,16 +58,17 @@ type Configish = {
 };
 
 /** Tipos de anuncio de un tren: cada idioma tiene una plantilla para cada uno. */
-export const ANNOUNCEMENT_TYPES = ["departures", "arrivals", "approaching", "arriving", "at_platform", "standing_by", "ready_for_boarding", "boarding", "ready_to_depart", "imminent_departure", "departing", "departed", "delay", "cancelled", "platform_change", "terminates_here", "ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure"] as const;
+export const ANNOUNCEMENT_TYPES = ["departures", "pre_departure", "arrivals", "approaching", "arriving", "at_platform", "standing_by", "ready_for_boarding", "boarding", "ready_to_depart", "imminent_departure", "departing", "departed", "delay", "cancelled", "platform_change", "terminates_here", "ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure"] as const;
 export type AnnouncementType = (typeof ANNOUNCEMENT_TYPES)[number];
 /** Grupos para mostrar los tipos en el admin (el primero, abierto). */
 export const ANNOUNCEMENT_GROUPS: { label: string; types: AnnouncementType[] }[] = [
-  { label: "Habituales", types: ["departures", "arrivals", "delay", "cancelled", "platform_change"] },
+  { label: "Habituales", types: ["departures", "pre_departure", "arrivals", "delay", "cancelled", "platform_change"] },
   { label: "En andén", types: ["approaching", "arriving", "at_platform", "standing_by", "ready_for_boarding", "boarding", "ready_to_depart", "imminent_departure", "departing", "departed", "terminates_here"] },
   { label: "Larga distancia", types: ["ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure"] },
 ];
 export const ANNOUNCEMENT_TYPE_LABELS: Record<AnnouncementType, string> = {
   departures: "Salida",
+  pre_departure: "Salida próxima (5 min antes, con paradas)",
   arrivals: "Llegada",
   delay: "Retraso",
   cancelled: "Cancelación",
@@ -78,7 +79,7 @@ export const ANNOUNCEMENT_TYPE_LABELS: Record<AnnouncementType, string> = {
   standing_by: "Estacionado",
   ready_for_boarding: "Preparados para embarcar",
   boarding: "Embarque",
-  ready_to_depart: "A punto de salir",
+  ready_to_depart: "A punto de salir (1 min antes)",
   imminent_departure: "Salida inmediata",
   departing: "Saliendo",
   departed: "Ha salido",
@@ -93,10 +94,11 @@ export type AnnouncementTemplates = Record<AnnouncementType, string>;
 const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   es: {
     departures: "{service} {number} con destino a {destination}, efectuará su salida por vía {platform}, sector {sector}.",
+    pre_departure: "{service} {number} con destino a {destination}, con paradas en {stops}, efectuará su salida por vía {platform}, sector {sector}.",
     arrivals: "{service} {number} procedente de {origin}, efectuará su entrada por vía {platform}, sector {sector}.",
     delay: "{service} {number} con destino a {destination}, con salida prevista a las {time}, circula con un retraso aproximado de {delay} minutos. Rogamos disculpen las molestias.",
     cancelled: "{service} {number} con destino a {destination}, con salida prevista a las {time}, ha sido cancelado. Rogamos disculpen las molestias.",
-    platform_change: "Cambio de vía. {service} {number} con destino a {destination} efectuará su salida por vía {platform}.",
+    platform_change: "Cambio de vía. {service} {number} con destino a {destination} efectuará su salida por vía {platform}, sector {sector}.",
     approaching: "{service} {number} con destino a {destination} va a efectuar su entrada por vía {platform}. Por favor, aléjense del borde del andén.",
     arriving: "{service} {number} procedente de {origin} está efectuando su entrada por vía {platform}. Por favor, aléjense del borde del andén.",
     at_platform: "{service} {number} con destino a {destination} se encuentra estacionado en vía {platform}.",
@@ -115,10 +117,11 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   },
   ca: {
     departures: "{service} {number} amb destinació {destination}, efectuarà la sortida per la via {platform}, sector {sector}.",
+    pre_departure: "{service} {number} amb destinació {destination}, amb parades a {stops}, efectuarà la sortida per la via {platform}, sector {sector}.",
     arrivals: "{service} {number} procedent de {origin}, efectuarà l'entrada per la via {platform}, sector {sector}.",
     delay: "{service} {number} amb destinació {destination}, amb sortida prevista a les {time}, circula amb un retard aproximat de {delay} minuts. Disculpin les molèsties.",
     cancelled: "{service} {number} amb destinació {destination}, amb sortida prevista a les {time}, ha estat cancel·lat. Disculpin les molèsties.",
-    platform_change: "Canvi de via. {service} {number} amb destinació {destination} efectuarà la sortida per la via {platform}.",
+    platform_change: "Canvi de via. {service} {number} amb destinació {destination} efectuarà la sortida per la via {platform}, sector {sector}.",
     approaching: "{service} {number} amb destinació {destination} efectuarà l'entrada per la via {platform}. Si us plau, allunyin-se de la vora de l'andana.",
     arriving: "{service} {number} procedent de {origin} està efectuant l'entrada per la via {platform}. Si us plau, allunyin-se de la vora de l'andana.",
     at_platform: "{service} {number} amb destinació {destination} es troba estacionat a la via {platform}.",
@@ -137,10 +140,11 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   },
   va: {
     departures: "{service} {number} amb destinació {destination}, efectuarà l'eixida per la via {platform}, sector {sector}.",
+    pre_departure: "{service} {number} amb destinació {destination}, amb parades a {stops}, efectuarà l'eixida per la via {platform}, sector {sector}.",
     arrivals: "{service} {number} procedent de {origin}, efectuarà l'entrada per la via {platform}, sector {sector}.",
     delay: "{service} {number} amb destinació {destination}, amb eixida prevista a les {time}, circula amb un retard aproximat de {delay} minuts. Disculpen les molèsties.",
     cancelled: "{service} {number} amb destinació {destination}, amb eixida prevista a les {time}, ha estat cancel·lat. Disculpen les molèsties.",
-    platform_change: "Canvi de via. {service} {number} amb destinació {destination} efectuarà l'eixida per la via {platform}.",
+    platform_change: "Canvi de via. {service} {number} amb destinació {destination} efectuarà l'eixida per la via {platform}, sector {sector}.",
     approaching: "{service} {number} amb destinació {destination} efectuarà l'entrada per la via {platform}. Si us plau, allunyen-se de la vora de l'andana.",
     arriving: "{service} {number} procedent de {origin} està efectuant l'entrada per la via {platform}. Si us plau, allunyen-se de la vora de l'andana.",
     at_platform: "{service} {number} amb destinació {destination} es troba estacionat a la via {platform}.",
@@ -159,10 +163,11 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   },
   en: {
     departures: "{service} {number} to {destination} will depart from platform {platform}, sector {sector}.",
+    pre_departure: "{service} {number} to {destination}, calling at {stops}, will depart from platform {platform}, sector {sector}.",
     arrivals: "{service} {number} from {origin} will arrive at platform {platform}, sector {sector}.",
     delay: "{service} {number} to {destination} is running approximately {delay} minutes late. We apologise for the inconvenience.",
     cancelled: "{service} {number} to {destination} has been cancelled. We apologise for the inconvenience.",
-    platform_change: "Platform change. {service} {number} to {destination} will depart from platform {platform}.",
+    platform_change: "Platform change. {service} {number} to {destination} will depart from platform {platform}, sector {sector}.",
     approaching: "The next train to arrive is {service} {number} to {destination}, at platform {platform}, sector {sector}.",
     arriving: "{service} {number} from {origin} is now arriving at platform {platform}, sector {sector}.",
     at_platform: "{service} {number} to {destination} is at platform {platform}.",
@@ -181,10 +186,11 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   },
   fr: {
     departures: "{service} {number} à destination de {destination} partira voie {platform}, secteur {sector}.",
+    pre_departure: "{service} {number} à destination de {destination}, avec arrêts à {stops}, partira voie {platform}, secteur {sector}.",
     arrivals: "{service} {number} en provenance de {origin} arrivera voie {platform}, secteur {sector}.",
     delay: "{service} {number} à destination de {destination} circule avec un retard d'environ {delay} minutes. Nous vous prions de nous excuser.",
     cancelled: "{service} {number} à destination de {destination} est supprimé. Nous vous prions de nous excuser.",
-    platform_change: "Changement de voie. {service} {number} à destination de {destination} partira voie {platform}.",
+    platform_change: "Changement de voie. {service} {number} à destination de {destination} partira voie {platform}, secteur {sector}.",
     approaching: "Prochaine arrivée : {service} {number} à destination de {destination}, voie {platform}, secteur {sector}.",
     arriving: "{service} {number} en provenance de {origin} entre en gare voie {platform}, secteur {sector}.",
     at_platform: "{service} {number} à destination de {destination} est à quai voie {platform}.",
@@ -203,10 +209,11 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   },
   eu: {
     departures: "{destination} helmuga duen {service} {number} trena {platform} bidetik irtengo da, {sector} sektorean.",
+    pre_departure: "{destination} helmuga duen {service} {number} trena, {stops} geltokietan geldituz, {platform} bidetik irtengo da, {sector} sektorean.",
     arrivals: "{origin}tik datorren {service} {number} trena {platform} bidetik iritsiko da, {sector} sektorean.",
     delay: "{destination} helmuga duen {service} {number} trenak {delay} minutu inguruko atzerapena du. Barkatu eragozpenak.",
     cancelled: "{destination} helmuga duen {service} {number} trena bertan behera geratu da. Barkatu eragozpenak.",
-    platform_change: "Bide aldaketa. {destination} helmuga duen {service} {number} trena {platform} bidetik irtengo da.",
+    platform_change: "Bide aldaketa. {destination} helmuga duen {service} {number} trena {platform} bidetik irtengo da, {sector} sektorean.",
     approaching: "Hurrengo iritsiera: {destination} helmuga duen {service} {number} trena, {platform} bidetik, {sector} sektorean.",
     arriving: "{origin}tik datorren {service} {number} trena {platform} bidetik sartzen ari da, {sector} sektorean.",
     at_platform: "{destination} helmuga duen {service} {number} trena {platform} bidean dago.",
@@ -225,10 +232,11 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   },
   gl: {
     departures: "{service} {number} con destino a {destination} sairá pola vía {platform}, sector {sector}.",
+    pre_departure: "{service} {number} con destino a {destination}, con paradas en {stops}, sairá pola vía {platform}, sector {sector}.",
     arrivals: "{service} {number} procedente de {origin} chegará pola vía {platform}, sector {sector}.",
     delay: "{service} {number} con destino a {destination} circula cun atraso aproximado de {delay} minutos. Desculpen as molestias.",
     cancelled: "{service} {number} con destino a {destination} foi cancelado. Desculpen as molestias.",
-    platform_change: "Cambio de vía. {service} {number} con destino a {destination} sairá pola vía {platform}.",
+    platform_change: "Cambio de vía. {service} {number} con destino a {destination} sairá pola vía {platform}, sector {sector}.",
     approaching: "Próxima chegada: {service} {number} con destino a {destination}, pola vía {platform}, sector {sector}.",
     arriving: "{service} {number} procedente de {origin} está entrando pola vía {platform}, sector {sector}.",
     at_platform: "{service} {number} con destino a {destination} atópase na vía {platform}.",

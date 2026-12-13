@@ -499,7 +499,7 @@ const normalizeDisplayLanguages = (value, fallbackLanguage = "es") => {
 };
 
 // Eventos que la megafonía automática puede anunciar por su cuenta.
-export const AUTO_ANNOUNCE_EVENTS = ["boarding", "delay", "cancelled", "platform_change"];
+export const AUTO_ANNOUNCE_EVENTS = ["pre_departure", "ready_to_depart", "boarding", "delay", "cancelled", "platform_change"];
 
 const normalizeAutoAnnounce = (config) => {
   const raw = config?.autoAnnounceEvents;

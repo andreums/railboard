@@ -2,6 +2,7 @@ import type { Train } from "../lib/api";
 
 const STYLES: Record<Train["status"], string> = {
   Scheduled: "text-board-dim",
+  NextDeparture: "text-board-amber font-bold",
   Boarding:  "text-board-green animate-blink font-bold",
   Delayed:   "text-board-amber font-bold",
   Departed:  "text-board-dim line-through",
@@ -11,6 +12,7 @@ const STYLES: Record<Train["status"], string> = {
 
 const LABEL_ES: Record<Train["status"], string> = {
   Scheduled: "En Hora",
+  NextDeparture: "Próxima salida",
   Boarding:  "Embarcando",
   Delayed:   "Demorado",
   Departed:  "Salido",

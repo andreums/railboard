@@ -474,6 +474,13 @@ Una pantalla pública anuncia sola los cambios de sus trenes (embarque, retraso,
 https://TU-DOMINIO/display/<uuid>
 ```
 
+- **Qué anuncia (cada evento se activa por separado en el display):**
+  - **5 min antes de la salida:** «Tren X con destino Y, con paradas en Z, efectuará su salida por vía V, sector S». Si el tren no tiene paradas, usa la plantilla normal de salida.
+  - **1 min antes:** «… va a efectuar su salida».
+  - **Estado «Próxima salida»:** al poner un tren en ese estado suena al momento el aviso de 5 min. Si ya sonó por reloj, o al revés, no se repite para la misma hora de salida.
+  - **Embarque, retraso, cancelación y cambio de vía** (este último con el sector).
+- **Plantillas:** el aviso de 5 min es el tipo «Salida próxima» en Admin → Voz y locuciones; el de 1 min es «A punto de salir». Las plantillas que ya personalizaste se respetan.
+- **Displays que ya guardaron la lista de eventos:** conservan la que tenían; marca los dos nuevos (5 min y 1 min) en su configuración.
 - **Cómo arrancar:** abre la URL en Chrome o Edge y toca una vez «Toca para activar la megafonía automática». Los navegadores no dejan sonar audio sin un gesto previo.
 - **Instalar como PWA:** menú del navegador → «Instalar RailBoard». La app instalada arranca en la última pantalla con megafonía automática y, en Chrome, suele poder sonar sin tocar. Si el navegador lo impide, aparece el botón.
 - **Kiosco sin tocar nunca:** lanza Chrome con `--kiosk --autoplay-policy=no-user-gesture-required`.

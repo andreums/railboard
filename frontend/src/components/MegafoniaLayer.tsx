@@ -3,8 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { Volume2, VolumeX } from "lucide-react";
 import type { BoardData } from "../hooks/useBoardData";
 import type { Train } from "../lib/api";
-import { announcementFor, announcementKey, snapOf, type TrainSnap } from "../lib/autoAnnounce";
-import { announceTrain, getAnnouncementTemplate, placeholdersToAsk, resolveDisplayLanguage, stopSpeaking } from "../lib/tts";
+import { announcementFor, announcementKey, minutesUntil, snapOf, timedAnnouncementFor, type TrainSnap } from "../lib/autoAnnounce";
+import { announceTrain, getAnnouncementTemplate, placeholdersToAsk, resolveDisplayLanguage, stopSpeaking, type AnnouncementType } from "../lib/tts";
 
 const LAST_DISPLAY_KEY = "rb-last-display";
 const isStandalone = () =>
@@ -33,7 +33,7 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
   // Lo decide la configuración del display; ?megafonia=1 / ?megafonia=0 lo fuerzan para pruebas.
   const param = search.get("megafonia");
   const enabled = param === "1" ? true : param === "0" ? false : data.config?.autoAnnounce === true;
-  const events = data.config?.autoAnnounceEvents ?? ["boarding", "delay", "cancelled", "platform_change"];
+  const events = data.config?.autoAnnounceEvents ?? ["pre_departure", "ready_to_depart", "boarding", "delay", "cancelled", "platform_change"];
   const eventsRef = useRef(events);
   eventsRef.current = events;
   const [unlocked, setUnlocked] = useState(false);
@@ -68,32 +68,70 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
     return () => { document.removeEventListener("visibilitychange", onVisible); lock?.release().catch(() => {}); };
   }, [enabled, unlocked]);
 
-  // Compara cada lectura con la anterior y encola los anuncios que correspondan.
+  const unlockedRef = useRef(unlocked);
+  unlockedRef.current = unlocked;
+  const prevMinutes = useRef<Map<number, number>>(new Map());
+
+  /** Encola un anuncio (una vez por clave) en cada idioma del display. */
+  const enqueue = (tr: Train, type: AnnouncementType, key: string) => {
+    if (done.current.has(key)) return;
+    done.current.add(key);
+    queue.current = queue.current.then(async () => {
+      const { config, displayLanguages } = dataRef.current;
+      const langs = displayLanguages.length > 0 ? displayLanguages : [resolveDisplayLanguage(config as any)];
+      for (const lang of langs) {
+        // Sin paradas conocidas, el anuncio de 5 min usa la plantilla normal de salida.
+        const effective: AnnouncementType = type === "pre_departure" && !(tr.stops && tr.stops.length > 0) ? "departures" : type;
+        const template = getAnnouncementTemplate(config as any, effective, lang);
+        // Las plantillas que piden datos a mano no se pueden anunciar solas.
+        if (placeholdersToAsk(template, tr as any, lang, effective).length > 0) continue;
+        await announceTrain(tr as any, config as any, undefined, lang, effective);
+      }
+    }).catch(() => {});
+  };
+
+  /** Compara con la lectura anterior (cambios de estado) y con el reloj (5 y 1 min antes de la salida). */
+  const evaluate = () => {
+    const { rows, mode } = dataRef.current;
+    const listening = unlockedRef.current && !mutedRef.current;
+    const allowed = eventsRef.current;
+    const nextSnaps = new Map<number, TrainSnap>();
+    const nextMinutes = new Map<number, number>();
+    const nowMs = Date.now();
+    for (const tr of rows as Train[]) {
+      const now = snapOf(tr);
+      nextSnaps.set(tr.id, now);
+
+      // 1) Cambios de estado: embarque, retraso, cancelación, cambio de vía.
+      const type = announcementFor(prev.current.get(tr.id), now, mode);
+      if (listening && type && allowed.includes(type === "at_platform" ? "boarding" : type)) {
+        enqueue(tr, type, announcementKey(tr, type, now));
+      }
+
+      // 2) Cuenta atrás hacia la salida (no aplica a paneles de llegadas ni a trenes cancelados).
+      if (mode === "arrivals" || tr.status === "Cancelled") continue;
+      const minutes = minutesUntil(tr.expected_time !== "—" ? tr.expected_time : tr.scheduled_time, nowMs);
+      if (minutes !== null) nextMinutes.set(tr.id, minutes);
+      const timed = timedAnnouncementFor(prevMinutes.current.get(tr.id), minutes);
+      if (listening && timed && allowed.includes(timed)) {
+        enqueue(tr, timed, announcementKey(tr, timed, now));
+      }
+    }
+    prev.current = nextSnaps;
+    prevMinutes.current = nextMinutes;
+  };
+
+  // Al llegar datos nuevos o cambiar el estado de audio.
+  useEffect(() => {
+    if (enabled) evaluate();
+  }, [data.rows, data.mode, enabled, unlocked]);
+
+  // Y cada 10 s, para que los avisos de 5 y 1 minuto suenen a su hora aunque no lleguen datos.
   useEffect(() => {
     if (!enabled) return;
-    const next = new Map<number, TrainSnap>();
-    for (const tr of data.rows as Train[]) {
-      const now = snapOf(tr);
-      next.set(tr.id, now);
-      if (!unlocked || mutedRef.current) continue;
-      const type = announcementFor(prev.current.get(tr.id), now, data.mode);
-      if (!type || !eventsRef.current.includes(type === "at_platform" ? "boarding" : type)) continue;
-      const key = announcementKey(tr, type, now);
-      if (done.current.has(key)) continue;
-      done.current.add(key);
-      queue.current = queue.current.then(async () => {
-        const { config, displayLanguages } = dataRef.current;
-        const langs = displayLanguages.length > 0 ? displayLanguages : [resolveDisplayLanguage(config as any)];
-        for (const lang of langs) {
-          const template = getAnnouncementTemplate(config as any, type, lang);
-          // Las plantillas que piden datos a mano no se pueden anunciar solas.
-          if (placeholdersToAsk(template, tr as any, lang, type).length > 0) continue;
-          await announceTrain(tr as any, config as any, undefined, lang, type);
-        }
-      }).catch(() => {});
-    }
-    prev.current = next;
-  }, [data.rows, data.mode, enabled, unlocked]);
+    const id = setInterval(evaluate, 10_000);
+    return () => clearInterval(id);
+  }, [enabled]);
 
   if (!enabled) return null;
 
