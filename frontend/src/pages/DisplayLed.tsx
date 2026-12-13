@@ -15,6 +15,7 @@ import { useBoardData, type BoardData } from "../hooks/useBoardData";
 import { activeNotices } from "../lib/notices";
 import { isBusPlatform } from "../lib/trainOptions";
 import { isCommuterTrain } from "../lib/tts";
+import MegafoniaLayer from "../components/MegafoniaLayer";
 
 const AMBER = "#FFB41F";
 const AMBER_DIM = "rgba(255, 180, 31, 0.16)";
@@ -194,7 +195,13 @@ const ROWS = 9;
 /** /display-led: fuerza el estilo LED sea cual sea la configuración. */
 export default function DisplayLed() {
   const { stationId } = useParams<{ stationId?: string }>();
-  return <LedBoard data={useBoardData(stationId)} />;
+  const data = useBoardData(stationId);
+  return (
+    <>
+      <LedBoard data={data} />
+      <MegafoniaLayer data={data} />
+    </>
+  );
 }
 
 export function LedBoard({ data }: { data: BoardData }) {

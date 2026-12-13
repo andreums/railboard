@@ -26,6 +26,7 @@ import { MetrovalenciaBoard } from "./DisplayMetrovalencia";
 import { ScreenBoard, SCREEN_TYPES, type ScreenType } from "./DisplayScreens";
 import { isBusPlatform } from "../lib/trainOptions";
 import { Bus } from "lucide-react";
+import MegafoniaLayer from "../components/MegafoniaLayer";
 
 
 if (!document.getElementById("board-fonts")) {
@@ -108,6 +109,15 @@ export default function Display() {
   const { stationId: stationIdParam } = useParams<{ stationId?: string }>();
   const data = useBoardData(stationIdParam);
   const [search] = useSearchParams();
+  return (
+    <>
+      <DisplayBoard data={data} search={search} />
+      <MegafoniaLayer data={data} />
+    </>
+  );
+}
+
+function DisplayBoard({ data, search }: { data: BoardData; search: URLSearchParams }) {
   // ?style=led|platform|… permite previsualizar un tipo sin cambiar la configuración
   const style = (search.get("style") || data.config?.displayStyle) as Config["displayStyle"];
   if (style === "led") return <LedBoard data={data} />;

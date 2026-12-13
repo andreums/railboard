@@ -498,6 +498,22 @@ const normalizeDisplayLanguages = (value, fallbackLanguage = "es") => {
   return unique;
 };
 
+// Eventos que la megafonía automática puede anunciar por su cuenta.
+export const AUTO_ANNOUNCE_EVENTS = ["boarding", "delay", "cancelled", "platform_change"];
+
+const normalizeAutoAnnounce = (config) => {
+  const raw = config?.autoAnnounceEvents;
+  let list = raw;
+  if (typeof raw === "string") { try { list = JSON.parse(raw); } catch { list = null; } }
+  const events = Array.isArray(list)
+    ? AUTO_ANNOUNCE_EVENTS.filter((e) => list.includes(e))
+    : AUTO_ANNOUNCE_EVENTS;
+  return {
+    autoAnnounce: config?.autoAnnounce === true || config?.autoAnnounce === "true" || config?.autoAnnounce === 1,
+    autoAnnounceEvents: events,
+  };
+};
+
 const normalizeStationDisplayConfig = (config) => {
   const primaryLanguage = normalizeDisplayLanguage(
     config?.language || (Array.isArray(config?.languages) ? config.languages[0] : null) || "es"
@@ -505,6 +521,7 @@ const normalizeStationDisplayConfig = (config) => {
   const languages = normalizeDisplayLanguages(config?.languages || config?.language, primaryLanguage);
   return {
     ...(config || {}),
+    ...normalizeAutoAnnounce(config),
     language: primaryLanguage,
     languages,
   };

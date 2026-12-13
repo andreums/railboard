@@ -216,6 +216,10 @@ export type ServiceStop = {
   notes?: string | null;
 };
 export type Config = {
+  /** Megafonía automática de este display: anuncia sola los cambios de sus trenes. */
+  autoAnnounce?: boolean;
+  /** Eventos que anuncia: boarding | delay | cancelled | platform_change. */
+  autoAnnounceEvents?: string[];
   station_name: string;
   mode: "departures" | "arrivals";
   displayMode?: "single" | "multiple";

@@ -1,8 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Monitor, Train, Users, ShieldCheck } from "lucide-react";
 
 /** Portada pública de RailBoard: qué es y por dónde empezar. */
 export default function Landing() {
+  // PWA instalada (arranca en «/»): abre directamente la última pantalla con megafonía.
+  const standalone = typeof window !== "undefined" && window.matchMedia?.("(display-mode: standalone)").matches;
+  const last = standalone ? localStorage.getItem("rb-last-display") : null;
+  if (last && last.startsWith("/display")) return <Navigate to={last} replace />;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">

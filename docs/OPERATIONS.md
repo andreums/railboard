@@ -464,6 +464,23 @@ Se registran altas, cambios y borrados de usuarios, organizaciones y membresías
 
 Tras 10 fallos por IP y usuario en 15 minutos, las peticiones de esa pareja responden 429 durante la ventana. El contador vive en memoria: un reinicio del backend lo reinicia.
 
+### Megafonía automática (PWA)
+
+Una pantalla pública anuncia sola los cambios de sus trenes (embarque, retraso, cancelación, cambio de andén) con las plantillas y voces configuradas en el display.
+
+**Activarla:** en el panel, **Displays → (tu display) → Megafonía automática**. Marca el interruptor y elige qué eventos se anuncian. Se guarda por display. Para pruebas, `?megafonia=1` en la URL la fuerza y `?megafonia=0` la silencia sin tocar la configuración.
+
+```
+https://TU-DOMINIO/display/<uuid>
+```
+
+- **Cómo arrancar:** abre la URL en Chrome o Edge y toca una vez «Toca para activar la megafonía automática». Los navegadores no dejan sonar audio sin un gesto previo.
+- **Instalar como PWA:** menú del navegador → «Instalar RailBoard». La app instalada arranca en la última pantalla con megafonía automática y, en Chrome, suele poder sonar sin tocar. Si el navegador lo impide, aparece el botón.
+- **Kiosco sin tocar nunca:** lanza Chrome con `--kiosk --autoplay-policy=no-user-gesture-required`.
+- **Pantalla encendida:** la página pide mantener la pantalla activa mientras la megafonía funciona.
+- **Voz sin conexión:** las frases de las voces del servidor (Piper) se guardan en caché y siguen sonando sin red. Las voces del navegador no necesitan red.
+- **Límites:** el audio lo reproduce la página, no el service worker, así que la pestaña o la app tiene que estar abierta. Una plantilla que pide datos a mano no se anuncia sola. Un tren que ya estaba en pantalla al cargar no se anuncia, solo los cambios posteriores.
+
 ### Correo y restablecimiento de contraseña
 
 Configura en `.env` (ver `.env.docker`):

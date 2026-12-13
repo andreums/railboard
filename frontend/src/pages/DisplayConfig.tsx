@@ -788,6 +788,44 @@ export default function DisplayConfigPage() {
                 </div>
                 <p className="text-xs text-slate-500 mt-2">El primer idioma es el principal. Los anuncios y las voces pueden usar cualquiera de los idiomas seleccionados.</p>
               </div>
+              <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <label className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <input
+                    type="checkbox"
+                    checked={displayedConfig?.autoAnnounce === true}
+                    onChange={(e) => update({ autoAnnounce: e.target.checked })}
+                  />
+                  Megafonía automática
+                </label>
+                <p className="mt-1 text-xs text-slate-500">
+                  La pantalla pública anuncia sola los cambios de sus trenes, con las plantillas y voces de este display.
+                  Requiere que la pantalla esté abierta y que alguien toque una vez «activar megafonía» al abrirla
+                  (o instalarla como app). Los trenes que ya estaban al cargar no se anuncian.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                  {([
+                    ["boarding", "Embarque"],
+                    ["delay", "Retrasos"],
+                    ["cancelled", "Cancelaciones"],
+                    ["platform_change", "Cambios de andén"],
+                  ] as const).map(([key, label]) => {
+                    const events = displayedConfig?.autoAnnounceEvents ?? ["boarding", "delay", "cancelled", "platform_change"];
+                    return (
+                      <label key={key} className="flex items-center gap-2 text-sm text-slate-700">
+                        <input
+                          type="checkbox"
+                          disabled={displayedConfig?.autoAnnounce !== true}
+                          checked={events.includes(key)}
+                          onChange={(e) =>
+                            update({ autoAnnounceEvents: e.target.checked ? [...events.filter((x) => x !== key), key] : events.filter((x) => x !== key) })
+                          }
+                        />
+                        {label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Voz por idioma</label>
                 <p className="mb-2 text-xs text-slate-500">Voz de la megafonía de este display en cada idioma. «Automática» usa la general de Admin → Voz e idiomas o, si no hay, una local del idioma.</p>

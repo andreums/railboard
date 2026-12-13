@@ -1,4 +1,9 @@
-const CACHE = "railboard-v3";
+const CACHE = "railboard-v4";
+// Frases de megafonía generadas por el servidor (Piper): una misma frase suena igual siempre,
+// así que se guardan para que la megafonía siga sonando sin conexión.
+const TTS_CACHE = "railboard-tts-v1";
+const TTS_MAX_ENTRIES = 300;
+const TTS_PATH = /^\/admin\/tts\/speak$/;
 // Cache-first solo para recursos inmutables: build con hash (/assets/…) y fuentes.
 // El resto (CSS/JS sin hash, imágenes subidas, HTML) va por red primero para
 // no servir nunca versiones antiguas.
@@ -17,7 +22,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE && k !== TTS_CACHE).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -30,6 +35,11 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   // Solo lecturas: las escrituras van siempre a la red sin pasar por la caché.
   if (request.method !== "GET") return;
+  // Voz del servidor: pública y determinista, se sirve de caché y se actualiza en segundo plano.
+  if (TTS_PATH.test(url.pathname) && !request.headers.has("Authorization")) {
+    event.respondWith(ttsCacheFirst(request));
+    return;
+  }
   // Nunca guardar respuestas autenticadas ni del panel de administración.
   if (request.headers.has("Authorization") || url.pathname.startsWith("/admin/")) return;
 
@@ -50,6 +60,30 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(networkFirst(request));
 });
+
+async function ttsCacheFirst(request) {
+  const cache = await caches.open(TTS_CACHE);
+  // Los elementos <audio> piden rangos de bytes (Range); la caché guarda la respuesta completa.
+  const key = new Request(request.url);
+  const cached = await cache.match(key);
+  if (cached) return cached;
+  try {
+    const response = await fetch(key);
+    if (response.ok && response.status === 200) {
+      cache.put(key, response.clone());
+      pruneTts(cache);
+    }
+    return response;
+  } catch {
+    return new Response("Offline", { status: 503 });
+  }
+}
+
+// Evita que la caché de voz crezca sin límite: borra las más antiguas.
+async function pruneTts(cache) {
+  const keys = await cache.keys();
+  for (const k of keys.slice(0, Math.max(0, keys.length - TTS_MAX_ENTRIES))) await cache.delete(k);
+}
 
 async function cacheFirst(request) {
   const cached = await caches.match(request);
