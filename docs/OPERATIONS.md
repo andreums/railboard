@@ -463,3 +463,15 @@ Se registran altas, cambios y borrados de usuarios, organizaciones y membresías
 ### Intentos fallidos de acceso
 
 Tras 10 fallos por IP y usuario en 15 minutos, las peticiones de esa pareja responden 429 durante la ventana. El contador vive en memoria: un reinicio del backend lo reinicia.
+
+### Correo y restablecimiento de contraseña
+
+Configura en `.env` (ver `.env.docker`):
+
+- `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`
+- `SMTP_USER` = la cuenta de Gmail, `SMTP_PASS` = una **contraseña de aplicación** (no la de la cuenta; requiere verificación en dos pasos)
+- `MAIL_FROM` = remitente, `APP_PUBLIC_URL` = URL pública del panel (base de los enlaces)
+
+Sin `SMTP_HOST` el envío queda desactivado y el botón «Restablecer» responde 503.
+
+Uso: en **Usuarios**, añade el correo al usuario y pulsa «Restablecer». El enlace caduca en 1 hora, es de un solo uso y solo se guarda su hash. El endpoint público `POST /admin/auth/reset` tiene límite de 10 intentos fallidos por IP cada 15 minutos.

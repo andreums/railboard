@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Plus, Trash2 } from "lucide-react";
+import { KeyRound, Mail, Plus, Trash2 } from "lucide-react";
 import { usersApi, type AdminUser, type SessionInfo } from "../../lib/api";
 import { confirmDialog, promptDialog } from "./dialogs";
 
@@ -10,8 +10,10 @@ export default function UsersPanel() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [me, setMe] = useState<SessionInfo["user"] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ username: "", password: "", isPlatformAdmin: false });
+  const [form, setForm] = useState({ username: "", password: "", email: "", isPlatformAdmin: false });
+  const [showNewPassword, setShowNewPassword] = useState(false);
 
   const load = async () => {
     try {
@@ -42,8 +44,8 @@ export default function UsersPanel() {
   const create = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      await usersApi.create({ ...form, username: form.username.trim() });
-      setForm({ username: "", password: "", isPlatformAdmin: false });
+      await usersApi.create({ ...form, username: form.username.trim(), email: form.email.trim() || undefined });
+      setForm({ username: "", password: "", email: "", isPlatformAdmin: false });
     });
   };
 
@@ -55,6 +57,37 @@ export default function UsersPanel() {
     });
     if (!values?.password) return;
     run(() => usersApi.update(u.id, { password: values.password }));
+  };
+
+  const editEmail = async (u: AdminUser) => {
+    const values = await promptDialog({
+      title: `Correo de ${u.username}`,
+      message: "Se usa para enviar el enlace de restablecimiento. Déjalo vacío para quitarlo.",
+      confirmLabel: "Guardar",
+      fields: [{ name: "email", label: "Correo", defaultValue: u.email ?? "", maxLength: 254 }],
+    });
+    if (values === null) return;
+    run(() => usersApi.update(u.id, { email: values.email.trim() || null }));
+  };
+
+  const sendReset = async (u: AdminUser) => {
+    const ok = await confirmDialog({
+      title: `Enviar restablecimiento a ${u.username}`,
+      message: `Se enviará un enlace de un solo uso (válido 1 hora) a ${u.email}.`,
+      confirmLabel: "Enviar",
+    });
+    if (!ok) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await usersApi.sendReset(u.id);
+      setNotice(`Enlace enviado a ${res.email}.`);
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const remove = async (u: AdminUser) => {
@@ -78,12 +111,14 @@ export default function UsersPanel() {
         </p>
 
         {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="py-2 pr-4 font-semibold">Usuario</th>
+                <th className="py-2 pr-4 font-semibold">Correo</th>
                 <th className="py-2 pr-4 font-semibold">Plataforma</th>
                 <th className="py-2 pr-4 font-semibold">Estado</th>
                 <th className="py-2 text-right font-semibold">Acciones</th>
@@ -96,6 +131,12 @@ export default function UsersPanel() {
                   <tr key={u.id}>
                     <td className="py-3 pr-4 font-medium text-slate-900">
                       {u.username}{isMe && <span className="ml-2 text-xs text-slate-400">(tú)</span>}
+                    </td>
+                    <td className="py-3 pr-4">
+                      <button type="button" onClick={() => editEmail(u)} disabled={busy}
+                        className="text-left text-sm text-slate-700 hover:underline disabled:opacity-60">
+                        {u.email ?? <span className="text-slate-400">Sin correo</span>}
+                      </button>
                     </td>
                     <td className="py-3 pr-4">
                       <select
@@ -123,6 +164,15 @@ export default function UsersPanel() {
                     </td>
                     <td className="py-3 text-right">
                       <div className="inline-flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => sendReset(u)}
+                          disabled={busy || !u.email || !u.active}
+                          title={!u.email ? "Añade un correo primero" : "Enviar enlace de restablecimiento"}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                        >
+                          <Mail size={14} aria-hidden="true" /> Restablecer
+                        </button>
                         <button
                           type="button"
                           onClick={() => resetPassword(u)}
@@ -153,7 +203,7 @@ export default function UsersPanel() {
         <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
           <Plus size={16} aria-hidden="true" /> Nuevo usuario
         </h3>
-        <form onSubmit={create} className="grid gap-4 md:grid-cols-4 md:items-end">
+        <form onSubmit={create} className="grid gap-4 md:grid-cols-5 md:items-end">
           <label className="block">
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Usuario</span>
             <input className={inputClass} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })}
@@ -161,8 +211,21 @@ export default function UsersPanel() {
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Contraseña</span>
-            <input type="password" className={inputClass} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
-              autoComplete="new-password" required minLength={8} />
+            <div className="relative">
+              <input type={showNewPassword ? "text" : "password"} className={`${inputClass} pr-16`} value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                autoComplete="new-password" required minLength={8} />
+              <button type="button" onClick={() => setShowNewPassword((v) => !v)} aria-pressed={showNewPassword}
+                aria-label={showNewPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                className="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-slate-500 hover:text-slate-800">
+                {showNewPassword ? "Ocultar" : "Ver"}
+              </button>
+            </div>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Correo (opcional)</span>
+            <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
+              autoComplete="off" maxLength={254} />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Acceso</span>

@@ -40,6 +40,7 @@ const toPublic = (row) => row && ({
   username: row.username,
   is_platform_admin: row.is_platform_admin === 1,
   active: row.active === 1,
+  email: row.email ?? null,
   created_at: row.created_at,
 });
 
@@ -168,4 +169,49 @@ export function authenticateBasic(header) {
 
   credentialCache.set(key, { userId: row.id, expires: Date.now() + CACHE_TTL_MS });
   return toPublic(row);
+}
+
+// ----- correo y restablecimiento de contraseña -----
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const RESET_TTL_MS = 60 * 60_000;
+
+/** Normaliza y valida un correo. Devuelve { value } o { error }. Vacío = sin correo. */
+export function normalizeEmail(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === "") return { value: null };
+  const value = String(raw).trim().toLowerCase();
+  if (value.length > 254 || !EMAIL_RE.test(value)) return { error: "El correo no es válido." };
+  return { value };
+}
+
+export function setUserEmail(id, email) {
+  db.prepare("UPDATE users SET email = ? WHERE id = ?").run(email, id);
+}
+
+export function getUserEmailRow(id) {
+  return db.prepare("SELECT id, username, email, active FROM users WHERE id = ?").get(id);
+}
+
+const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
+
+/** Crea un token de un solo uso (válido 1 hora) y devuelve el token en claro. Invalida los anteriores. */
+export function createPasswordReset(userId) {
+  const token = crypto.randomBytes(32).toString("base64url");
+  db.prepare("DELETE FROM password_resets WHERE user_id = ?").run(userId);
+  db.prepare("INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, ?)")
+    .run(userId, sha256(token), new Date(Date.now() + RESET_TTL_MS).toISOString());
+  return token;
+}
+
+/** Cambia la contraseña con un token válido. Devuelve true si se aplicó. */
+export function consumePasswordReset(token, password) {
+  const row = db.prepare(
+    "SELECT * FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?"
+  ).get(sha256(String(token)), new Date().toISOString());
+  if (!row) return false;
+  db.transaction(() => {
+    db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), row.user_id);
+    db.prepare("UPDATE password_resets SET used_at = ? WHERE user_id = ?").run(new Date().toISOString(), row.user_id);
+  })();
+  clearCredentialCache();
+  return true;
 }

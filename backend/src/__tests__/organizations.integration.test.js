@@ -137,6 +137,7 @@ describe("inventario de rutas", () => {
     "GET /config", "GET /stations/:id/config", "GET /stations/:stationId/board",
     "GET /operators", "GET /routes", "GET /tts/voices", "GET /tts/speak",
     "GET /routes/geo", "GET /regions", "GET /train-icons", "GET /train-types", "GET /places",
+    "POST /auth/reset",
   ]);
 
   it("toda ruta tiene guarda con nombre o es pública de forma explícita", () => {

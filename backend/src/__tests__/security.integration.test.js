@@ -1,4 +1,10 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
+
+const sent = [];
+vi.mock("../services/mailer.js", () => ({
+  mailConfigured: () => true,
+  sendMail: async (msg) => { sent.push(msg); },
+}));
 import path from "path";
 import fs from "fs";
 import os from "os";
@@ -95,5 +101,44 @@ describe("registro de auditoría", () => {
     expect(entry).toBeDefined();
     expect(entry.actor).toBe("admin");
     expect(JSON.stringify(log.body)).not.toContain("auditado123");
+  });
+});
+
+describe("correo y restablecimiento de contraseña", () => {
+  it("un usuario con correo recibe un enlace que cambia la contraseña una sola vez", async () => {
+    const created = await request.post("/admin/users").set("Authorization", ADMIN).set(R)
+      .send({ username: "reseteable", password: "clave-inicial1", email: "Persona@Example.com" });
+    expect(created.status).toBe(201);
+    expect(created.body.email).toBe("persona@example.com");
+    const id = created.body.id;
+
+    const sentRes = await request.post(`/admin/users/${id}/reset-password`).set("Authorization", ADMIN).set(R);
+    expect(sentRes.status).toBe(200);
+    const mail = sent.at(-1);
+    expect(mail.to).toBe("persona@example.com");
+    const token = decodeURIComponent(mail.text.match(/token=([^\s]+)/)[1]);
+
+    const used = await request.post("/admin/auth/reset").set(R).send({ token, password: "clave-nueva123" });
+    expect(used.status).toBe(200);
+    const oldLogin = await request.get("/admin/auth/check").set("Authorization", basic("reseteable", "clave-inicial1"));
+    expect(oldLogin.status).toBe(401);
+    const newLogin = await request.get("/admin/auth/check").set("Authorization", basic("reseteable", "clave-nueva123"));
+    expect(newLogin.status).toBe(200);
+
+    const reused = await request.post("/admin/auth/reset").set(R).send({ token, password: "otra-clave123" });
+    expect(reused.status).toBe(400);
+  });
+
+  it("sin correo no se puede enviar el restablecimiento", async () => {
+    const created = await request.post("/admin/users").set("Authorization", ADMIN).set(R)
+      .send({ username: "sincorreo", password: "clave-inicial1" });
+    const res = await request.post(`/admin/users/${created.body.id}/reset-password`).set("Authorization", ADMIN).set(R);
+    expect(res.status).toBe(409);
+  });
+
+  it("un correo mal formado se rechaza", async () => {
+    const res = await request.post("/admin/users").set("Authorization", ADMIN).set(R)
+      .send({ username: "correomal", password: "clave-inicial1", email: "no-es-correo" });
+    expect(res.status).toBe(400);
   });
 });

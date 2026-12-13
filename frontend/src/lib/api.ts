@@ -73,7 +73,7 @@ export async function verifyAdminCredentials(username: string, password: string)
   return response.ok;
 }
 
-export type AdminUser = { id: number; username: string; is_platform_admin: boolean; active: boolean; created_at: string };
+export type AdminUser = { id: number; username: string; is_platform_admin: boolean; active: boolean; email: string | null; created_at: string };
 export type OrgRole = "owner" | "admin" | "editor" | "viewer";
 export const ORG_ROLE_LABEL: Record<OrgRole, string> = {
   owner: "Owner",
@@ -624,11 +624,26 @@ export function fileUrl(p: string | null | undefined) {
 export const usersApi = {
   session: () => json("/auth/check") as Promise<SessionInfo & { ok: boolean }>,
   list: () => json("/users") as Promise<AdminUser[]>,
-  create: (data: { username: string; password: string; isPlatformAdmin: boolean }) =>
+  create: (data: { username: string; password: string; isPlatformAdmin: boolean; email?: string }) =>
     json("/users", { method: "POST", body: JSON.stringify(data) }) as Promise<AdminUser>,
-  update: (id: number, data: { active?: boolean; password?: string; isPlatformAdmin?: boolean }) =>
+  update: (id: number, data: { active?: boolean; password?: string; isPlatformAdmin?: boolean; email?: string | null }) =>
     json(`/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }) as Promise<AdminUser>,
   remove: (id: number) => json(`/users/${id}`, { method: "DELETE" }) as Promise<null>,
+  /** Envía al correo del usuario un enlace para restablecer la contraseña. */
+  sendReset: (id: number) =>
+    json(`/users/${id}/reset-password`, { method: "POST" }) as Promise<{ sent: true; email: string }>,
+  /** Canjea el token del enlace (público, sin sesión). */
+  completeReset: async (token: string, password: string): Promise<void> => {
+    const r = await fetch(`${API_URL}/admin/auth/reset`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "railboard" },
+      body: JSON.stringify({ token, password }),
+    });
+    if (!r.ok) {
+      const body = await r.json().catch(() => ({}));
+      throw new Error(body.error || `HTTP ${r.status}`);
+    }
+  },
 };
 
 export const orgsApi = {

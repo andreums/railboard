@@ -10,7 +10,9 @@ import { typeNameForRoute } from "./services/typeNames.js";
 import { pickScheduledOffset } from "./services/scheduleOffsets.js";
 import { pickDirection, pickPlatform, routeWeights, weightedIndex } from "./services/trainVariety.js";
 import { routesGeo } from "./services/routeGeo.js";
+import { sendMail, mailConfigured } from "./services/mailer.js";
 import {
+  normalizeEmail, setUserEmail, getUserEmailRow, createPasswordReset, consumePasswordReset,
   authenticateBasic, loginBlocked, recordLoginFailure, clearLoginFailures, usernameFromBasic,
   clearCredentialCache, createUser, deleteUser, findUserRowByName,
   getUser, listUsers, countActivePlatformAdmins, updateUser, validateUserInput,
@@ -460,24 +462,30 @@ r.get("/users", platformOnly, (_req, res) => res.json(listUsers()));
 r.get("/audit", platformOnly, (req, res) => res.json(listAudit(req.query.limit)));
 
 r.post("/users", platformOnly, (req, res) => {
-  const { username, password, isPlatformAdmin = false } = req.body ?? {};
+  const { username, password, isPlatformAdmin = false, email } = req.body ?? {};
   const error = validateUserInput({ username, password });
   if (error) return res.status(400).json({ error });
   if (typeof isPlatformAdmin !== "boolean") return res.status(400).json({ error: "isPlatformAdmin debe ser booleano." });
+  const mail = normalizeEmail(email);
+  if (mail.error) return res.status(400).json({ error: mail.error });
   if (findUserRowByName(username)) return res.status(409).json({ error: "Ya existe un usuario con ese nombre." });
   const user = createUser({ username, password, isPlatformAdmin });
+  if (mail.value) setUserEmail(user.id, mail.value);
+  const saved = getUser(user.id);
   audit(req, "user.create", { target: username, detail: { isPlatformAdmin } });
   clearCredentialCache();
-  res.status(201).json(user);
+  res.status(201).json(saved);
 });
 
 r.patch("/users/:id", platformOnly, (req, res) => {
   const id = Number(req.params.id);
   const current = getUser(id);
   if (!current) return res.status(404).json({ error: "Usuario no encontrado." });
-  const { active, password, isPlatformAdmin } = req.body ?? {};
+  const { active, password, isPlatformAdmin, email } = req.body ?? {};
   const error = validateUserInput({ password }, { requirePassword: false });
   if (error) return res.status(400).json({ error });
+  const mail = email === undefined ? { value: undefined } : normalizeEmail(email);
+  if (mail.error) return res.status(400).json({ error: mail.error });
   if (active !== undefined && typeof active !== "boolean") return res.status(400).json({ error: "active debe ser booleano." });
   if (isPlatformAdmin !== undefined && typeof isPlatformAdmin !== "boolean") {
     return res.status(400).json({ error: "isPlatformAdmin debe ser booleano." });
@@ -496,7 +504,8 @@ r.patch("/users/:id", platformOnly, (req, res) => {
     return res.status(409).json({ error: "Es el único owner de una organización. Asigna otro owner antes." });
   }
   const user = updateUser(id, { active, password, isPlatformAdmin });
-  audit(req, "user.update", { target: current.username, detail: { active, passwordChanged: password !== undefined, isPlatformAdmin } });
+  if (mail.value !== undefined) setUserEmail(id, mail.value);
+  audit(req, "user.update", { target: current.username, detail: { active, passwordChanged: password !== undefined, isPlatformAdmin, emailChanged: mail.value !== undefined } });
   clearCredentialCache();
   res.json(user);
 });
@@ -516,6 +525,48 @@ r.delete("/users/:id", platformOnly, (req, res) => {
   deleteUser(id);
   clearCredentialCache();
   res.status(204).end();
+});
+
+// Envía un enlace de restablecimiento al correo del usuario (solo plataforma).
+r.post("/users/:id/reset-password", platformOnly, async (req, res) => {
+  const id = Number(req.params.id);
+  const row = getUserEmailRow(id);
+  if (!row) return res.status(404).json({ error: "Usuario no encontrado." });
+  if (!row.email) return res.status(409).json({ error: "El usuario no tiene correo. Añádelo primero." });
+  if (!row.active) return res.status(409).json({ error: "El usuario está desactivado." });
+  if (!mailConfigured()) return res.status(503).json({ error: "El correo no está configurado en el servidor (SMTP_HOST, MAIL_FROM)." });
+  const token = createPasswordReset(id);
+  const base = (process.env.APP_PUBLIC_URL || process.env.CORS_ORIGIN || "").replace(/\/$/, "");
+  const link = `${base}/admin/reset?token=${encodeURIComponent(token)}`;
+  try {
+    await sendMail({
+      to: row.email,
+      subject: "Restablece tu contraseña de RailBoard",
+      text: `Hola ${row.username},\n\nHas pedido restablecer tu contraseña. Usa este enlace (válido 1 hora, de un solo uso):\n${link}\n\nSi no lo has pedido, ignora este correo.`,
+      html: `<p>Hola ${row.username},</p><p>Has pedido restablecer tu contraseña. Usa este enlace (válido 1 hora, de un solo uso):</p><p><a href="${link}">${link}</a></p><p>Si no lo has pedido, ignora este correo.</p>`,
+    });
+  } catch (err) {
+    console.error("[correo] No se pudo enviar el restablecimiento:", err.message);
+    return res.status(502).json({ error: "No se pudo enviar el correo. Revisa la configuración SMTP." });
+  }
+  audit(req, "user.reset_sent", { target: row.username });
+  res.json({ sent: true, email: row.email.replace(/^(.).*(@.*)$/, "$1***$2") });
+});
+
+// Canjea un token de restablecimiento (público). Límite de intentos por IP.
+r.post("/auth/reset", (req, res) => {
+  const key = `reset|${req.ip}`;
+  if (loginBlocked(key)) return res.status(429).json({ error: "Demasiados intentos. Espera 15 minutos." });
+  const { token, password } = req.body ?? {};
+  const error = validateUserInput({ password });
+  if (error) return res.status(400).json({ error });
+  if (typeof token !== "string" || !token) return res.status(400).json({ error: "Falta el token." });
+  if (!consumePasswordReset(token, password)) {
+    recordLoginFailure(key);
+    return res.status(400).json({ error: "El enlace no es válido o ha caducado. Pide uno nuevo." });
+  }
+  clearLoginFailures(key);
+  res.json({ ok: true });
 });
 
 // ----- organizaciones (plataforma) y miembros -----

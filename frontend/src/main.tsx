@@ -6,6 +6,7 @@ import DisplayLed from "./pages/DisplayLed";
 import Admin from "./pages/Admin";
 import DisplayConfigPage from "./pages/DisplayConfig";
 import AdminAuthGate from "./components/admin/AdminAuthGate";
+import ResetPassword from "./pages/ResetPassword";
 import "./styles/index.css";
 import "./styles/board-animations.css";
 import "./styles/admin-theme.css";
@@ -34,6 +35,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <Route path="/display-led" element={<DisplayLed />} />
         <Route path="/display-led/:stationId" element={<DisplayLed />} />
         <Route path="/admin" element={<AdminAuthGate><Admin /></AdminAuthGate>} />
+        <Route path="/admin/reset" element={<ResetPassword />} />
         <Route path="/admin/displays" element={<AdminAuthGate><DisplayConfigPage /></AdminAuthGate>} />
         <Route path="/admin/displays/:stationId" element={<AdminAuthGate><DisplayConfigPage /></AdminAuthGate>} />
         {/* Páginas antiguas: su contenido vive ahora en /admin */}

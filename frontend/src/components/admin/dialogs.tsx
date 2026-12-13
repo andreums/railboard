@@ -159,6 +159,7 @@ function PromptView({ options, onDone }: { options: PromptOptions; onDone: (valu
     () => Object.fromEntries(options.fields.map((f) => [f.name, f.defaultValue ?? ""])),
   );
   const [error, setError] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const firstRef = useRef<HTMLInputElement>(null);
   useEscape(() => onDone(null));
   useEffect(() => { firstRef.current?.focus(); firstRef.current?.select(); }, []);
@@ -184,17 +185,30 @@ function PromptView({ options, onDone }: { options: PromptOptions; onDone: (valu
               <label htmlFor={`${baseId}-${field.name}`} className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {field.label}
               </label>
+              <div className="relative">
               <input
                 ref={i === 0 ? firstRef : undefined}
                 id={`${baseId}-${field.name}`}
-                type={field.secret ? "password" : "text"}
+                type={field.secret && !revealed[field.name] ? "password" : "text"}
                 autoComplete={field.secret ? "new-password" : undefined}
                 value={values[field.name]}
                 maxLength={field.maxLength}
                 list={field.suggestions?.length && !field.secret ? `${baseId}-${field.name}-list` : undefined}
                 onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.value }))}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
+                className={`w-full rounded-lg border border-slate-200 bg-white py-2 pl-3 text-sm text-slate-900 focus:border-blue-900 focus:outline-none ${field.secret ? "pr-16" : "pr-3"}`}
               />
+              {field.secret && (
+                <button
+                  type="button"
+                  onClick={() => setRevealed((r) => ({ ...r, [field.name]: !r[field.name] }))}
+                  aria-pressed={!!revealed[field.name]}
+                  aria-label={revealed[field.name] ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  className="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                >
+                  {revealed[field.name] ? "Ocultar" : "Ver"}
+                </button>
+              )}
+              </div>
               {field.suggestions?.length ? (
                 <datalist id={`${baseId}-${field.name}-list`}>
                   {field.suggestions.map((s) => <option key={s} value={s} />)}
