@@ -7,6 +7,7 @@ import Admin from "./pages/Admin";
 import DisplayConfigPage from "./pages/DisplayConfig";
 import AdminAuthGate from "./components/admin/AdminAuthGate";
 import ResetPassword from "./pages/ResetPassword";
+import Landing from "./pages/Landing";
 import "./styles/index.css";
 import "./styles/board-animations.css";
 import "./styles/admin-theme.css";
@@ -30,7 +31,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Display />} />
+        <Route path="/" element={<Landing />} />
         <Route path="/display/:stationId" element={<Display />} />
         <Route path="/display-led" element={<DisplayLed />} />
         <Route path="/display-led/:stationId" element={<DisplayLed />} />
