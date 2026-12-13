@@ -69,6 +69,29 @@ describe("displays con identificador UUID", () => {
 describe("aislamiento entre organizaciones", () => {
   const as = (user, pass) => basic(user, pass);
 
+  it("el administrador de plataforma ve todas las organizaciones en el selector y entra en ellas sin ser miembro", async () => {
+    const check = await request.get("/admin/auth/check").set("Authorization", ADMIN).set("X-Requested-With", "railboard");
+    const ids = check.body.memberships.map((m) => m.id);
+    expect(ids).toEqual(expect.arrayContaining([orgA.id, orgB.id]));
+    expect(check.body.memberships.every((m) => m.role)).toBe(true);
+    const inB = await request.get("/admin/stations").set("Authorization", ADMIN)
+      .set("X-Requested-With", "railboard").set("X-Organization-Id", String(orgB.id));
+    expect(inB.status).toBe(200);
+    // una organización inexistente sigue sin ser accesible
+    const none = await request.get("/admin/stations").set("Authorization", ADMIN)
+      .set("X-Requested-With", "railboard").set("X-Organization-Id", "99999");
+    expect(none.status).toBe(403);
+  });
+
+  it("un usuario normal sigue viendo solo sus organizaciones y no entra en las demás", async () => {
+    const OTRA = basic("otra", "otra12345");
+    const check = await request.get("/admin/auth/check").set("Authorization", OTRA).set("X-Requested-With", "railboard");
+    expect(check.body.memberships.map((m) => m.id)).toEqual([orgB.id]);
+    const inA = await request.get("/admin/stations").set("Authorization", OTRA)
+      .set("X-Requested-With", "railboard").set("X-Organization-Id", String(orgA.id));
+    expect(inA.status).toBe(403);
+  });
+
   it("una organización no ve los displays de otra", async () => {
     const res = await request.get("/admin/displays")
       .set("Authorization", as("otra", "otra12345")).set("X-Organization-Id", String(orgB.id));

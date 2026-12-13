@@ -79,7 +79,8 @@ function orgScope(min) {
     const raw = req.get("X-Organization-Id");
     const id = Number(raw);
     if (!raw || !Number.isInteger(id)) return res.status(400).json({ error: "Falta la cabecera X-Organization-Id." });
-    const role = getMembership(id, req.user.id);
+    // Un administrador de plataforma entra en cualquier organización existente como owner.
+    const role = getMembership(id, req.user.id) ?? (req.user.is_platform_admin && getOrganization(id) ? "owner" : null);
     if (!role) return res.status(403).json({ error: "No perteneces a esa organización." });
     if (!roleAtLeast(role, min)) return res.status(403).json({ error: "Tu rol no permite esta acción." });
     req.org = { id, role };
@@ -443,12 +444,20 @@ const pickDisplayLanguage = (config) => {
 
 const randomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+// Organizaciones que ofrece el selector: las del usuario y, si es administrador de plataforma, todas.
+function sessionMemberships(user) {
+  const own = listMembershipsForUser(user.id);
+  if (!user.is_platform_admin) return own;
+  const byId = new Map(own.map((m) => [m.id, m]));
+  return listOrganizations().map((o) => byId.get(o.id) ?? { id: o.id, name: o.name, is_default: !!o.is_default, role: "owner" });
+}
+
 // ----- auth -----
 /** Comprueba credenciales; devuelve el usuario y sus membresías (el panel construye el selector). */
 r.get("/auth/check", authed, (req, res) => res.json({
   ok: true,
   user: req.user,
-  memberships: listMembershipsForUser(req.user.id),
+  memberships: sessionMemberships(req.user),
 }));
 
 /** true si el usuario es el único owner activo de alguna organización. */
