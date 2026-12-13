@@ -20,8 +20,8 @@ export const adminSession = {
   token(): string | null {
     try { return window.sessionStorage.getItem(AUTH_KEY); } catch { return null; }
   },
-  save(password: string) {
-    try { window.sessionStorage.setItem(AUTH_KEY, toBase64(`admin:${password}`)); } catch { /* sin almacenamiento */ }
+  save(username: string, password: string) {
+    try { window.sessionStorage.setItem(AUTH_KEY, toBase64(`${username}:${password}`)); } catch { /* sin almacenamiento */ }
   },
   clear() {
     try { window.sessionStorage.removeItem(AUTH_KEY); } catch { /* sin almacenamiento */ }
@@ -46,13 +46,16 @@ function handleUnauthorized(response: Response) {
   return response;
 }
 
-/** Comprueba una contraseña contra el servidor sin guardarla. */
-export async function verifyAdminPassword(password: string): Promise<boolean> {
+/** Comprueba usuario y contraseña contra el servidor sin guardarlos. */
+export async function verifyAdminCredentials(username: string, password: string): Promise<boolean> {
   const response = await fetch(`${API_URL}/admin/auth/check`, {
-    headers: { Authorization: `Basic ${toBase64(`admin:${password}`)}`, "X-Requested-With": "railboard" },
+    headers: { Authorization: `Basic ${toBase64(`${username}:${password}`)}`, "X-Requested-With": "railboard" },
   });
   return response.ok;
 }
+
+export type AdminRole = "admin" | "viewer";
+export type AdminUser = { id: number; username: string; role: AdminRole; active: boolean; created_at: string };
 
 export type LogoImportReport = {
   types: string[];
@@ -578,3 +581,14 @@ export function fileUrl(p: string | null | undefined) {
   if (!p) return null;
   return p.startsWith("http") ? p : `${API_URL}${p}`;
 }
+
+/** Gestión de usuarios del panel (solo administradores). */
+export const usersApi = {
+  me: () => json("/auth/check").then((r: { user: AdminUser }) => r.user),
+  list: () => json("/users") as Promise<AdminUser[]>,
+  create: (data: { username: string; password: string; role: AdminRole }) =>
+    json("/users", { method: "POST", body: JSON.stringify(data) }) as Promise<AdminUser>,
+  update: (id: number, data: { role?: AdminRole; active?: boolean; password?: string }) =>
+    json(`/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }) as Promise<AdminUser>,
+  remove: (id: number) => json(`/users/${id}`, { method: "DELETE" }) as Promise<null>,
+};

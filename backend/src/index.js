@@ -11,6 +11,7 @@ import railRoutesApi from "./railRoutesApi.js";
 import { attachWebSocket } from "./ws.js";
 import { db } from "./db.js";
 import { runMigrations } from "./migrations.js";
+import { ensureBootstrapAdmin } from "./services/users.js";
 import { logRouteStats } from "./services/routeService.js";
 import { startAutoDepart } from "./services/autoDepart.js";
 import { ensureOperatorLogos } from "./services/operatorLogos.js";
@@ -134,6 +135,7 @@ attachWebSocket(server);
 
 // Run database migrations before starting the server
 runMigrations(db);
+ensureBootstrapAdmin();
 // Todo operador tiene logo: genera uno propio para los que no lo tengan
 const operatorLogosFilled = ensureOperatorLogos();
 if (operatorLogosFilled) console.log(`[operators] ${operatorLogosFilled} logo(s) generado(s)`);

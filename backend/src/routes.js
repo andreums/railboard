@@ -1,5 +1,4 @@
 import { Router } from "express";
-import basicAuth from "express-basic-auth";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -11,6 +10,10 @@ import { typeNameForRoute } from "./services/typeNames.js";
 import { pickScheduledOffset } from "./services/scheduleOffsets.js";
 import { pickDirection, pickPlatform, routeWeights, weightedIndex } from "./services/trainVariety.js";
 import { routesGeo } from "./services/routeGeo.js";
+import {
+  authenticateBasic, clearCredentialCache, createUser, deleteUser, findUserRowByName,
+  getUser, listUsers, countActiveAdmins, updateUser, validateUserInput,
+} from "./services/users.js";
 import { stationCatalog, findCatalogStation } from "./services/stationCatalog.js";
 import { listOfflineVoices, synthesize, TtsError } from "./services/offlineTts.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
@@ -32,15 +35,31 @@ import { getAllRoutes, getAvailableRegions, reloadRoutesDataset } from "./servic
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// En producción index.js exige un ADMIN_PASSWORD propio (no arranca con el de ejemplo).
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "railboard";
+// Autenticación del panel: usuario + contraseña (Basic) contra la tabla users.
+// Sin diálogo nativo del navegador: el panel muestra su propio formulario.
+function authenticate(req, res, next) {
+  const user = authenticateBasic(req.headers.authorization);
+  if (!user) return res.status(401).json({ error: "Credenciales no válidas" });
+  req.user = user;
+  next();
+}
 
-const adminAuth = basicAuth({
-  users: { admin: ADMIN_PASSWORD },
-  // Sin diálogo nativo del navegador: el panel muestra su propio formulario de acceso.
-  challenge: false,
-  realm: "Railboard Admin",
-});
+// Un «viewer» puede leer el panel pero no modificar nada.
+function authorizeWrite(req, res, next) {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ error: "Tu usuario solo tiene acceso de lectura." });
+  }
+  next();
+}
+
+function requireAdmin(req, res, next) {
+  if (req.user.role !== "admin") return res.status(403).json({ error: "Solo un administrador puede hacer esto." });
+  next();
+}
+
+const adminAuth = [authenticate, authorizeWrite];
+const adminOnly = [authenticate, requireAdmin];
 
 const storage = multer.diskStorage({
   destination: path.resolve(__dirname, "../uploads"),
@@ -350,7 +369,55 @@ const randomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // ----- auth -----
 /** Comprueba credenciales del panel (lo usa el formulario de acceso). */
-r.get("/auth/check", adminAuth, (_req, res) => res.json({ ok: true }));
+r.get("/auth/check", adminAuth, (req, res) => res.json({ ok: true, user: req.user }));
+
+// ----- usuarios del panel (solo administradores) -----
+r.get("/users", adminOnly, (_req, res) => res.json(listUsers()));
+
+r.post("/users", adminOnly, (req, res) => {
+  const { username, password, role = "viewer" } = req.body ?? {};
+  const error = validateUserInput({ username, password, role });
+  if (error) return res.status(400).json({ error });
+  if (findUserRowByName(username)) return res.status(409).json({ error: "Ya existe un usuario con ese nombre." });
+  const user = createUser({ username, password, role });
+  clearCredentialCache();
+  res.status(201).json(user);
+});
+
+r.patch("/users/:id", adminOnly, (req, res) => {
+  const id = Number(req.params.id);
+  const current = getUser(id);
+  if (!current) return res.status(404).json({ error: "Usuario no encontrado." });
+  const { role, active, password } = req.body ?? {};
+  const error = validateUserInput({ password, role }, { requirePassword: false });
+  if (error) return res.status(400).json({ error });
+  if (active !== undefined && typeof active !== "boolean") return res.status(400).json({ error: "active debe ser booleano." });
+
+  const losesAdmin = current.role === "admin" && current.active
+    && ((role !== undefined && role !== "admin") || active === false);
+  if (id === req.user.id && losesAdmin) {
+    return res.status(409).json({ error: "No puedes quitarte a ti mismo el rol de administrador ni desactivarte." });
+  }
+  if (losesAdmin && countActiveAdmins(id) === 0) {
+    return res.status(409).json({ error: "Debe quedar al menos un administrador activo." });
+  }
+  const user = updateUser(id, { role, active, password });
+  clearCredentialCache();
+  res.json(user);
+});
+
+r.delete("/users/:id", adminOnly, (req, res) => {
+  const id = Number(req.params.id);
+  const current = getUser(id);
+  if (!current) return res.status(404).json({ error: "Usuario no encontrado." });
+  if (id === req.user.id) return res.status(409).json({ error: "No puedes eliminar tu propio usuario." });
+  if (current.role === "admin" && current.active && countActiveAdmins(id) === 0) {
+    return res.status(409).json({ error: "Debe quedar al menos un administrador activo." });
+  }
+  deleteUser(id);
+  clearCredentialCache();
+  res.status(204).end();
+});
 
 // ----- config -----
 r.get("/config", (_req, res) => res.json(getConfig()));

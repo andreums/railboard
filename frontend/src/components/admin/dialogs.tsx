@@ -31,6 +31,8 @@ export type PromptField = {
   maxLength?: number;
   /** Sugerencias al escribir (datalist); el valor sigue siendo libre. */
   suggestions?: string[];
+  /** Campo de contraseña: no muestra el texto ni sugiere valores. */
+  secret?: boolean;
 };
 
 type PromptOptions = {
@@ -185,9 +187,11 @@ function PromptView({ options, onDone }: { options: PromptOptions; onDone: (valu
               <input
                 ref={i === 0 ? firstRef : undefined}
                 id={`${baseId}-${field.name}`}
+                type={field.secret ? "password" : "text"}
+                autoComplete={field.secret ? "new-password" : undefined}
                 value={values[field.name]}
                 maxLength={field.maxLength}
-                list={field.suggestions?.length ? `${baseId}-${field.name}-list` : undefined}
+                list={field.suggestions?.length && !field.secret ? `${baseId}-${field.name}-list` : undefined}
                 onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.value }))}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
               />

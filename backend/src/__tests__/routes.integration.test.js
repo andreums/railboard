@@ -38,6 +38,12 @@ describe("Express app", () => {
     const helmet = (await import("helmet")).default;
     const rateLimit = (await import("express-rate-limit")).default;
     const routes = (await import("../routes.js")).default;
+    // Como en el arranque real: migraciones + usuario inicial del panel.
+    const { runMigrations } = await import("../migrations.js");
+    const { db: migrationDb } = await import("../db.js");
+    const { ensureBootstrapAdmin } = await import("../services/users.js");
+    runMigrations(migrationDb);
+    ensureBootstrapAdmin();
 
     app = express();
     app.use(helmet());
