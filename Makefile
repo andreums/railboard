@@ -27,7 +27,7 @@ PROJECT  := railboard-$(ENV)
 COMPOSE  := docker compose -p $(PROJECT) --env-file $(ENV_FILE) -f docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev-install stg-install prod-install email-test dev-email-test stg-email-test prod-email-test check-tools env-file deps test build dev stg prod up down restart logs ps status backup
+.PHONY: help install dev-install stg-install prod-install dev-up stg-up prod-up dev-down stg-down prod-down dev-restart stg-restart prod-restart dev-logs stg-logs prod-logs dev-ps stg-ps prod-ps dev-build stg-build prod-build dev-backup stg-backup prod-backup email-test dev-email-test stg-email-test prod-email-test check-tools env-file deps test build dev stg prod up down restart logs ps status backup
 
 help: ## Muestra los comandos disponibles
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -80,6 +80,70 @@ stg-email-test: ## Prueba de correo en stg: make stg-email-test TO=correo@domini
 
 prod-email-test: ## Prueba de correo en prod: make prod-email-test TO=correo@dominio
 	@$(MAKE) --no-print-directory ENV=prod TO="$(TO)" email-test
+
+# Atajos por entorno: make <entorno>-<acción>. prod-up exige CONFIRM=yes, igual que prod.
+dev-up: ## Levanta dev (build + up)
+	@$(MAKE) --no-print-directory ENV=dev up
+
+stg-up: ## Levanta stg (build + up)
+	@$(MAKE) --no-print-directory ENV=stg up
+
+prod-up: ## Levanta prod (pide CONFIRM=yes)
+	@$(MAKE) --no-print-directory ENV=prod prod
+
+dev-down: ## Para dev (conserva volúmenes)
+	@$(MAKE) --no-print-directory ENV=dev down
+
+stg-down: ## Para stg (conserva volúmenes)
+	@$(MAKE) --no-print-directory ENV=stg down
+
+prod-down: ## Para prod (conserva volúmenes)
+	@$(MAKE) --no-print-directory ENV=prod down
+
+dev-restart: ## Reinicia dev
+	@$(MAKE) --no-print-directory ENV=dev restart
+
+stg-restart: ## Reinicia stg
+	@$(MAKE) --no-print-directory ENV=stg restart
+
+prod-restart: ## Reinicia prod
+	@$(MAKE) --no-print-directory ENV=prod restart
+
+dev-logs: ## Logs de dev
+	@$(MAKE) --no-print-directory ENV=dev logs
+
+stg-logs: ## Logs de stg
+	@$(MAKE) --no-print-directory ENV=stg logs
+
+prod-logs: ## Logs de prod
+	@$(MAKE) --no-print-directory ENV=prod logs
+
+dev-ps: ## Estado de dev
+	@$(MAKE) --no-print-directory ENV=dev ps
+
+stg-ps: ## Estado de stg
+	@$(MAKE) --no-print-directory ENV=stg ps
+
+prod-ps: ## Estado de prod
+	@$(MAKE) --no-print-directory ENV=prod ps
+
+dev-build: ## Construye imágenes de dev
+	@$(MAKE) --no-print-directory ENV=dev build
+
+stg-build: ## Construye imágenes de stg
+	@$(MAKE) --no-print-directory ENV=stg build
+
+prod-build: ## Construye imágenes de prod
+	@$(MAKE) --no-print-directory ENV=prod build
+
+dev-backup: ## Copia de seguridad de dev
+	@$(MAKE) --no-print-directory ENV=dev backup
+
+stg-backup: ## Copia de seguridad de stg
+	@$(MAKE) --no-print-directory ENV=stg backup
+
+prod-backup: ## Copia de seguridad de prod
+	@$(MAKE) --no-print-directory ENV=prod backup
 
 test: ## Ejecuta los tests de backend y frontend
 	cd backend && npx vitest run
