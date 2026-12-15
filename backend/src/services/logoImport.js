@@ -6,15 +6,22 @@
  *   types/<CÓDIGO>.<ext>       logo de producto del tipo de tren   (types/R15.png)
  *   lines/<CÓDIGO>.<ext>       icono pequeño de línea (destino)    (lines/MA-C1.svg)
  *   operators/<Nombre>.<ext>   logo de operador                    (operators/Renfe.png)
+ *   stations/<Nombre>.<ext>    logo de estación (solo existentes)  (stations/Tarragona.png)
+ *   places/<Nombre>.<ext>      logo de destino                     (places/Aeropuerto.svg)
+ *   icons/<Nombre>.<ext>       icono de la biblioteca de iconos    (icons/Avión.svg)
  *
  *   manifest.json: {
  *     "types":     { "R15": { "logo": "files/x.png", "destination_icon": "files/y.svg" } },
- *     "operators": { "Renfe": "files/renfe.png" }
+ *     "operators": { "Renfe": "files/renfe.png" },
+ *     "stations":  { "Tarragona": "stations/Tarragona.png" },
+ *     "places":    { "Aeropuerto": "places/Aeropuerto.svg" },
+ *     "icons":     { "Avión": "icons/Avión.svg" }
  *   }
  *
  * Formatos: PNG, JPEG, GIF, WebP (comprobados por su contenido) y SVG saneado.
  * Los archivos se guardan en uploads/ con nombre generado por el servidor (nunca
- * se usan las rutas del zip) y solo se actualizan tipos/operadores existentes.
+ * se usan las rutas del zip). Los tipos, operadores, destinos e iconos que no existan
+ * se crean; las estaciones solo reciben el logo si ya existen (con ese nombre).
  */
 import fs from "fs";
 import path from "path";
@@ -22,7 +29,7 @@ import crypto from "crypto";
 import { fileURLToPath } from "url";
 import AdmZip from "adm-zip";
 import { fileTypeFromBuffer } from "file-type";
-import { trainTypes, operators } from "../db.js";
+import { trainTypes, operators, stations, places, trainIcons } from "../db.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Configurable para los tests (por defecto, la carpeta uploads/ del backend)
@@ -144,7 +151,7 @@ export async function importLogoPackage(zipBuffer) {
   if (total > LIMITS.totalBytes) throw new Error("El contenido descomprimido es demasiado grande");
 
   const byName = new Map(entries.map((e) => [e.entryName.replace(/^\.?\//, ""), e]));
-  const report = { types: [], lines: [], operators: [], created: { types: [], operators: [] }, skipped: [] };
+  const report = { types: [], lines: [], operators: [], stations: [], places: [], icons: [], created: { types: [], operators: [], places: [], icons: [] }, skipped: [] };
 
   // Peticiones: { kind: "types"|"lines"|"operators", key, entryName }
   const requests = [];
@@ -162,12 +169,14 @@ export async function importLogoPackage(zipBuffer) {
       if (spec?.logo) requests.push({ kind: "types", key: code, entryName: String(spec.logo) });
       if (spec?.destination_icon) requests.push({ kind: "lines", key: code, entryName: String(spec.destination_icon) });
     }
-    for (const [name, file] of Object.entries(manifest?.operators || {})) {
-      requests.push({ kind: "operators", key: name, entryName: String(file) });
+    for (const kind of ["operators", "stations", "places", "icons"]) {
+      for (const [name, file] of Object.entries(manifest?.[kind] || {})) {
+        requests.push({ kind, key: name, entryName: String(file) });
+      }
     }
   }
   for (const [name] of byName) {
-    const m = name.match(/^(types|lines|operators)\/([^/]+)$/);
+    const m = name.match(/^(types|lines|operators|stations|places|icons)\/([^/]+)$/);
     if (m) requests.push({ kind: m[1], key: stem(m[2]), entryName: name });
   }
 
@@ -179,6 +188,9 @@ export async function importLogoPackage(zipBuffer) {
   const opList = operators.list();
   const findType = (code) => typeList.find((t) => t.code.toLowerCase() === String(code).toLowerCase());
   const findOperator = (name) => opList.find((o) => o.name.toLowerCase() === String(name).toLowerCase());
+  const findByName = (list, name) => list.find((x) => String(x.name).toLowerCase() === String(name).toLowerCase());
+  const stationList = stations.list();
+  const findStations = (name) => stationList.filter((s) => String(s.name).toLowerCase() === String(name).toLowerCase());
   const done = new Set();
 
   for (const req of requests) {
@@ -189,9 +201,20 @@ export async function importLogoPackage(zipBuffer) {
       report.skipped.push({ file: req.entryName, reason: "No está en el paquete" });
       continue;
     }
-    const target = req.kind === "operators" ? findOperator(req.key) : findType(req.key);
+    const key = String(req.key).trim();
+    if (["stations", "places", "icons"].includes(req.kind) && (!key || key.length > 120)) {
+      report.skipped.push({ file: req.entryName, reason: "Nombre no válido" });
+      continue;
+    }
+    const target =
+      req.kind === "operators" ? findOperator(key)
+        : req.kind === "stations" ? findStations(key)[0]
+          : req.kind === "places" ? findByName(places.list(), key) ?? "new"
+            : req.kind === "icons" ? findByName(trainIcons.list(), key) ?? "new"
+              : findType(key);
     if (!target) {
-      report.skipped.push({ file: req.entryName, reason: req.kind === "operators" ? `No existe el operador "${req.key}"` : `No existe el tipo "${req.key}"` });
+      const what = req.kind === "operators" ? "el operador" : req.kind === "stations" ? "la estación" : "el tipo";
+      report.skipped.push({ file: req.entryName, reason: `No existe ${what} "${key}"` });
       continue;
     }
     const buffer = entry.getData();
@@ -200,8 +223,20 @@ export async function importLogoPackage(zipBuffer) {
       report.skipped.push({ file: req.entryName, reason: "No es una imagen admitida (PNG, JPEG, GIF, WebP o SVG sin scripts)" });
       continue;
     }
-    const url = saveImport(req.kind, req.key, ext, buffer);
-    if (req.kind === "operators") {
+    const url = saveImport(req.kind, key, ext, buffer);
+    if (req.kind === "stations") {
+      // Todas las estaciones con ese nombre (una por organización, si las hay).
+      for (const st of findStations(key)) stations.update(st.id, { logo_url: url });
+      report.stations.push(target.name);
+    } else if (req.kind === "places") {
+      if (target === "new") { places.create({ name: key, logo_url: url }); report.created.places.push(key); }
+      else places.update(target.id, { name: target.name, logo_url: url });
+      report.places.push(target === "new" ? key : target.name);
+    } else if (req.kind === "icons") {
+      if (target === "new") { trainIcons.create({ name: key, icon_url: url }); report.created.icons.push(key); }
+      else trainIcons.update(target.id, { name: target.name, icon_url: url });
+      report.icons.push(target === "new" ? key : target.name);
+    } else if (req.kind === "operators") {
       operators.update(target.id, { logo_url: url });
       report.operators.push(target.name);
     } else if (req.kind === "types") {
@@ -238,6 +273,9 @@ Estructura (la misma que acepta Admin → Importación de datos → Importar log
   types/<CÓDIGO>.<ext>       logo de producto del tipo de tren
   lines/<CÓDIGO>.<ext>       icono pequeño de línea (delante del destino)
   operators/<Nombre>.<ext>   logo de operador
+  stations/<Nombre>.<ext>    logo de estación (solo se aplica si la estación ya existe)
+  places/<Nombre>.<ext>      logo de destino (se crea el destino si no existe)
+  icons/<Nombre>.<ext>       icono de la biblioteca de iconos (se crea si no existe)
 
 manifest.json     tipos de tren (código, nombre, color) y operadores con sus logos.
                   Al importar en otra instalación se CREAN los tipos y operadores que
@@ -252,11 +290,11 @@ Los archivos que borres del paquete no se modifican al importar.
 /**
  * Empaqueta los logos actuales en un zip compatible con importLogoPackage.
  * Solo incluye archivos propios (/uploads/…); los logos externos (http…) se omiten.
- * @returns {{ buffer: Buffer, counts: { types: number, lines: number, operators: number } }}
+ * @returns {{ buffer: Buffer, counts: Record<string, number> }}
  */
 export function exportLogoPackage() {
   const zip = new AdmZip();
-  const counts = { types: 0, lines: 0, operators: 0 };
+  const counts = { types: 0, lines: 0, operators: 0, stations: 0, places: 0, icons: 0 };
   // Devuelve el nombre del archivo dentro del zip, o null si el logo no es un archivo propio.
   const add = (folder, key, url) => {
     const file = localUpload(url);
@@ -266,7 +304,7 @@ export function exportLogoPackage() {
     counts[folder]++;
     return entry;
   };
-  const manifest = { format: 1, definitions: { types: [], operators: [] }, types: {}, operators: {} };
+  const manifest = { format: 1, definitions: { types: [], operators: [] }, types: {}, operators: {}, stations: {}, places: {}, icons: {} };
   for (const t of trainTypes.list()) {
     manifest.definitions.types.push({ code: t.code, name: t.name, color: t.color });
     const logo = add("types", t.code, t.logo_url);
@@ -277,6 +315,20 @@ export function exportLogoPackage() {
     manifest.definitions.operators.push(o.name);
     const logo = add("operators", o.name, o.logo_url);
     if (logo) manifest.operators[o.name] = logo;
+  }
+  // Estaciones: una vez por nombre (si hay varias con el mismo, la primera con logo).
+  for (const s of stations.list()) {
+    if (manifest.stations[s.name]) continue;
+    const logo = add("stations", s.name, s.logo_url);
+    if (logo) manifest.stations[s.name] = logo;
+  }
+  for (const p of places.list()) {
+    const logo = add("places", p.name, p.logo_url);
+    if (logo) manifest.places[p.name] = logo;
+  }
+  for (const i of trainIcons.list()) {
+    const logo = add("icons", i.name, i.icon_url);
+    if (logo) manifest.icons[i.name] = logo;
   }
   zip.addFile("manifest.json", Buffer.from(JSON.stringify(manifest, null, 2), "utf8"));
   zip.addFile("LEEME.txt", Buffer.from(README, "utf8"));

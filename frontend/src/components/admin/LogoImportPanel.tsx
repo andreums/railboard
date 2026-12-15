@@ -49,7 +49,9 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
     }
   };
 
-  const applied = report ? report.types.length + report.lines.length + report.operators.length : 0;
+  const applied = report
+    ? report.types.length + report.lines.length + report.operators.length + (report.stations?.length ?? 0) + (report.places?.length ?? 0) + (report.icons?.length ?? 0)
+    : 0;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -58,16 +60,20 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
         Sube un paquete con carpetas <code className="rounded bg-slate-100 px-1 text-slate-700">types/</code> (logo de producto),{" "}
-        <code className="rounded bg-slate-100 px-1 text-slate-700">lines/</code> (icono pequeño de línea) y{" "}
-        <code className="rounded bg-slate-100 px-1 text-slate-700">operators/</code>. Cada archivo se llama como el código del tipo o el
-        nombre del operador (p. ej. <code className="rounded bg-slate-100 px-1 text-slate-700">types/R15.png</code>). Admite PNG, JPEG,
+        <code className="rounded bg-slate-100 px-1 text-slate-700">lines/</code> (icono pequeño de línea),{" "}
+        <code className="rounded bg-slate-100 px-1 text-slate-700">operators/</code>,{" "}
+        <code className="rounded bg-slate-100 px-1 text-slate-700">stations/</code>,{" "}
+        <code className="rounded bg-slate-100 px-1 text-slate-700">places/</code> (destinos) e{" "}
+        <code className="rounded bg-slate-100 px-1 text-slate-700">icons/</code> (biblioteca de iconos). Cada archivo se llama como el
+        código del tipo o el nombre del operador, la estación, el destino o el icono (p. ej. <code className="rounded bg-slate-100 px-1 text-slate-700">types/R15.png</code>). Admite PNG, JPEG,
         GIF, WebP y SVG sin scripts. Los logos importados sustituyen a los generados y no se suben al repositorio.
       </p>
       <p className="mt-2 text-sm text-slate-500">
         ¿No sabes por dónde empezar? Exporta los logos actuales: obtendrás un paquete con la estructura correcta para
         sustituir las imágenes que quieras y volver a importarlo. El paquete incluye también los tipos de tren (código,
-        nombre y color) y los operadores: al importarlo en otra instalación se crean los que no existan, y los que ya
-        existen solo reciben el logo.
+        nombre y color), los operadores, los destinos y los iconos: al importarlo en otra instalación se crean los que no
+        existan, y los que ya existen solo reciben el logo. Las estaciones no se crean: su logo se aplica a las que ya
+        existan con el mismo nombre.
       </p>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -91,7 +97,7 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
         >
           <Download size={16} aria-hidden="true" />
-          {exporting ? "Exportando…" : "Exportar logos y tipos (.zip)"}
+          {exporting ? "Exportando…" : "Exportar todos los logos (.zip)"}
         </button>
         <button
           type="button"
@@ -118,6 +124,9 @@ export default function LogoImportPanel({ onImported }: { onImported: () => Prom
           {report.types.length > 0 && <p>Logos de tipos: {report.types.join(", ")}</p>}
           {report.lines.length > 0 && <p>Iconos de línea: {report.lines.join(", ")}</p>}
           {report.operators.length > 0 && <p>Operadores: {report.operators.join(", ")}</p>}
+          {(report.stations?.length ?? 0) > 0 && <p>Estaciones: {report.stations!.join(", ")}</p>}
+          {(report.places?.length ?? 0) > 0 && <p>Destinos: {report.places!.join(", ")}</p>}
+          {(report.icons?.length ?? 0) > 0 && <p>Iconos: {report.icons!.join(", ")}</p>}
           {report.skipped.length > 0 && (
             <details>
               <summary className="cursor-pointer text-slate-600">Ver omitidos</summary>

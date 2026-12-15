@@ -97,8 +97,11 @@ export type LogoImportReport = {
   types: string[];
   lines: string[];
   operators: string[];
-  /** Tipos y operadores que no existían y se han creado a partir del paquete. */
-  created?: { types: string[]; operators: string[] };
+  stations?: string[];
+  places?: string[];
+  icons?: string[];
+  /** Lo que no existía y se ha creado a partir del paquete. */
+  created?: { types: string[]; operators: string[]; places?: string[]; icons?: string[] };
   skipped: { file: string; reason: string }[];
 };
 
@@ -502,7 +505,7 @@ export const api = {
   exportRailwayRoutes: () => downloadBlob("/routes/export", "railboard_routes.json"),
   /** Descarga los logos actuales en un .zip compatible con el importador. */
   exportLogos: () => downloadBlob("/logos/export", "railboard-logos.zip"),
-  /** Importa un paquete .zip de logos (types/, lines/, operators/). */
+  /** Importa un paquete .zip de logos (types/, lines/, operators/, stations/, places/, icons/). */
   importLogos: async (file: File): Promise<LogoImportReport> => {
     const fd = new FormData();
     fd.append("package", file);

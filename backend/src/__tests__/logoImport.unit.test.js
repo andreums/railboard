@@ -74,7 +74,7 @@ describe("exportLogoPackage", () => {
   it("exports current logos in the importer layout and round-trips", async () => {
     await mod.importLogoPackage(zipOf({ "types/R15.png": PNG, "lines/R15.svg": SVG_OK, "operators/Renfe.png": PNG }));
     const { buffer, counts } = mod.exportLogoPackage();
-    expect(counts).toEqual({ types: 1, lines: 1, operators: 1 });
+    expect(counts).toMatchObject({ types: 1, lines: 1, operators: 1 });
     const names = new AdmZip(buffer).getEntries().map((e) => e.entryName).sort();
     expect(names).toEqual(["LEEME.txt", "lines/R15.svg", "manifest.json", "operators/Renfe.png", "types/R15.png"]);
     const report = await mod.importLogoPackage(buffer);
@@ -108,7 +108,7 @@ describe("paquete con definiciones de tipos y operadores", () => {
       "types/TGV.png": PNG,
       "operators/SNCF.png": PNG,
     }));
-    expect(report.created).toEqual({ types: ["TGV"], operators: ["SNCF"] });
+    expect(report.created).toMatchObject({ types: ["TGV"], operators: ["SNCF"] });
     expect(report.types).toContain("TGV");
     expect(report.operators).toContain("SNCF");
     const tgv = db.trainTypes.list().find((t) => t.code === "TGV");
@@ -121,7 +121,7 @@ describe("paquete con definiciones de tipos y operadores", () => {
     const report = await mod.importLogoPackage(zipOf({
       "manifest.json": JSON.stringify({ definitions: { types: [{ code: "r15", name: "Otro nombre", color: "#fff" }], operators: ["renfe"] } }),
     }));
-    expect(report.created).toEqual({ types: [], operators: [] });
+    expect(report.created).toMatchObject({ types: [], operators: [] });
     const r15 = db.trainTypes.list().find((t) => t.code === "R15");
     expect(r15.name).toBe("Regional Exprés");
     expect(r15.color).toBe("#000");
@@ -134,5 +134,35 @@ describe("paquete con definiciones de tipos y operadores", () => {
     expect(report.created.types).toEqual(["ICE"]);
     expect(db.trainTypes.list().find((t) => t.code === "ICE").color).toBe("#7c1d2e");
     expect(report.skipped.some((x) => /Código o nombre no válido/.test(x.reason))).toBe(true);
+  });
+});
+
+describe("estaciones, destinos e iconos", () => {
+  it("se exportan y se importan; destinos e iconos se crean si faltan, estaciones solo si existen", async () => {
+    db.stations.create({ name: "Tarragona", organization_id: null });
+    const first = await mod.importLogoPackage(zipOf({
+      "stations/Tarragona.png": PNG,
+      "stations/Inventada.png": PNG,
+      "places/Aeropuerto.svg": SVG_OK,
+      "icons/Avión.svg": SVG_OK,
+    }));
+    expect(first.stations).toEqual(["Tarragona"]);
+    expect(first.skipped.map((s) => s.reason).join(" | ")).toMatch(/No existe la estación "Inventada"/);
+    expect(first.created.places).toEqual(["Aeropuerto"]);
+    expect(first.created.icons).toEqual(["Avión"]);
+    expect(db.stations.list().find((s) => s.name === "Tarragona").logo_url).toMatch(/^\/uploads\/import-stations-tarragona-/);
+
+    // Exporta y vuelve a importar el mismo paquete: el manifest lleva las rutas y no crea duplicados.
+    const { buffer, counts } = mod.exportLogoPackage();
+    expect(counts).toMatchObject({ stations: 1, places: 1, icons: 1 });
+    const manifest = JSON.parse(new AdmZip(buffer).getEntry("manifest.json").getData().toString("utf8"));
+    expect(Object.keys(manifest.stations)).toEqual(["Tarragona"]);
+    expect(Object.keys(manifest.places)).toEqual(["Aeropuerto"]);
+    expect(Object.keys(manifest.icons)).toEqual(["Avión"]);
+    const again = await mod.importLogoPackage(buffer);
+    expect(again.created.places).toEqual([]);
+    expect(again.created.icons).toEqual([]);
+    expect(again.places).toEqual(["Aeropuerto"]);
+    expect(db.places.list().filter((p) => p.name === "Aeropuerto")).toHaveLength(1);
   });
 });
