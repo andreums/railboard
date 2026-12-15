@@ -295,7 +295,7 @@ export default function DisplayConfigPage() {
     if (type) {
       const asks = new Map<string, string>();
       for (const lang of langs) {
-        const tpl = getAnnouncementTemplate(announceConfig() as any, type, lang);
+        const tpl = getAnnouncementTemplate(announceConfig() as any, type, lang, train);
         for (const a of placeholdersToAsk(tpl, train, lang, type)) asks.set(a.key, a.label);
       }
       if (asks.size) {
@@ -1370,7 +1370,7 @@ export default function DisplayConfigPage() {
                   </div>
                   <ul className="space-y-1.5">
                     {displayedLanguages.map((lang) => {
-                      const tpl = getAnnouncementTemplate(announceConfig() as any, type, lang);
+                      const tpl = getAnnouncementTemplate(announceConfig() as any, type, lang, announcePick.train);
                       // Los datos que se preguntarán se ven como ‹Minutos de retraso›.
                       const holes = Object.fromEntries(placeholdersToAsk(tpl, announcePick.train, lang, type).map((a) => [a.key, `‹${a.label}›`]));
                       const text = renderTemplate(tpl, announcePick.train, lang, holes);

@@ -133,7 +133,7 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
       for (const lang of langs) {
         // Sin paradas conocidas, el anuncio de 5 min usa la plantilla normal de salida.
         const effective: AnnouncementType = type === "pre_departure" && !(tr.stops && tr.stops.length > 0) ? "departures" : type;
-        const template = getAnnouncementTemplate(config as any, effective, lang);
+        const template = getAnnouncementTemplate(config as any, effective, lang, tr as any);
         // Las plantillas que piden datos a mano no se pueden anunciar solas.
         if (placeholdersToAsk(template, tr as any, lang, effective).length > 0) continue;
         await announceTrain(tr as any, config as any, undefined, lang, effective, {}, { playPre: !jinglePlayed });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fareNotice, joinPlaces, splitPlaces, sameStation, spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
+import { catalanLine, fareNotice, joinPlaces, splitPlaces, sameStation, spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
 
 const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_name: "Renfe", destination: "Barcelona Sants", platform: "1", sector: "A", scheduled_time: "14:30" };
 
@@ -300,5 +300,36 @@ describe("«Procedente de» de varios lugares", () => {
     expect(renderTemplate(defaultTemplate("delay", "es"), t, "es", { delay: "9" })).toContain("procedente de Jaén y Linares-Baeza, destino Madrid");
     expect(renderTemplate(defaultTemplate("delay", "es"), { ...t, from_places: "" }, "es", { delay: "9" })).toContain("procedente de Jaén, destino Madrid");
     expect(splitPlaces(" Jaén ,, Linares-Baeza\nAlcázar ")).toEqual(["Jaén", "Linares-Baeza", "Alcázar"]);
+  });
+});
+
+describe("Rodalies y regionales de Catalunya en catalán", () => {
+  const r4 = { type_name: "R4 Rodalies Barcelona", type_code: "R4", operator_name: "Renfe", destination: "Manresa", origin: "Sant Vicenç de Calders", platform: "3", sector: "A", scheduled_time: "10:00" };
+  it("se dicen por su línea: «R4 Manresa, via 3.»", () => {
+    expect(serviceLabel(r4, "ca")).toBe("R4");
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", r4), r4, "ca")).toBe("R4 Manresa, via 3.");
+    expect(renderTemplate(getAnnouncementTemplate(null, "pre_departure", "ca", r4), r4, "ca")).toBe("R4 Manresa, via 3.");
+  });
+  it("sin vía no deja la coma suelta", () => {
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", { ...r4, platform: "" }), { ...r4, platform: "" }, "ca")).toBe("R4 Manresa.");
+  });
+  it("R2 Nord, regionales y sus siglas", () => {
+    expect(catalanLine({ type_code: "R2N", type_name: "R2 Nord" })).toBe("R2 Nord");
+    expect(catalanLine({ type_code: "R2S" })).toBe("R2 Sud");
+    expect(catalanLine({ type_code: "R15", type_name: "Regional" })).toBe("R15");
+    expect(catalanLine({ type_code: "RG1" })).toBe("RG1");
+    expect(catalanLine({ type_code: "RL4" })).toBe("RL4");
+    expect(catalanLine({ type_code: "C-3", type_name: "Cercanías València C-3" })).toBeNull();
+    expect(catalanLine({ type_code: "MD" })).toBeNull();
+  });
+  it("en otros idiomas sigue como antes, y un texto personalizado manda", () => {
+    expect(serviceLabel(r4, "es")).toBe("Rodalies");
+    expect(getAnnouncementTemplate(null, "departures", "es", r4)).toBe(defaultTemplate("departures", "es"));
+    const custom = { announce_templates_map: JSON.stringify({ ca: { departures: "Propio {destination}" } }) };
+    expect(getAnnouncementTemplate(custom as never, "departures", "ca", r4)).toBe("Propio {destination}");
+  });
+  it("las demás líneas de Rodalies de València y otros trenes no cambian", () => {
+    const c3 = { type_name: "Cercanías València C-3", type_code: "C-3", destination: "Buñol", platform: "2", scheduled_time: "13:00" };
+    expect(getAnnouncementTemplate(null, "departures", "ca", c3)).toBe(defaultTemplate("departures", "ca"));
   });
 });

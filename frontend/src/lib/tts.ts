@@ -427,10 +427,26 @@ export function commuterName(train: Trainish): string {
   return pretty ? `${word} ${pretty}` : word;
 }
 
+/**
+ * Línea de un tren de Rodalies de Catalunya o regional de Catalunya, como se dice en catalán:
+ * «R4», «R2 Nord», «R15», «RG1», «RL4». null si no es de esa red.
+ */
+export function catalanLine(train: Trainish): string | null {
+  const code = String(train.type_code || "").trim().toUpperCase().replace(/^[A-Z]{2}-/, "");
+  if (!/^R(?:[1-8][NS]?|1[1-7])$|^R[GLT]\d+$/.test(code)) return null;
+  const nordSud = String(train.type_name || "").match(/\b(R\d+)\s+(Nord|Sud)\b/i);
+  if (nordSud) return `${nordSud[1].toUpperCase()} ${nordSud[2][0].toUpperCase()}${nordSud[2].slice(1).toLowerCase()}`;
+  const split = code.match(/^(R2)([NS])$/);
+  return split ? `${split[1]} ${split[2] === "N" ? "Nord" : "Sud"}` : code;
+}
+
 /** Tipo y operador sin "de": "Euromed Renfe", "AVE Renfe"; sin operador, solo el tipo. */
 export function serviceLabel(train: Trainish, language = "es"): string {
   const name = String(train.type_name || train.type_code || "").trim();
   const op = String(train.operator_name || "").trim();
+  // En catalán, Rodalies de Catalunya y los regionales de Catalunya se anuncian por su línea: «R4».
+  const line = language === "ca" ? catalanLine(train) : null;
+  if (line) return line;
   // Cercanías y Rodalies: en megafonía solo «Cercanías» / «Rodalies», sin la línea.
   if (isCommuterTrain(train)) return localizeCommuter(commuterWord(train), language);
   if (!op) return name;
@@ -666,7 +682,13 @@ export function getVoiceURIForLanguage(config: Configish | null, language?: stri
   return "";
 }
 
-export function getAnnouncementTemplate(config: Configish | null, mode: AnnouncementType | string, language?: string) {
+/** Avisos de salida de Rodalies/regionales de Catalunya en catalán: «R4 Manresa, via 3.» */
+const CATALAN_LINE_TEMPLATES: Record<string, string> = {
+  departures: "{service} {destination}, via {platform}.",
+  pre_departure: "{service} {destination}, via {platform}.",
+};
+
+export function getAnnouncementTemplate(config: Configish | null, mode: AnnouncementType | string, language?: string, train?: Trainish) {
   const lang = resolveDisplayLanguage(config, language);
   const templateMap = safeParse<Record<string, AnnouncementTemplates>>(config?.announce_templates_map, {});
   const byLang = templateMap[lang];
@@ -678,6 +700,8 @@ export function getAnnouncementTemplate(config: Configish | null, mode: Announce
     const legacy = mode === "arrivals" ? config?.announce_arrival : config?.announce_departure;
     if (legacy && !isOldDefaultTemplate(legacy, mode, "es")) return legacy;
   }
+  // Sin texto personalizado: los trenes de Rodalies/regionales de Catalunya, en catalán, usan el aviso corto.
+  if (train && lang === "ca" && CATALAN_LINE_TEMPLATES[mode] && catalanLine(train)) return CATALAN_LINE_TEMPLATES[mode];
   return defaultTemplate(mode, lang);
 }
 
@@ -983,7 +1007,7 @@ export function sameStation(a?: string | null, b?: string | null): boolean {
 export function announceTrain(train: Trainish, config: Configish | null, template?: string, language?: string, type?: AnnouncementType, answers: Record<string, string> = {}, options: { playPre?: boolean } = {}): Promise<void> {
   const lang = resolveDisplayLanguage(config, language);
   const mode = type || (config?.mode === "arrivals" ? "arrivals" : "departures");
-  const resolvedTemplate = template || getAnnouncementTemplate(config, mode, lang);
+  const resolvedTemplate = template || getAnnouncementTemplate(config, mode, lang, train);
   // Con «Procedente de» escrito a mano se dice siempre; si no, un tren que sale de aquí no «procede» de aquí.
   const startsHere = splitPlaces(train.from_places).length === 0 && sameStation(train.origin, config?.station_name);
   const rendered = renderTemplate(resolvedTemplate, startsHere ? { ...train, origin: "" } : train, lang, answers);
