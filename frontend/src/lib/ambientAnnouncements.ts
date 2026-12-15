@@ -69,9 +69,9 @@ export const AMBIENT_MESSAGES: (Msg & { text: Record<AmbientLang, string> })[] =
     text: {
       es: "Atención: no crucen las vías. Si han de cambiar de andén, utilicen los pasos habilitados.",
       ca: "Atenció: no creuin les vies. Si han de canviar d'andana, utilitzin els passos habilitats.",
-      en: "Crossing the tracks is forbidden. Please use the designated crossings.",
+      en: "Attention please: do not cross the tracks. If you need to change platforms, please use the designated crossings.",
       fr: "Il est interdit de traverser les voies. Utilisez les passages prévus.",
-      eu: "Debekatuta dago trenbideak zeharkatzea. Erabili baimendutako pasabideak.",
+      eu: "Adi: ez gurutzatu trenbideak. Andenez aldatu behar baduzue, erabili gaitutako pasabideak.",
       gl: "Atención: non crucen as vías. Se teñen que cambiar de andén, utilicen os pasos habilitados.",
     },
   },

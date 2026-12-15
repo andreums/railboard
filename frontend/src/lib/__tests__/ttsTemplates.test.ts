@@ -51,7 +51,7 @@ describe("announcement templates", () => {
     const c3 = { number: "76626", type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", origin: "València Estació del Nord", platform: "", sector: "D", scheduled_time: "13:00", expected_time: "13:04" };
     expect(renderTemplate(defaultTemplate("departures", "es"), c3, "es")).toBe("Cercanías C-3, destino Buñol, con salida a las 13 horas.");
     expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3, destinació Buñol, amb sortida a les 13 hores.");
-    expect(renderTemplate(defaultTemplate("delay", "eu"), c3, "eu")).toContain("Aldirikoak C-3 trenak");
+    expect(renderTemplate(defaultTemplate("delay", "eu"), c3, "eu")).toContain("Aldirikoak C-3 trena");
     expect(renderTemplate(defaultTemplate("platform_change", "es"), c3, "es")).toContain("por vía pendiente de asignar");
     expect(renderTemplate(defaultTemplate("departures", "es"), { ...c3, platform: "2" }, "es")).toBe(
       "Cercanías C-3, destino Buñol, con salida a las 13 horas, vía 2, sector D.",
@@ -138,12 +138,12 @@ describe("announcement templates", () => {
   it("salida inmediata: tipo, destino, paradas, vía, sector y «sortida immediata», sin hora", () => {
     const ave = { type_name: "AVE", operator_name: "Renfe", destination: "València-Joaquín Sorolla", stops: ["Cuenca-Fernando Zóbel"], platform: "1", sector: "C", scheduled_time: "14:30" };
     expect(renderTemplate(defaultTemplate("ready_to_depart", "ca"), ave, "ca")).toBe(
-      "AVE Renfe, destinació València-Joaquín Sorolla, amb parada a Cuenca-Fernando Zóbel, via 1, sector C, sortida immediata.",
+      "Estacionat a la via 1, tren AVE Renfe amb destinació València-Joaquín Sorolla. Efectuarà la seva sortida!",
     );
     expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), { ...ave, stops: ["Cuenca", "Requena", "Utiel"] }, "es")).toBe(
       "Estacionado en vía 1, tren AVE Renfe con destino València-Joaquín Sorolla. ¡Va a efectuar su salida!",
     );
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "va"), ave, "va")).toContain("eixida immediata");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "va"), ave, "va")).toContain("Efectuarà la seua eixida!");
   });
   it("salida inmediata sin paradas ni sector no deja comas sueltas ni pregunta datos", () => {
     const t = { type_name: "AVE", operator_name: "Renfe", destination: "Valencia", stops: [], platform: "2", sector: "", scheduled_time: "14:30" };
@@ -230,5 +230,30 @@ describe("frases de las grabaciones de ADIF", () => {
     expect(sameStation("Tarragona", "TARRAGONA")).toBe(true);
     expect(sameStation("València-Nord", "Valencia Nord")).toBe(true);
     expect(sameStation("Salou", "Tarragona")).toBe(false);
+  });
+});
+
+describe("frases nuevas en inglés, euskera y gallego", () => {
+  const md = { type_name: "Media Distancia", type_code: "MD", operator_name: "", origin: "Jaén", destination: "Madrid", stops: ["Alcázar de San Juan", "Aranjuez"], platform: "2" };
+  it("demora", () => {
+    expect(renderTemplate(defaultTemplate("delay", "en"), md, "en", { delay: "9" })).toBe(
+      "Attention please: Media Distancia train, from Jaén, to Madrid, is running approximately 9 minutes late. We apologise for the inconvenience.",
+    );
+    expect(renderTemplate(defaultTemplate("delay", "gl"), { ...md, origin: "" }, "gl", { delay: "9" })).toBe(
+      "Atención: tren Media Distancia, con destino a Madrid, circula cun atraso aproximado de 9 minutos. Rogamos desculpen as molestias.",
+    );
+    expect(renderTemplate(defaultTemplate("delay", "eu"), { ...md, origin: "" }, "eu", { delay: "9" })).toBe(
+      "Adi: Media Distancia trena, Madrid helmuga duena, 9 minutu inguruko atzerapenarekin dabil. Barkatu eragozpenak.",
+    );
+  });
+  it("a punto de salir, con y sin vía", () => {
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "en"), md, "en")).toBe("Media Distancia train to Madrid, standing at platform 2. It is about to depart!");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "en"), { ...md, platform: "" }, "en")).toBe("Media Distancia train to Madrid. It is about to depart!");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "gl"), { ...md, platform: "" }, "gl")).toBe("Tren Media Distancia con destino a Madrid. Vai efectuar a súa saída!");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "eu"), md, "eu")).toBe("Madrid helmuga duen Media Distancia trena, 2 bidean geldirik dagoena, irteteko zorian dago!");
+  });
+  it("aviso previo", () => {
+    expect(renderTemplate(defaultTemplate("pre_departure", "en"), md, "en")).toBe("Media Distancia, from Jaén, to Madrid, platform 2, stopping at Alcázar de San Juan and Aranjuez.");
+    expect(renderTemplate(defaultTemplate("pre_departure", "gl"), md, "gl")).toBe("Media Distancia, procedente de Jaén, con destino a Madrid, vía 2, con paradas en Alcázar de San Juan e Aranjuez.");
   });
 });
