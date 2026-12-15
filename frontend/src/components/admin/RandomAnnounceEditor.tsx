@@ -62,7 +62,7 @@ export default function RandomAnnounceEditor({ texts, onChange, languages, confi
         value={value}
         placeholder={placeholder}
         onChange={(e) => onText(e.target.value)}
-        className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1 text-sm"
+        className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1 text-sm placeholder:italic placeholder:text-slate-400"
       />
       <button
         type="button"
@@ -127,7 +127,7 @@ export default function RandomAnnounceEditor({ texts, onChange, languages, confi
                   );
                 })}
                 {custom.filter((m) => m.scope === scope).map((m) => (
-                  <li key={m.id} className="rounded-lg border border-teal-200 bg-teal-50/40 p-3">
+                  <li key={m.id} className="rounded-lg border-2 border-teal-500/60 bg-white p-3">
                     <div className="mb-2 flex items-center justify-between gap-2 text-xs">
                       <span className="font-medium text-teal-800">Aviso propio</span>
                       <button
