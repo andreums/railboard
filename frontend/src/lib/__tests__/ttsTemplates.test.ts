@@ -110,7 +110,8 @@ describe("announcement templates", () => {
   });
   it("does not say the number for regional and medium-distance trains", () => {
     const tpl = "{service} {number} con destino a {destination}.";
-    expect(renderTemplate(tpl, { type_name: "Regional Exprés", type_code: "R16", operator_name: "Renfe", number: "18093", destination: "Tortosa" })).toBe("Regional Exprés Renfe con destino a Tortosa.");
+    expect(renderTemplate(tpl, { type_name: "Regional Exprés", type_code: "R16", operator_name: "Renfe", number: "18093", destination: "Tortosa" })).toBe("R16 con destino a Tortosa."); // regional de Catalunya: por su línea, sin número
+    expect(renderTemplate(tpl, { type_name: "Regional Exprés", type_code: "REG", operator_name: "Renfe", number: "18093", destination: "Tortosa" })).toBe("Regional Exprés Renfe con destino a Tortosa.");
     expect(renderTemplate(tpl, { type_name: "Media Distancia", type_code: "MD", operator_name: "Renfe", number: "18021", destination: "Xàtiva" })).toBe("Media Distancia Renfe con destino a Xàtiva.");
     expect(renderTemplate(tpl, { type_name: "Avant", type_code: "AVANT", operator_name: "Renfe", number: "08132", destination: "Toledo" })).toBe("Avant Renfe 08132 con destino a Toledo.");
   });
@@ -303,12 +304,19 @@ describe("«Procedente de» de varios lugares", () => {
   });
 });
 
-describe("Rodalies y regionales de Catalunya en catalán", () => {
+describe("Rodalies y regionales de Catalunya en catalán y castellano", () => {
   const r4 = { type_name: "R4 Rodalies Barcelona", type_code: "R4", operator_name: "Renfe", destination: "Manresa", origin: "Sant Vicenç de Calders", platform: "3", sector: "A", scheduled_time: "10:00" };
   it("se dicen por su línea: «R4 Manresa, via 3.»", () => {
     expect(serviceLabel(r4, "ca")).toBe("R4");
     expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", r4), r4, "ca")).toBe("R4 Manresa, via 3.");
     expect(renderTemplate(getAnnouncementTemplate(null, "pre_departure", "ca", r4), r4, "ca")).toBe("R4 Manresa, via 3.");
+  });
+  it("en castellano igual, con «vía»: «R1 Mataró, vía 3.»", () => {
+    const r1 = { type_name: "R1 Rodalies Barcelona", type_code: "R1", destination: "Mataró", platform: "3", scheduled_time: "10:00" };
+    expect(serviceLabel(r1, "es")).toBe("R1");
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "es", r1), r1, "es")).toBe("R1 Mataró, vía 3.");
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", r1), r1, "ca")).toBe("R1 Mataró, via 3.");
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "es", { ...r1, platform: "" }), { ...r1, platform: "" }, "es")).toBe("R1 Mataró.");
   });
   it("sin vía no deja la coma suelta", () => {
     expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", { ...r4, platform: "" }), { ...r4, platform: "" }, "ca")).toBe("R4 Manresa.");
@@ -323,8 +331,9 @@ describe("Rodalies y regionales de Catalunya en catalán", () => {
     expect(catalanLine({ type_code: "MD" })).toBeNull();
   });
   it("en otros idiomas sigue como antes, y un texto personalizado manda", () => {
-    expect(serviceLabel(r4, "es")).toBe("Rodalies");
-    expect(getAnnouncementTemplate(null, "departures", "es", r4)).toBe(defaultTemplate("departures", "es"));
+    expect(serviceLabel(r4, "va")).toBe("Rodalia");
+    expect(serviceLabel(r4, "en")).toBe("Rodalies");
+    expect(getAnnouncementTemplate(null, "departures", "en", r4)).toBe(defaultTemplate("departures", "en"));
     const custom = { announce_templates_map: JSON.stringify({ ca: { departures: "Propio {destination}" } }) };
     expect(getAnnouncementTemplate(custom as never, "departures", "ca", r4)).toBe("Propio {destination}");
   });

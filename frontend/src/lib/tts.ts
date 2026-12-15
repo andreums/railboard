@@ -444,8 +444,8 @@ export function catalanLine(train: Trainish): string | null {
 export function serviceLabel(train: Trainish, language = "es"): string {
   const name = String(train.type_name || train.type_code || "").trim();
   const op = String(train.operator_name || "").trim();
-  // En catalán, Rodalies de Catalunya y los regionales de Catalunya se anuncian por su línea: «R4».
-  const line = language === "ca" ? catalanLine(train) : null;
+  // En catalán y castellano, Rodalies de Catalunya y los regionales de Catalunya se anuncian por su línea: «R4».
+  const line = language === "ca" || language === "es" ? catalanLine(train) : null;
   if (line) return line;
   // Cercanías y Rodalies: en megafonía solo «Cercanías» / «Rodalies», sin la línea.
   if (isCommuterTrain(train)) return localizeCommuter(commuterWord(train), language);
@@ -682,10 +682,10 @@ export function getVoiceURIForLanguage(config: Configish | null, language?: stri
   return "";
 }
 
-/** Avisos de salida de Rodalies/regionales de Catalunya en catalán: «R4 Manresa, via 3.» */
-const CATALAN_LINE_TEMPLATES: Record<string, string> = {
-  departures: "{service} {destination}, via {platform}.",
-  pre_departure: "{service} {destination}, via {platform}.",
+/** Avisos de salida de Rodalies/regionales de Catalunya: «R4 Manresa, via 3.» en catalán y «R4 Manresa, vía 3.» en castellano. */
+const CATALAN_LINE_TEMPLATES: Record<string, Record<string, string>> = {
+  ca: { departures: "{service} {destination}, via {platform}.", pre_departure: "{service} {destination}, via {platform}." },
+  es: { departures: "{service} {destination}, vía {platform}.", pre_departure: "{service} {destination}, vía {platform}." },
 };
 
 export function getAnnouncementTemplate(config: Configish | null, mode: AnnouncementType | string, language?: string, train?: Trainish) {
@@ -700,8 +700,9 @@ export function getAnnouncementTemplate(config: Configish | null, mode: Announce
     const legacy = mode === "arrivals" ? config?.announce_arrival : config?.announce_departure;
     if (legacy && !isOldDefaultTemplate(legacy, mode, "es")) return legacy;
   }
-  // Sin texto personalizado: los trenes de Rodalies/regionales de Catalunya, en catalán, usan el aviso corto.
-  if (train && lang === "ca" && CATALAN_LINE_TEMPLATES[mode] && catalanLine(train)) return CATALAN_LINE_TEMPLATES[mode];
+  // Sin texto personalizado: los trenes de Rodalies/regionales de Catalunya, en catalán y castellano, usan el aviso corto.
+  const short = CATALAN_LINE_TEMPLATES[lang]?.[mode];
+  if (train && short && catalanLine(train)) return short;
   return defaultTemplate(mode, lang);
 }
 
