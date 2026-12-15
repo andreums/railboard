@@ -499,22 +499,10 @@ const FARE_NOTICE: Record<"regional" | "long", Record<string, string>> = {
 };
 
 const SHORT_TRAIN_NOTICE: Record<string, string> = {
-  es: "Atención: este es un tren corto. Los viajeros deben situarse en la zona del andén indicada.",
-  ca: "Atenció: aquest és un tren curt. Els viatgers s'han de situar a la zona de l'andana indicada.",
-  va: "Atenció: este és un tren curt. Els viatgers s'han de situar a la zona de l'andana indicada.",
-  en: "Attention: this is a short train. Passengers must wait in the indicated area of the platform.",
-  fr: "Attention : ce train est court. Les voyageurs doivent se placer dans la zone du quai indiquée.",
-  eu: "Adi: tren hau laburra da. Bidaiariek apalategiko adierazitako eremuan jarri behar dute.",
-  gl: "Atención: este é un tren curto. Os viaxeiros deben situarse na zona do andén indicada.",
+  es: "Tren corto.", ca: "Tren curt.", va: "Tren curt.", en: "Short train.", fr: "Train court.", eu: "Tren laburra.", gl: "Tren curto.",
 };
 const ACCESSIBLE_NOTICE: Record<string, string> = {
-  es: "Este tren es accesible para personas con movilidad reducida.",
-  ca: "Aquest tren és accessible per a persones amb mobilitat reduïda.",
-  va: "Este tren és accessible per a persones amb mobilitat reduïda.",
-  en: "This train is accessible for passengers with reduced mobility.",
-  fr: "Ce train est accessible aux personnes à mobilité réduite.",
-  eu: "Tren hau irisgarria da mugikortasun murriztua duten pertsonentzat.",
-  gl: "Este tren é accesible para persoas con mobilidade reducida.",
+  es: "Tren accesible.", ca: "Tren accessible.", va: "Tren accessible.", en: "Accessible train.", fr: "Train accessible.", eu: "Tren irisgarria.", gl: "Tren accesible.",
 };
 // El aviso de tren corto es de seguridad: también va en la salida inmediata. El de accesible, solo en los avisos de salida previos.
 const SHORT_TRAIN_TYPES = new Set<string>(["departures", "pre_departure", "ready_to_depart", "imminent_departure", "boarding", "platform_change", "ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure"]);

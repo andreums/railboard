@@ -377,10 +377,8 @@ describe("varios sectores, tren corto y tren accesible", () => {
   });
   it("los avisos de tren corto y accesible, solo en los avisos que corresponden", () => {
     const flags = { ...t, short_train: 1, accessible: true };
-    expect(trainFlagNotices(flags, "pre_departure", "es")).toEqual([
-      "Atención: este es un tren corto. Los viajeros deben situarse en la zona del andén indicada.",
-      "Este tren es accesible para personas con movilidad reducida.",
-    ]);
+    expect(trainFlagNotices(flags, "pre_departure", "es")).toEqual(["Tren corto.", "Tren accesible."]);
+    expect(trainFlagNotices(flags, "pre_departure", "ca")).toEqual(["Tren curt.", "Tren accessible."]);
     expect(trainFlagNotices(flags, "imminent_departure", "es")).toHaveLength(1); // corto sí (seguridad), accesible no
     expect(trainFlagNotices(flags, "delay", "es")).toEqual([]);
     expect(trainFlagNotices(t, "pre_departure", "es")).toEqual([]);
