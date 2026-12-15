@@ -672,6 +672,17 @@ export default function DisplayConfigPage() {
                   </select>
                 </div>
               )}
+              {(displayedConfig?.displayStyle === "solari_cercanias" || displayedConfig?.displayStyle === "solari_largo") && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Filas del panel</label>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={String(displayedConfig?.solariRows || 8)} onChange={(e) => update({ solariRows: Number(e.target.value) })}>
+                    <option value="8">8 filas (panel completo)</option>
+                    <option value="2">2 filas</option>
+                    <option value="1">1 fila</option>
+                  </select>
+                  <p className="mt-1 text-xs text-slate-500">Salidas o llegadas según el modo del display. También con ?filas=1 o ?filas=2 en la dirección.</p>
+                </div>
+              )}
               {displayedConfig?.displayStyle === "solari_largo" && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Columna «tren»</label>

@@ -122,8 +122,8 @@ function DisplayBoard({ data, search }: { data: BoardData; search: URLSearchPara
   // ?style=led|platform|… permite previsualizar un tipo sin cambiar la configuración
   const style = (search.get("style") || data.config?.displayStyle) as Config["displayStyle"];
   if (style === "led") return <LedBoard data={data} />;
-  if (style === "solari_cercanias") return <SolariCercaniasBoard data={data} word={search.get("tren")} />;
-  if (style === "solari_largo") return <SolariLargoBoard data={data} cards={search.get("tren")} />;
+  if (style === "solari_cercanias") return <SolariCercaniasBoard data={data} word={search.get("tren")} rows={search.get("filas")} />;
+  if (style === "solari_largo") return <SolariLargoBoard data={data} cards={search.get("tren")} rows={search.get("filas")} />;
   if (style === "adif_led") return <AdifLedBoard data={data} color={search.get("color")} lang={search.get("lengua")} />;
   if (style === "ave_led") return <AveLedBoard data={data} face={search.get("cara")} lang={search.get("lengua")} />;
   if (isPageModel(style)) return <PageIbericaBoard data={data} model={style} platform={search.get("via")} />;

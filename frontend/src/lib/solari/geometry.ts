@@ -115,6 +115,6 @@ export function layout(variant: Variant, rows: number): Layout {
  * What a board takes up: its dark panel of legends and flaps. The light frame
  * and title around it belong to an installation, which draws its own.
  */
-export function boardBox(variant: Variant): { x: number; y: number; width: number; height: number } {
-  return { ...layout(variant, DEFAULT_ROWS[variant]).panel };
+export function boardBox(variant: Variant, rows: number = DEFAULT_ROWS[variant]): { x: number; y: number; width: number; height: number } {
+  return { ...layout(variant, rows).panel };
 }

@@ -248,6 +248,8 @@ export type Config = {
   solariTrainWord?: "TRANVIA" | "CERC";
   /** Salidas de largo recorrido Solari: columna «tren» rotulada o con el logo del tipo. */
   solariTrainCards?: "text" | "image";
+  /** Paneles Solari: filas que se muestran (1, 2 u 8, por defecto). */
+  solariRows?: number | string;
   /** Tablero LED de MP Electronics para ADIF: color de las filas. */
   adifLedColor?: "ambar" | "verde" | "rojo" | "naranja";
   /** Tablero LED de ADIF: lengua de los rótulos además del castellano (Eixides, Sortides...). */

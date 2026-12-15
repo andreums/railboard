@@ -17,6 +17,12 @@ const PLACE_FLAPS = 12;
 /** Antelación con la que parpadean las luces: elección, no medida (destinoteca). */
 const IMMINENT_MIN = 3;
 
+/** Filas del panel: 1, 2 u 8 (por defecto). Cualquier otro valor, las 8 de las fotografías. */
+export const rowCount = (value: unknown): number => {
+  const n = Math.round(Number(value));
+  return n === 1 || n === 2 ? n : ROWS;
+};
+
 const fold = cp437.fold;
 const blankDash = (v?: string | null): string => {
   const s = String(v ?? "").trim();
@@ -129,14 +135,15 @@ export function byServiceTime<T extends Pick<Train, "scheduled_time" | "expected
 /** Los ocho primeros trenes, sin cancelados; las filas sobrantes, en blanco. */
 export function boardFrame(
   rows: Train[],
-  opts: { mode: "departures" | "arrivals" | "mixed"; station?: string | null; now?: Date; word?: CommuterWord },
+  opts: { mode: "departures" | "arrivals" | "mixed"; station?: string | null; now?: Date; word?: CommuterWord; rows?: number },
 ): SolariFrame {
   const now = opts.now ?? new Date();
+  const count = rowCount(opts.rows);
   const out = byServiceTime(rows, now)
     .filter((r) => r.status !== "Cancelled" && r.status !== "Departed" && r.status !== "Arrived")
-    .slice(0, ROWS)
+    .slice(0, count)
     .map((r) => trainRow(r, { ...opts, now }));
-  while (out.length < ROWS) out.push({});
+  while (out.length < count) out.push({});
   return { rows: out };
 }
 
@@ -167,22 +174,25 @@ export function longDistanceCard(train: Pick<Train, "type_code" | "type_name" | 
 
 export function departuresFrame(
   rows: Train[],
-  opts: { station?: string | null; now?: Date; skip?: number; cards?: TrainCards; logoUrl?: (path: string) => string },
+  opts: { station?: string | null; now?: Date; skip?: number; cards?: TrainCards; logoUrl?: (path: string) => string; rows?: number; arrivals?: boolean },
 ): SolariFrame {
   const now = opts.now ?? new Date();
   const station = opts.station ?? "";
+  const count = rowCount(opts.rows);
+  // Llegadas: la columna «destino» pasa a ser la procedencia y la hora, la de llegada.
+  const place = (r: Train) => (opts.arrivals ? r.origin : r.destination);
   const out: SolariRow[] = byServiceTime(rows, now)
     .filter((r) => r.status !== "Cancelled" && r.status !== "Departed" && r.status !== "Arrived")
-    .filter((r) => !same(blankDash(r.destination), station))
-    .slice(opts.skip ?? 0, (opts.skip ?? 0) + ROWS)
+    .filter((r) => !same(blankDash(place(r)), station))
+    .slice(opts.skip ?? 0, (opts.skip ?? 0) + count)
     .map((r) => ({
       t: longDistanceCard(r, opts.cards, opts.logoUrl),
-      d: placeText(r.destination),
+      d: placeText(place(r)),
       p: "",
       h: timeText(r.scheduled_time) || timeText(r.expected_time),
       v: platformText(r.platform),
       l: lamps(r, now),
     }));
-  while (out.length < ROWS) out.push({});
+  while (out.length < count) out.push({});
   return { rows: out };
 }

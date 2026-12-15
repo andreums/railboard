@@ -18,7 +18,7 @@ import { DEFAULT_OPTIONS } from "../lib/solari/def";
 import { NO_PILLS } from "../lib/solari/drum";
 import { boardBox } from "../lib/solari/geometry";
 import { mount, type MountedSolari } from "../lib/solari/render";
-import { departuresFrame, ROWS, trainCardsOf } from "../lib/solari/railboard";
+import { departuresFrame, ROWS, rowCount, trainCardsOf } from "../lib/solari/railboard";
 import { fileUrl } from "../lib/api";
 import { FrameTicker } from "../lib/solari/ticker";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
@@ -38,11 +38,58 @@ const box = boardBox("largo");
 const BOARD_HEIGHT = (BOARD_WIDTH * box.height) / box.width;
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
-export function SolariLargoBoard({ data, cards: cardsParam }: { data: BoardData; cards?: string | null }) {
+/** Llegadas: «procedencia» en lugar de «destino» y «llegada» en lugar de «salida». */
+const ARRIVAL_LEGENDS = { d: "procedencia", h: "llegada" };
+
+/** Solo salidas (o solo llegadas) de largo recorrido: ocho filas en la instalación de dos paneles; una o dos, en un único panel pequeño. */
+export function SolariLargoBoard({ data, cards: cardsParam, rows: rowsParam }: { data: BoardData; cards?: string | null; rows?: string | null }) {
+  const count = rowCount(rowsParam || data.config?.solariRows);
+  return count < ROWS ? <SolariLargoSmall data={data} cards={cardsParam} count={count} /> : <SolariLargoInstallation data={data} cards={cardsParam} />;
+}
+
+function SolariLargoSmall({ data, cards: cardsParam, count }: { data: BoardData; cards?: string | null; count: number }) {
+  const host = useRef<HTMLDivElement>(null);
+  const board = useRef<MountedSolari | null>(null);
+  const reduced = usePrefersReducedMotion();
+  const { rows, mode, boardStationName, loading, config } = data;
+  const arrivals = mode === "arrivals";
+  const cards = trainCardsOf(cardsParam || config?.solariTrainCards);
+  const frame = useMemo(
+    () => departuresFrame(rows, { station: boardStationName, cards, rows: count, arrivals, logoUrl: (p) => fileUrl(p) ?? p }),
+    [rows, boardStationName, cards, count, arrivals],
+  );
+  useEffect(() => {
+    if (!host.current) return;
+    const mounted = mount(
+      "largo",
+      host.current,
+      { ...DEFAULT_OPTIONS, framed: true, animate: !reduced, rows: count, title: arrivals ? "LLEGADAS LARGO RECORRIDO" : "SALIDAS LARGO RECORRIDO", ...(arrivals ? { legends: ARRIVAL_LEGENDS } : {}) },
+      { ticker: new FrameTicker() },
+      NO_PILLS,
+    );
+    board.current = mounted;
+    return () => {
+      mounted.destroy();
+      board.current = null;
+    };
+  }, [reduced, count, arrivals]);
+  useEffect(() => {
+    board.current?.setFrame(frame);
+  }, [frame, reduced]);
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#000", padding: "2vmin" }}>
+      <div ref={host} style={{ width: "100%", height: "100%" }} />
+      {loading && !config && <BoardLoader />}
+    </div>
+  );
+}
+
+function SolariLargoInstallation({ data, cards: cardsParam }: { data: BoardData; cards?: string | null }) {
   const hosts = useRef<(HTMLDivElement | null)[]>([]);
   const boards = useRef<MountedSolari[]>([]);
   const reduced = usePrefersReducedMotion();
-  const { rows, boardStationName, loading, config } = data;
+  const { rows, mode, boardStationName, loading, config } = data;
+  const arrivals = mode === "arrivals";
 
   // Columna «tren»: rotulada, como en los años 80 (por defecto), o placas con el
   // logo de cada tipo de tren, como en los 2000. ?tren=imagen|texto la cambia
@@ -50,20 +97,20 @@ export function SolariLargoBoard({ data, cards: cardsParam }: { data: BoardData;
   const cards = trainCardsOf(cardsParam || config?.solariTrainCards);
 
   const frames = useMemo(
-    () => BOARDS.map((_, i) => departuresFrame(rows, { station: boardStationName, skip: i * ROWS, cards, logoUrl: (p) => fileUrl(p) ?? p })),
-    [rows, boardStationName, cards],
+    () => BOARDS.map((_, i) => departuresFrame(rows, { station: boardStationName, skip: i * ROWS, cards, arrivals, logoUrl: (p) => fileUrl(p) ?? p })),
+    [rows, boardStationName, cards, arrivals],
   );
 
   useEffect(() => {
     const ticker = new FrameTicker();
     boards.current = hosts.current.flatMap((host) =>
-      host ? [mount("largo", host, { ...DEFAULT_OPTIONS, animate: !reduced }, { ticker }, NO_PILLS)] : [],
+      host ? [mount("largo", host, { ...DEFAULT_OPTIONS, animate: !reduced, ...(arrivals ? { legends: ARRIVAL_LEGENDS } : {}) }, { ticker }, NO_PILLS)] : [],
     );
     return () => {
       boards.current.forEach((b) => b.destroy());
       boards.current = [];
     };
-  }, [reduced]);
+  }, [reduced, arrivals]);
 
   useEffect(() => {
     boards.current.forEach((b, i) => b.setFrame(frames[i]));
@@ -91,7 +138,7 @@ export function SolariLargoBoard({ data, cards: cardsParam }: { data: BoardData;
             letterSpacing={TITLE.spacing}
             fill={TITLE.color}
           >
-            {TITLE.text}
+            {arrivals ? TITLE.text.replace("SALIDAS", "LLEGADAS") : TITLE.text}
           </text>
           <text
             x={MAKER.x + MAKER.width - margin}

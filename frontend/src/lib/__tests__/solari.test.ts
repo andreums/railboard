@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Train } from "../api";
-import { boardFrame, departuresFrame, longDistanceCard, placeText, trainCardsOf, trainRow, trainWord } from "../solari/railboard";
+import { boardFrame, departuresFrame, rowCount, longDistanceCard, placeText, trainCardsOf, trainRow, trainWord } from "../solari/railboard";
 import { boardBox } from "../solari/geometry";
 import { renderToString } from "../solari/render";
 import { DEFAULT_OPTIONS } from "../solari/def";
@@ -135,5 +135,38 @@ describe("orden por hora en los paneles de paletas", () => {
     const rows = ["00:20", "23:50", "23:40"].map(at);
     const now = new Date(2026, 11, 12, 23, 45);
     expect(boardFrame(rows, { mode: "departures", now }).rows.slice(0, 3).map((r) => r.s)).toEqual(["23:40", "23:50", "00:20"]);
+  });
+});
+
+describe("una o dos filas, llegadas o salidas", () => {
+  const mk = (n: number, destination: string, origin: string, time: string) => ({ id: n, number: String(n), origin, destination, scheduled_time: time, expected_time: time, platform: "3", sector: "", status: "Scheduled", stops: [], type_code: "ALVIA", type_name: "Alvia" }) as never;
+  const trains = [mk(1, "Madrid", "Sevilla", "10:00"), mk(2, "Cádiz", "Madrid", "10:10"), mk(3, "Bilbao", "Sevilla", "10:20")];
+  it("rowCount solo admite 1, 2 u 8", () => {
+    expect([rowCount(1), rowCount("2"), rowCount(3), rowCount(undefined), rowCount("x")]).toEqual([1, 2, 8, 8, 8]);
+  });
+  it("el panel de Cercanías devuelve las filas pedidas", () => {
+    expect(boardFrame(trains, { mode: "departures", station: "Sevilla", rows: 1 }).rows).toHaveLength(1);
+    expect(boardFrame(trains, { mode: "departures", station: "Sevilla", rows: 2 }).rows).toHaveLength(2);
+    expect(boardFrame(trains, { mode: "departures", station: "Sevilla" }).rows).toHaveLength(8);
+  });
+  it("largo recorrido: salidas por destino, llegadas por procedencia", () => {
+    const dep = departuresFrame(trains, { station: "Sevilla", rows: 2 });
+    expect(dep.rows.map((r) => r.d)).toEqual(["MADRID", "CADIZ"]);
+    // Llegadas a Sevilla: solo el que viene de Madrid (los otros salen de aquí).
+    const arr = departuresFrame(trains, { station: "Sevilla", rows: 2, arrivals: true });
+    expect(arr.rows[0].d).toBe("MADRID");
+    expect(arr.rows[1]).toEqual({});
+  });
+});
+
+describe("render con filas y rótulos propios", () => {
+  it("una fila es más baja que ocho, y las llegadas cambian los rótulos", () => {
+    const frame = { rows: [{}] };
+    const svg1 = renderToString("largo", frame, { ...DEFAULT_OPTIONS, rows: 1 }, NO_PILLS);
+    const svg8 = renderToString("largo", { rows: [] }, DEFAULT_OPTIONS, NO_PILLS);
+    const h = (x: string) => Number(/height="([\d.]+)"/.exec(x)![1]);
+    expect(h(svg1)).toBeLessThan(h(svg8));
+    expect(renderToString("largo", frame, { ...DEFAULT_OPTIONS, rows: 2, legends: { d: "procedencia", h: "llegada" } }, NO_PILLS)).toContain("procedencia");
+    expect(svg8).toContain("destino");
   });
 });
