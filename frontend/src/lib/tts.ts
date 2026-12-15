@@ -557,17 +557,14 @@ export function placeholdersToAsk(template: string, train: Trainish, language = 
   return out;
 }
 
-const AND_WORD: Record<string, string> = { es: "y", ca: "i", va: "i", en: "and", fr: "et", eu: "eta", gl: "e" };
 const STOPS_PHRASE: Record<string, [string, string]> = {
   es: ["con parada en", "con paradas en"], ca: ["amb parada a", "amb parades a"], va: ["amb parada a", "amb parades a"],
   en: ["stopping at", "stopping at"], fr: ["avec arrêt à", "avec arrêts à"], gl: ["con parada en", "con paradas en"], eu: ["", ""],
 };
 
-/** «A, B y C»: la conjunción antes de la última parada (ADIF pide la «y» bien separada). */
-export function joinStops(stops: string[] | null | undefined, language = "es"): string {
-  const list = (stops || []).map((s) => String(s).trim()).filter(Boolean);
-  if (list.length <= 1) return list[0] ?? "";
-  return `${list.slice(0, -1).join(", ")} ${AND_WORD[language] || AND_WORD.es} ${list[list.length - 1]}`;
+/** «A, B, C»: en megafonía las paradas van separadas solo por comas (una pausa entre cada una). */
+export function joinStops(stops: string[] | null | undefined, _language = "es"): string {
+  return (stops || []).map((s) => String(s).trim()).filter(Boolean).join(", ");
 }
 
 function trainVars(train: Trainish, language: string): Record<string, string> {

@@ -223,7 +223,7 @@ describe("frases de las grabaciones de ADIF", () => {
   });
   it("aviso previo como en Tarragona", () => {
     const rod = { type_name: "Rodalies R14", type_code: "R14", origin: "Salou", destination: "L'Arboç", stops: ["Altafulla-Tamarit", "Torredembarra", "L'Arboç"], platform: "2" };
-    expect(renderTemplate(defaultTemplate("pre_departure", "ca"), rod, "ca")).toMatch(/procedent de Salou, destinació L'Arboç, via 2, amb parades a Altafulla-Tamarit, Torredembarra i L'Arboç\.$/);
+    expect(renderTemplate(defaultTemplate("pre_departure", "ca"), rod, "ca")).toMatch(/procedent de Salou, destinació L'Arboç, via 2, amb parades a Altafulla-Tamarit, Torredembarra, L'Arboç\.$/);
     expect(renderTemplate(defaultTemplate("pre_departure", "es"), rod, "es")).toMatch(/procedente de Salou, destino L'Arboç, vía 2, con paradas en /);
   });
   it("reconoce la estación de origen", () => {
@@ -253,7 +253,15 @@ describe("frases nuevas en inglés, euskera y gallego", () => {
     expect(renderTemplate(defaultTemplate("ready_to_depart", "eu"), md, "eu")).toBe("Madrid helmuga duen Media Distancia trena, 2 bidean geldirik dagoena, irteteko zorian dago!");
   });
   it("aviso previo", () => {
-    expect(renderTemplate(defaultTemplate("pre_departure", "en"), md, "en")).toBe("Media Distancia, from Jaén, to Madrid, platform 2, stopping at Alcázar de San Juan and Aranjuez.");
-    expect(renderTemplate(defaultTemplate("pre_departure", "gl"), md, "gl")).toBe("Media Distancia, procedente de Jaén, con destino a Madrid, vía 2, con paradas en Alcázar de San Juan e Aranjuez.");
+    expect(renderTemplate(defaultTemplate("pre_departure", "en"), md, "en")).toBe("Media Distancia, from Jaén, to Madrid, platform 2, stopping at Alcázar de San Juan, Aranjuez.");
+    expect(renderTemplate(defaultTemplate("pre_departure", "gl"), md, "gl")).toBe("Media Distancia, procedente de Jaén, con destino a Madrid, vía 2, con paradas en Alcázar de San Juan, Aranjuez.");
+  });
+});
+
+describe("paradas en megafonía", () => {
+  it("van separadas solo por comas", () => {
+    const t = { type_name: "Media Distancia", destination: "Madrid", stops: ["Cuenca", "Requena", "Utiel"], platform: "1" };
+    expect(renderTemplate("{stops_phrase}.", t, "es")).toBe("con paradas en Cuenca, Requena, Utiel.");
+    expect(renderTemplate("{stops}", t, "ca")).toBe("Cuenca, Requena, Utiel");
   });
 });
