@@ -6,7 +6,8 @@ export type TrainSnap = { status: string; platform: string; expected: string };
 
 export const snapOf = (t: Train): TrainSnap => ({
   status: t.status,
-  platform: t.platform && t.platform !== "—" ? t.platform : "",
+  // «—» y «?» son marcadores de «sin vía»: asignar vía después no es un cambio de vía.
+  platform: t.platform && t.platform !== "—" && t.platform.trim() !== "?" ? t.platform.trim() : "",
   expected: t.expected_time,
 });
 

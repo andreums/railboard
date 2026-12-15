@@ -500,6 +500,8 @@ const normalizeDisplayLanguages = (value, fallbackLanguage = "es") => {
 
 // Eventos que la megafonía automática puede anunciar por su cuenta.
 export const AUTO_ANNOUNCE_EVENTS = ["pre_departure", "ready_to_depart", "boarding", "delay", "cancelled", "platform_change"];
+// En las estaciones no hay embarque: se puede activar, pero no viene marcado.
+const DEFAULT_AUTO_ANNOUNCE_EVENTS = AUTO_ANNOUNCE_EVENTS.filter((e) => e !== "boarding");
 
 // Jingles / audios de pre-anuncio de un display: uno por tipo de aviso.
 //   train    antes de los anuncios de trenes
@@ -519,13 +521,53 @@ const normalizeJingles = (value) => {
   return out;
 };
 
+// Textos de los avisos aleatorios: ediciones de los de serie y avisos propios.
+const AMBIENT_LANGS = ["es", "ca", "en", "fr", "eu", "gl"];
+const AMBIENT_SCOPES = ["platform", "station", "works"];
+const AMBIENT_TEXT_MAX = 600;
+const AMBIENT_CUSTOM_MAX = 100;
+const cleanAmbientText = (text) => {
+  const out = {};
+  if (!text || typeof text !== "object") return out;
+  for (const l of AMBIENT_LANGS) {
+    const v = typeof text[l] === "string" ? text[l].replace(/\s+/g, " ").trim().slice(0, AMBIENT_TEXT_MAX) : "";
+    if (v) out[l] = v;
+  }
+  return out;
+};
+export const normalizeRandomAnnounceTexts = (value) => {
+  let raw = value;
+  if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = null; } }
+  const ids = /^[\w-]{1,40}$/;
+  const custom = [];
+  const seen = new Set();
+  for (const m of Array.isArray(raw?.custom) ? raw.custom : []) {
+    if (custom.length >= AMBIENT_CUSTOM_MAX) break;
+    if (!m || typeof m.id !== "string" || !ids.test(m.id) || seen.has(m.id)) continue;
+    const text = cleanAmbientText(m.text);
+    if (!Object.keys(text).length) continue;
+    seen.add(m.id);
+    custom.push({ id: m.id, scope: AMBIENT_SCOPES.includes(m.scope) ? m.scope : "station", text });
+  }
+  const edits = {};
+  if (raw?.edits && typeof raw.edits === "object" && !Array.isArray(raw.edits)) {
+    for (const [id, e] of Object.entries(raw.edits).slice(0, 200)) {
+      if (!ids.test(id) || !e || typeof e !== "object") continue;
+      const text = cleanAmbientText(e.text);
+      const off = e.off === true;
+      if (off || Object.keys(text).length) edits[id] = { ...(Object.keys(text).length ? { text } : {}), ...(off ? { off } : {}) };
+    }
+  }
+  return { custom, edits };
+};
+
 const normalizeAutoAnnounce = (config) => {
   const raw = config?.autoAnnounceEvents;
   let list = raw;
   if (typeof raw === "string") { try { list = JSON.parse(raw); } catch { list = null; } }
   const events = Array.isArray(list)
     ? AUTO_ANNOUNCE_EVENTS.filter((e) => list.includes(e))
-    : AUTO_ANNOUNCE_EVENTS;
+    : DEFAULT_AUTO_ANNOUNCE_EVENTS;
   return {
     autoAnnounce: config?.autoAnnounce === true || config?.autoAnnounce === "true" || config?.autoAnnounce === 1,
     autoAnnounceEvents: events,
@@ -536,9 +578,10 @@ const normalizeAutoAnnounce = (config) => {
     randomAnnounceScopes: (() => {
       let l = config?.randomAnnounceScopes;
       if (typeof l === "string") { try { l = JSON.parse(l); } catch { l = null; } }
-      const ok = ["platform", "station"].filter((x) => Array.isArray(l) && l.includes(x));
+      const ok = ["platform", "station", "works"].filter((x) => Array.isArray(l) && l.includes(x));
       return Array.isArray(l) ? ok : ["platform", "station"];
     })(),
+    randomAnnounceTexts: normalizeRandomAnnounceTexts(config?.randomAnnounceTexts),
   };
 };
 

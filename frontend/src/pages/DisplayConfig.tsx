@@ -14,6 +14,7 @@ import { fetchRegions } from "../services/routeApi";
 import AdminShell, { adminRootClass, useAdminTheme } from "../components/admin/AdminShell";
 import { confirmDialog, noticeDialog, promptDialog } from "../components/admin/dialogs";
 import NoticeFields from "../components/admin/NoticeFields";
+import RandomAnnounceEditor from "../components/admin/RandomAnnounceEditor";
 
 const defaultConfig = (stationName = ""): Config => ({
   station_name: stationName,
@@ -827,12 +828,12 @@ export default function DisplayConfigPage() {
                   {([
                     ["pre_departure", "5 min antes: destino, paradas y vía"],
                     ["ready_to_depart", "1 min antes: «va a efectuar su salida»"],
-                    ["boarding", "Embarque"],
+                    ["boarding", "Embarque (solo si se pone el estado a mano)"],
                     ["delay", "Retrasos"],
                     ["cancelled", "Cancelaciones"],
                     ["platform_change", "Cambios de vía (con sector)"],
                   ] as const).map(([key, label]) => {
-                    const events = displayedConfig?.autoAnnounceEvents ?? ["pre_departure", "ready_to_depart", "boarding", "delay", "cancelled", "platform_change"];
+                    const events = displayedConfig?.autoAnnounceEvents ?? ["pre_departure", "ready_to_depart", "delay", "cancelled", "platform_change"];
                     return (
                       <label key={key} className="flex items-center gap-2 text-sm text-slate-700">
                         <input
@@ -861,7 +862,8 @@ export default function DisplayConfigPage() {
                 </label>
                 <p className="mt-1 text-xs text-slate-500">
                   De vez en cuando suena un aviso de estación o andén (línea amarilla, equipaje desatendido, prohibido fumar,
-                  billete obligatorio…) en los idiomas del display. Requiere la megafonía automática.
+                  billete obligatorio…) en los idiomas del display. Puedes editar sus textos, desactivarlos o añadir avisos propios.
+                  Requiere la megafonía automática.
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-700">
                   <label className="flex items-center gap-2">
@@ -880,8 +882,9 @@ export default function DisplayConfigPage() {
                   {([
                     ["platform", "Andén"],
                     ["station", "Estación"],
+                    ["works", "Obras e incidencias"],
                   ] as const).map(([key, label]) => {
-                    const scopes = displayedConfig?.randomAnnounceScopes ?? ["platform", "station"];
+                    const scopes: ("platform" | "station" | "works")[] = displayedConfig?.randomAnnounceScopes ?? ["platform", "station"];
                     return (
                       <label key={key} className="flex items-center gap-2">
                         <input
@@ -895,6 +898,12 @@ export default function DisplayConfigPage() {
                     );
                   })}
                 </div>
+                <RandomAnnounceEditor
+                  texts={displayedConfig?.randomAnnounceTexts}
+                  onChange={(randomAnnounceTexts) => update({ randomAnnounceTexts })}
+                  languages={displayedLanguages}
+                  config={displayedConfig}
+                />
               </div>
               <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <p className="text-sm font-semibold text-slate-900">Jingles y audios de pre-anuncio</p>

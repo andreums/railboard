@@ -97,7 +97,7 @@ export function useBoardData(stationIdParam?: string) {
       try {
         const boardData = await api.getStationBoard(stationId, mode as "departures" | "arrivals");
         const normalizedRows: Train[] = (boardData.rows || []).map((row: any, idx: number) => ({
-          id: Number(row.stopId || row.serviceId || idx + 1),
+          id: Number(row.stopId || row.trainId || row.serviceId || idx + 1),
           number: row.number,
           operator_id: null,
           operator_name: row.operatorName,

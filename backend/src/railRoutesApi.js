@@ -112,6 +112,9 @@ function buildRowsFromTrains(stationId, mode) {
       movement,
       serviceId: null,
       stopId: null,
+      // Id estable del tren: el panel lo usa para reconocer el mismo tren entre lecturas
+      // (sin él usaba la posición en la lista y la megafonía anunciaba cambios de vía falsos).
+      trainId: t.id,
       time: toHHMM(t.scheduled_time) || "00:00",
       expectedTime: toHHMM(t.expected_time) || toHHMM(t.scheduled_time) || "00:00",
       delayMinutes: 0,

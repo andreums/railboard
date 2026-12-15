@@ -6,7 +6,7 @@ import type { Train } from "../lib/api";
 import { announcementFor, announcementKey, minutesUntil, snapOf, timedAnnouncementFor, type TrainSnap } from "../lib/autoAnnounce";
 import { announceTrain, displayJingle, getAnnouncementTemplate, playJingle, getVoiceURIForLanguage, loadVoiceSettings, placeholdersToAsk, resolveDisplayLanguage, speak, stopSpeaking, type AnnouncementType } from "../lib/tts";
 
-import { ambientText, nextAmbientDelayMs, normalizeMinutes, pickAmbient, type AmbientScope } from "../lib/ambientAnnouncements";
+import { ambientMessages, ambientText, nextAmbientDelayMs, normalizeMinutes, pickAmbient, type AmbientScope } from "../lib/ambientAnnouncements";
 
 const LAST_DISPLAY_KEY = "rb-last-display";
 const isStandalone = () =>
@@ -35,7 +35,7 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
   // Lo decide la configuración del display; ?megafonia=1 / ?megafonia=0 lo fuerzan para pruebas.
   const param = search.get("megafonia");
   const enabled = param === "1" ? true : param === "0" ? false : data.config?.autoAnnounce === true;
-  const events = data.config?.autoAnnounceEvents ?? ["pre_departure", "ready_to_depart", "boarding", "delay", "cancelled", "platform_change"];
+  const events = data.config?.autoAnnounceEvents ?? ["pre_departure", "ready_to_depart", "delay", "cancelled", "platform_change"];
   const eventsRef = useRef(events);
   eventsRef.current = events;
   const [unlocked, setUnlocked] = useState(false);
@@ -72,17 +72,24 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
     const schedule = () => {
       timer = setTimeout(() => {
         if (!mutedRef.current) {
-          const msg = pickAmbient(randomScopesKey ? (randomScopesKey.split(",") as AmbientScope[]) : [], lastAmbient.current);
+          const msg = pickAmbient(
+            randomScopesKey ? (randomScopesKey.split(",") as AmbientScope[]) : [],
+            lastAmbient.current,
+            Math.random,
+            ambientMessages(dataRef.current.config?.randomAnnounceTexts),
+          );
           if (msg) {
             lastAmbient.current = msg.id;
             queue.current = queue.current.then(async () => {
               const { config, displayLanguages } = dataRef.current;
               const langs = displayLanguages.length > 0 ? displayLanguages : [resolveDisplayLanguage(config as any)];
+              // Solo los idiomas en que el aviso tiene texto (un aviso propio puede no estar traducido).
+              const spoken = langs.map((lang) => resolveDisplayLanguage(config as any, lang)).filter((l) => ambientText(msg, l));
+              if (spoken.length === 0) return;
               // Jingle de los avisos generales (una vez, antes del primer idioma)
               const jingle = displayJingle(config as any, "general");
               if (jingle) await playJingle(jingle, loadVoiceSettings(config as any).volume ?? 1);
-              for (const lang of langs) {
-                const l = resolveDisplayLanguage(config as any, lang);
+              for (const l of spoken) {
                 const vs = { ...loadVoiceSettings(config as any), voiceURI: getVoiceURIForLanguage(config as any, l) };
                 await new Promise<void>((resolve) => {
                   const h = speak(ambientText(msg, l), vs, l);

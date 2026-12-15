@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { announcementFor, announcementKey, type TrainSnap } from "../autoAnnounce";
+import { announcementFor, announcementKey, snapOf, type TrainSnap } from "../autoAnnounce";
 
 const snap = (o: Partial<TrainSnap> = {}): TrainSnap => ({ status: "Scheduled", platform: "2", expected: "10:00", ...o });
 
@@ -123,5 +123,15 @@ describe("estado «Próxima salida»", () => {
     const b = snap({ status: "Scheduled", expected: "10:00" });
     expect(announcementKey(t, "pre_departure", a)).toBe(announcementKey(t, "pre_departure", b));
     expect(announcementKey(t, "pre_departure", snap({ expected: "10:10" }))).not.toBe(announcementKey(t, "pre_departure", b));
+  });
+});
+
+describe("snapOf y vías sin asignar", () => {
+  const train = (platform: string) => ({ status: "Scheduled", platform, expected_time: "10:00" }) as any;
+  it("asignar vía a un tren que venía con «?» no es un cambio de vía", () => {
+    expect(announcementFor(snapOf(train("?")), snapOf(train("3")), "departures")).toBeNull();
+  });
+  it("un cambio real de vía sí se anuncia", () => {
+    expect(announcementFor(snapOf(train("2")), snapOf(train("3")), "departures")).toBe("platform_change");
   });
 });

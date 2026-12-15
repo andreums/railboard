@@ -227,7 +227,9 @@ export type Config = {
   /** Avisos generales aleatorios (andén/estación) cada X minutos aproximadamente. */
   randomAnnounce?: boolean;
   randomAnnounceMinutes?: number;
-  randomAnnounceScopes?: ("platform" | "station")[];
+  randomAnnounceScopes?: ("platform" | "station" | "works")[];
+  /** Avisos aleatorios editados, desactivados o añadidos en este display. */
+  randomAnnounceTexts?: import("./ambientAnnouncements").AmbientTexts;
   station_name: string;
   mode: "departures" | "arrivals";
   displayMode?: "single" | "multiple";

@@ -1,13 +1,25 @@
 /**
- * Avisos generales aleatorios de estación y andén (no dependen de ningún tren).
+ * Avisos generales aleatorios de estación, andén y obras/incidencias (no dependen de ningún tren).
  * La megafonía automática los reparte de vez en cuando, sin repetir el último.
  */
-export type AmbientScope = "platform" | "station";
+export type AmbientScope = "platform" | "station" | "works";
 export type AmbientLang = "es" | "ca" | "en" | "fr" | "eu" | "gl";
 
-type Msg = { id: string; scope: AmbientScope; text: Record<AmbientLang, string> };
+export type AmbientMsg = { id: string; scope: AmbientScope; text: Partial<Record<AmbientLang, string>>; custom?: boolean };
+type Msg = AmbientMsg;
 
-export const AMBIENT_MESSAGES: Msg[] = [
+/**
+ * Textos de los avisos aleatorios de un display: los de serie se pueden editar (por idioma) o
+ * desactivar, y se pueden añadir avisos propios. Se guarda en la configuración del display.
+ */
+export type AmbientTexts = {
+  custom?: { id: string; scope: AmbientScope; text: Partial<Record<AmbientLang, string>> }[];
+  edits?: Record<string, { text?: Partial<Record<AmbientLang, string>>; off?: boolean }>;
+};
+
+export const AMBIENT_LANGS: AmbientLang[] = ["es", "ca", "en", "fr", "eu", "gl"];
+
+export const AMBIENT_MESSAGES: (Msg & { text: Record<AmbientLang, string> })[] = [
   {
     id: "yellow-line", scope: "platform",
     text: {
@@ -162,6 +174,84 @@ export const AMBIENT_MESSAGES: Msg[] = [
       gl: "Grazas por viaxar en tren. Desexámoslles unha boa viaxe.",
     },
   },
+  // ── Obras e incidencias (estilo ADIF) ─────────────────────────────────────
+  {
+    id: "works-station", scope: "works",
+    text: {
+      es: "Señores viajeros: debido a las obras que se están realizando en la estación, rogamos presten atención a la señalización provisional. Disculpen las molestias.",
+      ca: "Senyors viatgers: a causa de les obres que s'estan fent a l'estació, preguem que parin atenció a la senyalització provisional. Disculpin les molèsties.",
+      en: "Ladies and gentlemen: due to works in progress at the station, please follow the temporary signs. We apologise for any inconvenience.",
+      fr: "Mesdames et messieurs: en raison de travaux dans la gare, veuillez suivre la signalisation provisoire. Veuillez nous excuser pour la gêne occasionnée.",
+      eu: "Bidaiari jaun-andreok: geltokian egiten ari diren obrak direla eta, mesedez, jarraitu behin-behineko seinaleei. Barkatu eragozpenak.",
+      gl: "Señores viaxeiros: debido ás obras que se están a realizar na estación, rogamos presten atención á sinalización provisional. Desculpen as molestias.",
+    },
+  },
+  {
+    id: "works-access", scope: "works",
+    text: {
+      es: "Señores viajeros: por obras, el acceso a los andenes se realiza por el paso provisional habilitado. Sigan las indicaciones del personal de la estación.",
+      ca: "Senyors viatgers: per obres, l'accés a les andanes es fa pel pas provisional habilitat. Segueixin les indicacions del personal de l'estació.",
+      en: "Ladies and gentlemen: due to works, access to the platforms is via the temporary walkway. Please follow the instructions of station staff.",
+      fr: "Mesdames et messieurs: en raison de travaux, l'accès aux quais se fait par le passage provisoire. Veuillez suivre les indications du personnel de la gare.",
+      eu: "Bidaiari jaun-andreok: obrak direla eta, andenetarako sarbidea behin-behineko pasabidetik egiten da. Jarraitu geltokiko langileen argibideei.",
+      gl: "Señores viaxeiros: por obras, o acceso aos andeis realízase polo paso provisional habilitado. Sigan as indicacións do persoal da estación.",
+    },
+  },
+  {
+    id: "lift-out", scope: "works",
+    text: {
+      es: "Señores viajeros: les informamos de que el ascensor de la estación se encuentra temporalmente fuera de servicio. Si necesitan ayuda, diríjanse al personal de la estación. Disculpen las molestias.",
+      ca: "Senyors viatgers: els informem que l'ascensor de l'estació està temporalment fora de servei. Si necessiten ajuda, adrecin-se al personal de l'estació. Disculpin les molèsties.",
+      en: "Ladies and gentlemen: the station lift is temporarily out of service. If you need assistance, please contact station staff. We apologise for any inconvenience.",
+      fr: "Mesdames et messieurs: l'ascenseur de la gare est temporairement hors service. Pour toute aide, adressez-vous au personnel de la gare. Veuillez nous excuser pour la gêne occasionnée.",
+      eu: "Bidaiari jaun-andreok: geltokiko igogailua aldi baterako zerbitzutik kanpo dago. Laguntza behar baduzue, jo geltokiko langileengana. Barkatu eragozpenak.",
+      gl: "Señores viaxeiros: informámoslles de que o ascensor da estación está temporalmente fóra de servizo. Se precisan axuda, diríxanse ao persoal da estación. Desculpen as molestias.",
+    },
+  },
+  {
+    id: "escalator-out", scope: "works",
+    text: {
+      es: "Señores viajeros: las escaleras mecánicas se encuentran temporalmente fuera de servicio. Rogamos utilicen las escaleras fijas. Disculpen las molestias.",
+      ca: "Senyors viatgers: les escales mecàniques estan temporalment fora de servei. Preguem que facin servir les escales fixes. Disculpin les molèsties.",
+      en: "Ladies and gentlemen: the escalators are temporarily out of service. Please use the stairs. We apologise for any inconvenience.",
+      fr: "Mesdames et messieurs: les escaliers mécaniques sont temporairement hors service. Veuillez utiliser les escaliers fixes. Veuillez nous excuser pour la gêne occasionnée.",
+      eu: "Bidaiari jaun-andreok: eskailera mekanikoak aldi baterako zerbitzutik kanpo daude. Mesedez, erabili eskailera finkoak. Barkatu eragozpenak.",
+      gl: "Señores viaxeiros: as escaleiras mecánicas están temporalmente fóra de servizo. Rogamos utilicen as escaleiras fixas. Desculpen as molestias.",
+    },
+  },
+  {
+    id: "bus-replacement", scope: "works",
+    text: {
+      es: "Señores viajeros: por obras en la infraestructura, algunos trenes se sustituyen por autobús en parte de su recorrido. Consulten los horarios en los paneles informativos y en el punto de atención al viajero.",
+      ca: "Senyors viatgers: per obres a la infraestructura, alguns trens se substitueixen per autobús en part del recorregut. Consultin els horaris als panells informatius i al punt d'atenció al viatger.",
+      en: "Ladies and gentlemen: due to engineering works, some trains are replaced by buses for part of their journey. Please check the timetables on the information screens and at the customer service point.",
+      fr: "Mesdames et messieurs: en raison de travaux sur la voie, certains trains sont remplacés par des autocars sur une partie de leur parcours. Consultez les horaires sur les écrans d'information et au point d'accueil.",
+      eu: "Bidaiari jaun-andreok: azpiegiturako obrak direla eta, tren batzuk autobusez ordezkatzen dira ibilbidearen zati batean. Kontsultatu ordutegiak informazio-pantailetan eta bidaiariaren arreta-gunean.",
+      gl: "Señores viaxeiros: por obras na infraestrutura, algúns trens substitúense por autobús en parte do seu percorrido. Consulten os horarios nos paneis informativos e no punto de atención ao viaxeiro.",
+    },
+  },
+  {
+    id: "incident-delays", scope: "works",
+    text: {
+      es: "Señores viajeros: debido a una incidencia en la infraestructura, los trenes pueden sufrir retrasos. Rogamos disculpen las molestias.",
+      ca: "Senyors viatgers: a causa d'una incidència a la infraestructura, els trens poden patir retards. Preguem que disculpin les molèsties.",
+      en: "Ladies and gentlemen: due to an infrastructure incident, trains may be delayed. We apologise for any inconvenience.",
+      fr: "Mesdames et messieurs: en raison d'un incident sur l'infrastructure, les trains peuvent subir des retards. Veuillez nous excuser pour la gêne occasionnée.",
+      eu: "Bidaiari jaun-andreok: azpiegituran izandako gorabehera baten ondorioz, trenek atzerapenak izan ditzakete. Barkatu eragozpenak.",
+      gl: "Señores viaxeiros: debido a unha incidencia na infraestrutura, os trens poden sufrir atrasos. Rogamos desculpen as molestias.",
+    },
+  },
+  {
+    id: "incident-info", scope: "works",
+    text: {
+      es: "Señores viajeros: ante cualquier incidencia en la circulación, les mantendremos informados por megafonía y en los paneles de la estación.",
+      ca: "Senyors viatgers: davant de qualsevol incidència en la circulació, els mantindrem informats per megafonia i als panells de l'estació.",
+      en: "Ladies and gentlemen: in the event of any service disruption, we will keep you informed through announcements and on the station screens.",
+      fr: "Mesdames et messieurs: en cas d'incident de circulation, nous vous tiendrons informés par annonces sonores et sur les écrans de la gare.",
+      eu: "Bidaiari jaun-andreok: zirkulazioan edozein gorabehera izanez gero, megafoniaz eta geltokiko pantailetan emango dizuegu horren berri.",
+      gl: "Señores viaxeiros: ante calquera incidencia na circulación, manterémolos informados por megafonía e nos paneis da estación.",
+    },
+  },
 ];
 
 export const RANDOM_ANNOUNCE_DEFAULT_MINUTES = 10;
@@ -174,21 +264,39 @@ export const normalizeMinutes = (value: unknown): number => {
   return Math.min(RANDOM_ANNOUNCE_MAX_MINUTES, Math.max(RANDOM_ANNOUNCE_MIN_MINUTES, n));
 };
 
-const toLang = (lang: string): AmbientLang => (lang === "va" ? "ca" : (["es", "ca", "en", "fr", "eu", "gl"].includes(lang) ? (lang as AmbientLang) : "es"));
+export const toLang = (lang: string): AmbientLang => (lang === "va" ? "ca" : (["es", "ca", "en", "fr", "eu", "gl"].includes(lang) ? (lang as AmbientLang) : "es"));
+
+/**
+ * Avisos que suenan en un display: los de serie con sus ediciones (un texto vacío deja el original),
+ * sin los desactivados, y detrás los propios.
+ */
+export function ambientMessages(texts?: AmbientTexts | null): Msg[] {
+  const edits = texts?.edits || {};
+  const builtIn = AMBIENT_MESSAGES.filter((m) => !edits[m.id]?.off).map((m) => {
+    const own = edits[m.id]?.text || {};
+    const text = { ...m.text };
+    for (const l of AMBIENT_LANGS) if (own[l]?.trim()) text[l] = own[l]!.trim();
+    return { ...m, text };
+  });
+  const custom = (texts?.custom || []).filter((m) => AMBIENT_LANGS.some((l) => m.text?.[l]?.trim())).map((m) => ({ ...m, custom: true }));
+  return [...builtIn, ...custom];
+}
 
 /** Elige un aviso al azar entre los ámbitos dados, evitando repetir el último. `rand` es inyectable para tests. */
 export function pickAmbient(
   scopes: AmbientScope[],
   lastId?: string | null,
   rand: () => number = Math.random,
+  messages: Msg[] = AMBIENT_MESSAGES,
 ): Msg | null {
-  const pool = AMBIENT_MESSAGES.filter((m) => scopes.includes(m.scope));
+  const pool = messages.filter((m) => scopes.includes(m.scope));
   if (pool.length === 0) return null;
   const options = pool.length > 1 ? pool.filter((m) => m.id !== lastId) : pool;
   return options[Math.min(options.length - 1, Math.floor(rand() * options.length))];
 }
 
-export const ambientText = (msg: Msg, lang: string): string => msg.text[toLang(lang)];
+/** Texto del aviso en un idioma; "" si un aviso propio no lo tiene escrito en ese idioma (no se dice). */
+export const ambientText = (msg: Msg, lang: string): string => (msg.text[toLang(lang)] || "").trim();
 
 /** Espera hasta el próximo aviso: el intervalo configurado ±30 % para que no suene como un reloj. */
 export function nextAmbientDelayMs(minutes: number, rand: () => number = Math.random): number {

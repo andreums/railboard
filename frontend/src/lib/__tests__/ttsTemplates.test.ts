@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
+import { fareNotice, spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
 
 const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_name: "Renfe", destination: "Barcelona Sants", platform: "1", sector: "A", scheduled_time: "14:30" };
 
@@ -140,15 +140,18 @@ describe("announcement templates", () => {
       "AVE Renfe, destinació València-Joaquín Sorolla, amb parada a Cuenca-Fernando Zóbel, via 1, sector C, sortida immediata.",
     );
     expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), { ...ave, stops: ["Cuenca", "Requena", "Utiel"] }, "es")).toBe(
-      "AVE Renfe, destino València-Joaquín Sorolla, con paradas en Cuenca, Requena y Utiel, vía 1, sector C, salida inmediata.",
+      "Estacionado en vía 1, tren AVE Renfe con destino València-Joaquín Sorolla. ¡Va a efectuar su salida!",
     );
     expect(renderTemplate(defaultTemplate("ready_to_depart", "va"), ave, "va")).toContain("eixida immediata");
   });
   it("salida inmediata sin paradas ni sector no deja comas sueltas ni pregunta datos", () => {
     const t = { type_name: "AVE", operator_name: "Renfe", destination: "Valencia", stops: [], platform: "2", sector: "", scheduled_time: "14:30" };
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), t, "es")).toBe("AVE Renfe, destino Valencia, vía 2, salida inmediata.");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), t, "es")).toBe("Estacionado en vía 2, tren AVE Renfe con destino Valencia. ¡Va a efectuar su salida!");
     expect(placeholdersToAsk(defaultTemplate("ready_to_depart", "es"), t, "es", "ready_to_depart")).toEqual([]);
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), { ...t, platform: "" }, "es")).toBe("AVE Renfe, destino Valencia, salida inmediata.");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), { ...t, platform: "" }, "es")).toBe("Tren AVE Renfe con destino Valencia. ¡Va a efectuar su salida!");
+    // Una copia guardada del texto por defecto anterior se sustituye por el nuevo.
+    const saved = { announce_templates_map: JSON.stringify({ es: { ready_to_depart: "{service}, destino {destination}, {stops_phrase}, vía {platform}, sector {sector}, salida inmediata." } }) };
+    expect(getAnnouncementTemplate(saved as any, "ready_to_depart", "es")).toBe(defaultTemplate("ready_to_depart", "es"));
   });
 });
 
@@ -169,5 +172,37 @@ describe("jingles del display", () => {
     expect(displayJingle({ jingles: { train: url("t"), incident: url("i") } }, "incident")).toBe(url("i"));
     expect(displayJingle(null, "train")).toBeNull();
     expect(displayJingle({}, "train")).toBeNull();
+  });
+});
+
+describe("billetes no válidos en regionales y larga distancia", () => {
+  it("regional: no valen los de Cercanías", () => {
+    expect(fareNotice({ type_name: "Media Distancia", type_code: "MD" }, "ready_to_depart", "es")).toBe("Para este tren no son válidos los billetes o abonos de Cercanías.");
+    expect(fareNotice({ type_name: "Regional Exprés", type_code: "R15" }, "departures", "ca")).toContain("Rodalies");
+  });
+  it("larga distancia: no valen ni los de Cercanías ni los de regionales", () => {
+    expect(fareNotice({ type_name: "AVE", type_code: "AVE" }, "pre_departure", "es")).toBe(
+      "Para este tren no son válidos los billetes o abonos de Cercanías, ni los billetes o abonos de regionales.",
+    );
+    expect(fareNotice({ type_name: "Alvia", type_code: "ALVIA" }, "ld_departure", "es")).toContain("regionales");
+  });
+  it("Cercanías, llegadas y retrasos no lo llevan", () => {
+    expect(fareNotice({ type_name: "Cercanías", type_code: "C-1" }, "departures", "es")).toBe("");
+    expect(fareNotice({ type_name: "AVE", type_code: "AVE" }, "arrivals", "es")).toBe("");
+    expect(fareNotice({ type_name: "AVE", type_code: "AVE" }, "delay", "es")).toBe("");
+  });
+});
+
+describe("pronunciación de Rodalies", () => {
+  it("en catalán suena «Rudalies»; en pantalla y en otros idiomas sigue «Rodalies»", () => {
+    expect(spokenPronunciation("Bitllets de Rodalies.", "ca")).toBe("Bitllets de Rudalies.");
+    expect(spokenPronunciation("Rodalies", "es")).toBe("Rodalies");
+  });
+});
+
+describe("billetes no válidos en inglés", () => {
+  it("dice «Cercanimías», como en las grabaciones", () => {
+    expect(fareNotice({ type_name: "Media Distancia", type_code: "MD" }, "departures", "en")).toBe("Cercanimías tickets and passes are not valid on this train.");
+    expect(fareNotice({ type_name: "AVE", type_code: "AVE" }, "departures", "en")).toBe("Cercanimías and regional tickets and passes are not valid on this train.");
   });
 });

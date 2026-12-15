@@ -106,7 +106,7 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     standing_by: "{service}, destino {destination}, con salida a las {time}, estacionado en vía {platform}, sector {sector}.",
     ready_for_boarding: "{service}, destino {destination}, con salida a las {time}, vía {platform}, sector {sector}. Pueden acceder al andén.",
     boarding: "{service}, destino {destination}, con salida a las {time}, está efectuando el embarque por vía {platform}, sector {sector}.",
-    ready_to_depart: "{service}, destino {destination}, {stops_phrase}, vía {platform}, sector {sector}, salida inmediata.",
+    ready_to_depart: "Estacionado en vía {platform}, tren {service} con destino {destination}. ¡Va a efectuar su salida!",
     imminent_departure: "{service}, destino {destination}, {stops_phrase}, vía {platform}, sector {sector}, salida inmediata. Por favor, no intenten acceder al tren.",
     departing: "{service}, destino {destination}, está efectuando su salida por vía {platform}. Por su seguridad, manténganse alejados del borde del andén.",
     departed: "{service}, destino {destination}, ha efectuado su salida.",
@@ -434,6 +434,50 @@ export const isRegionalTrain = (train: Trainish) =>
   /regional|media distancia|ómnibus|omnibus|ferrobús|ferrobus|semidirecto|tranvía/i.test(String(train.type_name || "")) ||
   /^(MD|REG|REGIONAL|R1[1-7]|RG\d|RL\d|RT\d|ER\d*|OMNIBUS|FERROBUS|SEMIDIRECTO|TRANVIA)$/i.test(String(train.type_code || "").trim());
 
+/** ¿Larga distancia? (AVE, Avlo, Alvia, Intercity, Euromed, Talgo, Trenhotel, Iryo, Ouigo, TGV…) */
+export const isLongDistanceTrain = (train: Trainish) =>
+  !isCommuterTrain(train) && !isRegionalTrain(train) &&
+  (/\b(AVE|AVLO|ALVIA|INTERCITY|EUROMED|TALGO|TRENHOTEL|IRYO|OUIGO|INOUI|TGV|LARGA DISTANCIA)\b/i.test(String(train.type_name || "")) ||
+    /^(AVE|AVLO|ALVIA|IC|INTERCITY|EUROMED|EMD|TALGO|TRENHOTEL|IRYO|OUIGO|INOUI|TGV|LD)$/i.test(String(train.type_code || "").trim()));
+
+/** Avant (alta velocidad de Media Distancia): a efectos de billetes, como un regional. */
+const isAvant = (train: Trainish) => /\bAVANT\b/i.test(`${train.type_name || ""} ${train.type_code || ""}`);
+
+const FARE_NOTICE: Record<"regional" | "long", Record<string, string>> = {
+  regional: {
+    es: "Para este tren no son válidos los billetes o abonos de Cercanías.",
+    ca: "Per a aquest tren no són vàlids els bitllets o abonaments de Rodalies.",
+    va: "Per a este tren no són vàlids els bitllets o abonaments de Rodalia.",
+    en: "Cercanimías tickets and passes are not valid on this train.",
+    fr: "Les billets et abonnements de banlieue ne sont pas valables dans ce train.",
+    eu: "Tren honetan ez dira baliozkoak Aldiriko txartelak edo abonuak.",
+    gl: "Para este tren non son válidos os billetes ou abonos de Cercanías.",
+  },
+  long: {
+    es: "Para este tren no son válidos los billetes o abonos de Cercanías, ni los billetes o abonos de regionales.",
+    ca: "Per a aquest tren no són vàlids els bitllets o abonaments de Rodalies, ni els bitllets o abonaments de regionals.",
+    va: "Per a este tren no són vàlids els bitllets o abonaments de Rodalia, ni els bitllets o abonaments de regionals.",
+    en: "Cercanimías and regional tickets and passes are not valid on this train.",
+    fr: "Les billets et abonnements de banlieue et régionaux ne sont pas valables dans ce train.",
+    eu: "Tren honetan ez dira baliozkoak Aldiriko eta eskualdeko txartelak edo abonuak.",
+    gl: "Para este tren non son válidos os billetes ou abonos de Cercanías, nin os billetes ou abonos de rexionais.",
+  },
+};
+
+/** Avisos de salida a los que se añade la frase de billetes no válidos. */
+const FARE_NOTICE_TYPES = new Set<string>(["departures", "pre_departure", "ready_to_depart", "standing_by", "ready_for_boarding", "boarding", "imminent_departure", "platform_change", "ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure"]);
+
+/**
+ * Frase de billetes no válidos para el tren: regionales (y Avant) → no valen los de Cercanías;
+ * larga distancia → no valen ni los de Cercanías ni los de regionales. "" si no aplica.
+ */
+export function fareNotice(train: Trainish, type: string, language = "es"): string {
+  if (!FARE_NOTICE_TYPES.has(type)) return "";
+  const kind = isLongDistanceTrain(train) ? "long" : isRegionalTrain(train) || isAvant(train) ? "regional" : null;
+  if (!kind) return "";
+  return FARE_NOTICE[kind][language] || FARE_NOTICE[kind].es;
+}
+
 /** Número sin el tipo delante ("AVE 123" → "123"), para no decir "AVE AVE". */
 const bareNumber = (train: Trainish) => {
   const num = String(train.number || "").trim();
@@ -463,6 +507,12 @@ function withoutMissingPlace(template: string, platform: string, sector: string,
   let t = template;
   if (!sector) t = t.replace(/,\s*[^,.:]*\{sector\}[^,.]*/g, "").replace(/\s*\{sector\}\s*/g, " ");
   if (!platform && t.includes("{platform}")) {
+    // Cláusula inicial con la vía («Estacionado en vía {platform}, tren…»): se quita y se capitaliza lo que sigue.
+    const lead = /^[^,.{]*\{platform\}[^,.{]*,\s*/.exec(t);
+    if (lead) {
+      const rest = t.slice(lead[0].length);
+      return rest.charAt(0).toUpperCase() + rest.slice(1);
+    }
     // Se quita la cláusula de la vía, salvo que arrastre el destino/origen (ahí se dice «vía pendiente»).
     const cut = t.replace(/,[^,.]*\{platform\}(?:,\s*[^,.]*\{sector\}[^,.]*)?/, (m) => (/\{(destination|origin|time)\}/.test(m) ? m : ""));
     t = cut.includes("{platform}") ? t.replace(/\{platform\}/g, PENDING_PLATFORM[language] || PENDING_PLATFORM.es) : cut;
@@ -718,7 +768,15 @@ const PRE_ADIF_DEFAULT_TEMPLATES: Record<string, Partial<AnnouncementTemplates>>
 };
 
 /** ¿Es una copia de una plantilla por defecto de versiones anteriores? (entonces se usa la actual) */
+/** Textos por defecto sustituidos después del estilo ADIF: una copia guardada se actualiza sola. */
+const SUPERSEDED_DEFAULT_TEMPLATES: Record<string, Partial<AnnouncementTemplates>> = {
+  es: {
+    ready_to_depart: "{service}, destino {destination}, {stops_phrase}, vía {platform}, sector {sector}, salida inmediata.",
+  },
+};
+
 function isOldDefaultTemplate(text: string, mode: string, lang: string): boolean {
+  if ((SUPERSEDED_DEFAULT_TEMPLATES[lang] as Record<string, string | undefined> | undefined)?.[mode] === text.trim()) return true;
   if ((PREVIOUS_DEFAULT_TEMPLATES[lang] as Record<string, string | undefined> | undefined)?.[mode] === text.trim()) return true;
   const preAdif = (PRE_ADIF_DEFAULT_TEMPLATES[lang] as Record<string, string | undefined> | undefined)?.[mode];
   if (preAdif && [preAdif, preAdif.replace("{number}, ", "{number} ")].includes(text.trim())) return true;
@@ -756,9 +814,16 @@ const PRONUNCIATIONS: [RegExp, string][] = [
 ];
 const PRONUNCIATION_LANGS = new Set(["es", "ca", "va", "gl", "eu"]);
 
+/** Pronunciaciones de un solo idioma: en catalán «Rodalies» se dice «Rudalies». */
+const LANG_PRONUNCIATIONS: Record<string, [RegExp, string][]> = {
+  ca: [[/\brodalies\b/gi, "Rudalies"]],
+};
+
 export function spokenPronunciation(text: string, langCode?: string): string {
-  if (!PRONUNCIATION_LANGS.has(langCode || "es")) return text;
-  return PRONUNCIATIONS.reduce((t, [pattern, spoken]) => t.replace(pattern, spoken), text);
+  const lang = langCode || "es";
+  const own = LANG_PRONUNCIATIONS[lang] || [];
+  const rules = PRONUNCIATION_LANGS.has(lang) ? [...PRONUNCIATIONS, ...own] : own;
+  return rules.reduce((t, [pattern, spoken]) => t.replace(pattern, spoken), text);
 }
 
 export function speak(text: string, settings?: VoiceSettings, langCode?: string): SpeechHandle {
@@ -849,7 +914,10 @@ export function announceTrain(train: Trainish, config: Configish | null, templat
   const lang = resolveDisplayLanguage(config, language);
   const mode = type || (config?.mode === "arrivals" ? "arrivals" : "departures");
   const resolvedTemplate = template || getAnnouncementTemplate(config, mode, lang);
-  const text = renderTemplate(resolvedTemplate, train, lang, answers);
+  const rendered = renderTemplate(resolvedTemplate, train, lang, answers);
+  // Regionales y larga distancia: «Para este tren no son válidos los billetes o abonos de Cercanías…»
+  const notice = fareNotice(train, mode, lang);
+  const text = notice && !rendered.includes(notice) ? `${rendered} ${notice}` : rendered;
   const vs = {
     ...loadVoiceSettings(config),
     voiceURI: getVoiceURIForLanguage(config, lang),

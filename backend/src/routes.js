@@ -1331,7 +1331,8 @@ r.post("/generate-random-train", orgEditor, (req, res) => {
   };
   const statusForOffset = (offset, profile, modeValue) => {
     if (offset < 0) return modeValue === "arrivals" ? "Arrived" : "Departed";
-    if (offset <= 8) return "Boarding";
+    // En las estaciones no hay embarque: los que salen enseguida van «Programado» (o «Próxima salida»).
+    if (offset <= 8) return "Scheduled";
     const roll = Math.random();
     if (roll < profile.cancelledProb) return "Cancelled";
     if (roll < profile.cancelledProb + profile.delayedProb) return "Delayed";

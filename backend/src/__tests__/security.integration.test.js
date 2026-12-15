@@ -221,7 +221,7 @@ describe("configuración de megafonía automática por display", () => {
   it("se guarda, se normaliza y se lee por UUID", async () => {
     const off = await request.get(`/admin/stations/${stationUuid}/config`);
     expect(off.body.autoAnnounce).toBe(false);
-    expect(off.body.autoAnnounceEvents).toEqual(["pre_departure", "ready_to_depart", "boarding", "delay", "cancelled", "platform_change"]);
+    expect(off.body.autoAnnounceEvents).toEqual(["pre_departure", "ready_to_depart", "delay", "cancelled", "platform_change"]);
 
     const put = await request.put(`/admin/stations/${stationId}/config`).set("Authorization", ADMIN).set("X-Organization-Id", String(orgId)).set(R)
       .send({ autoAnnounce: true, autoAnnounceEvents: ["ready_to_depart", "delay", "cancelled", "inventado"] });
@@ -256,11 +256,35 @@ describe("configuración de megafonía automática por display", () => {
     expect(none.body.randomAnnounceScopes).toEqual([]);
   });
 
+  it("textos de avisos aleatorios: se guardan limpios y se descartan los inválidos", async () => {
+    const put = await request.put(`/admin/stations/${stationId}/config`).set("Authorization", ADMIN).set("X-Organization-Id", String(orgId)).set(R)
+      .send({ randomAnnounceTexts: {
+        custom: [
+          { id: "custom-a", scope: "works", text: { es: "  Obras   en el vestíbulo. ", xx: "no" } },
+          { id: "custom-a", scope: "works", text: { es: "repetido" } },
+          { id: "mal id!", scope: "station", text: { es: "id inválido" } },
+          { id: "custom-b", scope: "otro", text: { ca: "Avís propi." } },
+          { id: "custom-c", scope: "station", text: {} },
+        ],
+        edits: { "yellow-line": { text: { es: "Detrás de la línea amarilla." } }, gap: { off: true }, nada: {} },
+      } });
+    expect(put.status).toBe(200);
+    expect(put.body.randomAnnounceTexts).toEqual({
+      custom: [
+        { id: "custom-a", scope: "works", text: { es: "Obras en el vestíbulo." } },
+        { id: "custom-b", scope: "station", text: { ca: "Avís propi." } },
+      ],
+      edits: { "yellow-line": { text: { es: "Detrás de la línea amarilla." } }, gap: { off: true } },
+    });
+    const pub = await request.get(`/api/stations/${stationUuid}/config`);
+    expect(pub.body.randomAnnounceTexts.custom).toHaveLength(2);
+  });
+
   it("un valor que no es booleano no activa la megafonía", async () => {
     const put = await request.put(`/admin/stations/${stationId}/config`).set("Authorization", ADMIN).set("X-Organization-Id", String(orgId)).set(R)
       .send({ autoAnnounce: "quizá", autoAnnounceEvents: "no-es-json" });
     expect(put.body.autoAnnounce).toBe(false);
     // Una lista de eventos inválida vuelve a la lista por defecto.
-    expect(put.body.autoAnnounceEvents).toEqual(["pre_departure", "ready_to_depart", "boarding", "delay", "cancelled", "platform_change"]);
+    expect(put.body.autoAnnounceEvents).toEqual(["pre_departure", "ready_to_depart", "delay", "cancelled", "platform_change"]);
   });
 });
