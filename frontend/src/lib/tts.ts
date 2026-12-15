@@ -1,6 +1,7 @@
 import { API_URL } from "./api";
 import { pickVoiceForLanguage } from "./voices";
 import { isOfflineVoiceURI, offlineSpeakUrl, offlineVoiceId, offlineVoices, toVoiceLike } from "./offlineVoices";
+import { spokenNumbers } from "./spokenNumbers";
 
 export type AnnouncePreset = {
   id: string;
@@ -871,7 +872,8 @@ export function spokenPronunciation(text: string, langCode?: string): string {
 
 export function speak(text: string, settings?: VoiceSettings, langCode?: string): SpeechHandle {
   const handle: SpeechHandle = {};
-  text = spokenPronunciation(text, langCode);
+  // Números de tren en palabras («11213» → «once mil doscientos trece») y pronunciaciones.
+  text = spokenPronunciation(spokenNumbers(text, langCode || "es"), langCode);
   if (isOfflineVoiceURI(settings?.voiceURI)) {
     // Voz sin conexión: el backend genera el audio con Piper.
     const audio = new Audio(offlineSpeakUrl(offlineVoiceId(settings!.voiceURI!), text));
