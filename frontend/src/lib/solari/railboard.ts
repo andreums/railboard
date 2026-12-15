@@ -10,6 +10,7 @@ import { ALTERNATING, type SolariFrame, type SolariRow } from "./def";
 import { DEFAULT_ROWS } from "./geometry";
 import { cp437 } from "./svg";
 import { logoCard } from "./drum";
+import { productLabel } from "../productNames";
 
 export const ROWS = DEFAULT_ROWS.cercanias;
 const PLACE_FLAPS = 12;
@@ -79,7 +80,7 @@ export function trainWord(train: Pick<Train, "type_code" | "type_name">, word: C
   const code = fold(blankDash(train.type_code)).trim();
   const name = fold(blankDash(train.type_name)).trim();
   if ((code && COMMUTER.test(code)) || /CERCANIAS|RODALIES|ROD\.?/.test(name)) return word;
-  return code || name;
+  return fold(productLabel(code, name)).trim();
 }
 
 const same = (a: string, b: string) => !!a && !!b && fold(a).trim() === fold(b).trim();
@@ -159,7 +160,7 @@ export const trainCardsOf = (value: unknown): TrainCards => {
 
 /** La tarjeta de tren de un largo recorrido: el tipo rotulado o, con imágenes, su logo si lo tiene. */
 export function longDistanceCard(train: Pick<Train, "type_code" | "type_name" | "type_logo">, cards: TrainCards = "text", logoUrl: (path: string) => string = (p) => p): string {
-  const text = fold(blankDash(train.type_code) || blankDash(train.type_name)).trim().replace(/\s+/g, " ");
+  const text = fold(productLabel(blankDash(train.type_code), blankDash(train.type_name))).trim().replace(/\s+/g, " ");
   const logo = blankDash(train.type_logo);
   return cards === "image" && logo ? logoCard(text, logoUrl(logo)) : text;
 }

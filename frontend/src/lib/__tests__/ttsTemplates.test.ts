@@ -49,12 +49,12 @@ describe("announcement templates", () => {
   });
   it("handles a commuter train without platform like the board does", () => {
     const c3 = { number: "76626", type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", origin: "València Estació del Nord", platform: "", sector: "D", scheduled_time: "13:00", expected_time: "13:04" };
-    expect(renderTemplate(defaultTemplate("departures", "es"), c3, "es")).toBe("Cercanías C-3, destino Buñol, con salida a las 13 horas.");
-    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3, destinació Buñol, amb sortida a les 13 hores.");
-    expect(renderTemplate(defaultTemplate("delay", "eu"), c3, "eu")).toContain("Aldirikoak C-3 trena");
+    expect(renderTemplate(defaultTemplate("departures", "es"), c3, "es")).toBe("Cercanías, destino Buñol, con salida a las 13 horas.");
+    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies, destinació Buñol, amb sortida a les 13 hores.");
+    expect(renderTemplate(defaultTemplate("delay", "eu"), c3, "eu")).toContain("Aldirikoak trena");
     expect(renderTemplate(defaultTemplate("platform_change", "es"), c3, "es")).toContain("por vía pendiente de asignar");
     expect(renderTemplate(defaultTemplate("departures", "es"), { ...c3, platform: "2" }, "es")).toBe(
-      "Cercanías C-3, destino Buñol, con salida a las 13 horas, vía 2, sector D.",
+      "Cercanías, destino Buñol, con salida a las 13 horas, vía 2, sector D.",
     );
   });
   it("ignores a display copy of the old single-language template for other languages", () => {
@@ -78,8 +78,8 @@ describe("announcement templates", () => {
   });
   it("speaks Valencian with its own forms and Catalan voices", () => {
     const c3 = { type_name: "Cercanías València C-3", operator_name: "Renfe", destination: "Buñol", platform: "2", sector: "", scheduled_time: "13:00" };
-    expect(renderTemplate(defaultTemplate("departures", "va"), c3, "va")).toBe("Rodalia C-3, destinació Buñol, amb eixida a les 13 hores, via 2.");
-    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies C-3, destinació Buñol, amb sortida a les 13 hores, via 2.");
+    expect(renderTemplate(defaultTemplate("departures", "va"), c3, "va")).toBe("Rodalia, destinació Buñol, amb eixida a les 13 hores, via 2.");
+    expect(renderTemplate(defaultTemplate("departures", "ca"), c3, "ca")).toBe("Rodalies, destinació Buñol, amb sortida a les 13 hores, via 2.");
   });
   it("las plantillas anteriores guardadas en Admin se actualizan al estilo ADIF", () => {
     const antes = "{service} {number}, con destino a {destination}, efectuará su salida por vía {platform}, sector {sector}.";
@@ -125,7 +125,7 @@ describe("announcement templates", () => {
     expect(commuterName({ type_name: "Cercanías Asturias C-5a", type_code: "AS-C5A" })).toBe("Cercanías C-5a");
     expect(commuterName({ type_name: "R1 Rodalies Barcelona", type_code: "R1" })).toBe("Rodalies R1");
     expect(commuterName({ type_name: "R2 Nord", type_code: "R2N" })).toBe("Rodalies R2 Nord");
-    expect(serviceLabel({ type_name: "Cercanías Madrid C-7", type_code: "MA-C7", operator_name: "Renfe" }, "eu")).toBe("Aldirikoak C-7");
+    expect(serviceLabel({ type_name: "Cercanías Madrid C-7", type_code: "MA-C7", operator_name: "Renfe" }, "eu")).toBe("Aldirikoak");
   });
   it("pronuncia Iryo como «Irio» y Ouigo como «Uigo» solo para la voz", () => {
     expect(spokenPronunciation("IRYO, destino Barcelona Sants", "es")).toBe("Irio, destino Barcelona Sants");

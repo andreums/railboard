@@ -17,6 +17,7 @@ import { handleImgError } from "../lib/svgPlaceholder";
 import type { BoardData } from "../hooks/useBoardData";
 import BoardLoader from "../components/BoardLoader";
 import Flap from "../components/board/Flap";
+import { productLabel } from "../lib/productNames";
 
 const BG = "#102341";
 const MINT = "#5FE0AF";
@@ -198,7 +199,7 @@ function ProductBox({ train }: { train: Train }) {
           onError={(e) => handleImgError(e, train.type_code || train.type_name || "Tren")}
         />
       ) : (
-        <span style={{ color: train.type_color || BG, fontWeight: 800, fontSize: "6vh" }}>{train.type_code}</span>
+        <span style={{ color: train.type_color || BG, fontWeight: 800, fontSize: "6vh" }}>{productLabel(train.type_code, train.type_name)}</span>
       )}
     </div>
   );

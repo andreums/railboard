@@ -8,6 +8,7 @@ import type { AdifFrame, AdifRow } from "./def";
 import { mpElectronicsAdif as font } from "./font";
 import { CELLS, ROWS } from "./geometry";
 import { idleText, remarkWords, type Mode, type Regional } from "./labels";
+import { productLabel } from "../productNames";
 
 export { ROWS };
 const fold = font.fold;
@@ -47,8 +48,8 @@ export function placeText(name?: string | null): string {
 export function trainText(train: Pick<Train, "type_code" | "type_name" | "number">): string {
   const raw = clean(train.number);
   const number = /^\d+$/.test(raw) && raw.length < 5 ? raw.padStart(5, "0") : raw;
-  const product = fold(plain(clean(train.type_code) || clean(train.type_name))).trim();
   const room = CELLS.train - number.length - 1;
+  const product = fold(plain(productLabel(clean(train.type_code), clean(train.type_name), room))).trim();
   return [product.slice(0, Math.max(0, room)).trim(), number].filter(Boolean).join(" ");
 }
 

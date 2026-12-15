@@ -6,6 +6,7 @@ import type { Train } from "../api";
 import { journeyStops } from "../../pages/DisplayPlatformVista";
 import { atTimeOfDay } from "./model/time";
 import type { BoardSnapshot, Call, Notice, Service, ServiceStatus } from "./model/types";
+import { productLabel } from "../productNames";
 
 export const TIME_ZONE = "Europe/Madrid";
 const DAY = 24 * 3600 * 1000;
@@ -43,7 +44,7 @@ export function trainToService(train: Train, station: string, now: number): Serv
   const startsHere = norm(clean(train.origin)) === norm(station);
   const endsHere = norm(clean(train.destination)) === norm(station);
   const event = { scheduled, estimated: expected };
-  const product = clean(train.type_code) || clean(train.type_name);
+  const product = productLabel(clean(train.type_code), clean(train.type_name));
   return {
     id: String(train.id),
     mode: "rail",

@@ -13,9 +13,9 @@ describe("indicadores de andén de ADIF", () => {
     expect(andenModelOf("lleida")).toBe("lleida");
     expect(andenModelOf(undefined)).toBe("cercanias");
   });
-  it("tren: «REG.EXP 15521» y «CERCANIAS C7»", () => {
+  it("tren: «REG.EXP 15521» y solo la línea en Cercanías, «C7»", () => {
     expect(trainText(train({}))).toBe("REG.EXP 15521");
-    expect(trainText(train({ type_code: "C-7", number: "36123" }))).toBe("CERCANIAS C7");
+    expect(trainText(train({ type_code: "C-7", number: "36123" }))).toBe("C7");
   });
   it("hora: la de salida, o los minutos que faltan en el de Cercanías", () => {
     expect(timeText(train({ expected_time: "13:58" }))).toBe("13:58");

@@ -392,6 +392,18 @@ export function localizeCommuter(name: string, language = "es"): string {
   return word ? name.replace(/^(Cercan[ií]as|Rodalies)\b/i, word) : name;
 }
 
+/** «Rodalies» o «Cercanías», según el tipo. */
+export function commuterWord(train: Trainish): string {
+  const name = String(train.type_name || "").trim();
+  const code = String(train.type_code || "").trim().toUpperCase().replace(/^[A-Z]{2}-/, "");
+  return /rodalies|rodalia/i.test(name) || /^R\d/.test(code) ? "Rodalies" : "Cercanías";
+}
+
+/** Solo la línea de un tren de Cercanías o Rodalies: «C-3», «C-4a», «R1», «R2 Nord». */
+export function commuterLine(train: Trainish): string {
+  return commuterName(train).replace(/^(Cercanías|Rodalies)\s*/, "");
+}
+
 /**
  * Cercanías y Rodalies sin el lugar: "Cercanías València C-3" → "Cercanías C-3",
  * "R1 Rodalies Barcelona" → "Rodalies R1", "R2 Nord" → "Rodalies R2 Nord".
@@ -416,11 +428,11 @@ export function commuterName(train: Trainish): string {
 export function serviceLabel(train: Trainish, language = "es"): string {
   const name = String(train.type_name || train.type_code || "").trim();
   const op = String(train.operator_name || "").trim();
-  if (isCommuterTrain(train)) return localizeCommuter(commuterName(train), language);
+  // Cercanías y Rodalies: en megafonía solo «Cercanías» / «Rodalies», sin la línea.
+  if (isCommuterTrain(train)) return localizeCommuter(commuterWord(train), language);
   if (!op) return name;
   if (!name) return op;
   if (name.toLowerCase().includes(op.toLowerCase())) return name; // "OUIGO" de Ouigo
-  if (isCommuterTrain(train)) return localizeCommuter(commuterName(train), language); // sin operador ni lugar
   return `${name} ${op}`;
 }
 

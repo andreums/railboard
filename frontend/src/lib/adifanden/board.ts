@@ -13,6 +13,7 @@ import type { Train } from "../api";
 import { plain } from "../adifled/railboard";
 import { callsAfter } from "../destinoteca/railboard";
 import { caseGlyph, minutesLeft } from "../aesys/board";
+import { productLabel } from "../productNames";
 
 export type AndenModel = "lleida" | "cercanias";
 
@@ -31,12 +32,12 @@ export function cercaniasTime(train: Train, now: Date): string {
   return min < 60 ? `${min} min` : timeText(train);
 }
 
-/** «CERCANIAS C7» para las líneas de Cercanías; si no, producto y número: «REG.EXP 15521». */
+/** Solo la línea para Cercanías («C7»); si no, producto y número: «REG.EXP 15521», «EUROMED 01071». */
 export function trainText(train: Train): string {
   const code = plain(String(train.type_code ?? "").trim());
   const line = code.match(/^C-?(\d+[A-Z]?)$/);
-  if (line) return `CERCANIAS C${line[1]}`;
-  const product = code || plain(String(train.type_name ?? "").trim());
+  if (line) return `C${line[1]}`;
+  const product = plain(productLabel(code, String(train.type_name ?? "").trim(), 15));
   return [product, plain(String(train.number ?? "").trim())].filter(Boolean).join(" ");
 }
 

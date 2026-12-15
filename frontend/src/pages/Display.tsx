@@ -27,6 +27,7 @@ import { ScreenBoard, SCREEN_TYPES, type ScreenType } from "./DisplayScreens";
 import { isBusPlatform } from "../lib/trainOptions";
 import { Bus } from "lucide-react";
 import MegafoniaLayer from "../components/MegafoniaLayer";
+import { productLabel } from "../lib/productNames";
 
 
 if (!document.getElementById("board-fonts")) {
@@ -68,7 +69,7 @@ function TrainTypeBadge({
   const isCommuter = /^(C(-\d+)?[A-Z]?|R\d+[A-Z]?)$/i.test(label);
   const bg = color && color.trim() ? color : (isCommuter ? "#2E4DA7" : "#7C1D2E");
   // Ajuste del texto al ancho de la pastilla (viewBox 265×80)
-  const fontSize = label.length > 7 ? 30 : label.length > 5 ? 36 : 44;
+  const fontSize = label.length > 12 ? 22 : label.length > 7 ? 30 : label.length > 5 ? 36 : 44;
 
   return (
     <svg
@@ -395,7 +396,7 @@ function TftBoard({ data }: { data: BoardData }) {
                       onError={(e) => handleImgError(e, train.type_code || train.type_name || "Tren")}
                     />
                   ) : train.type_code ? (
-                    <TrainTypeBadge code={train.type_code} color={train.type_color} />
+                    <TrainTypeBadge code={productLabel(train.type_code, train.type_name)} color={train.type_color} />
                   ) : train.operator_logo ? (
                     <img
                       src={fileUrl(train.operator_logo)!}

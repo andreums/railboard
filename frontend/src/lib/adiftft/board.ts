@@ -16,6 +16,7 @@ export const tftModelOf = (value: unknown): TftModel => {
 import type { Train } from "../api";
 import { byServiceTime } from "../solari/railboard";
 import { plain } from "../adifled/railboard";
+import { productLabel } from "../productNames";
 
 export const ROWS = 10;
 /** Caracteres que caben en la columna del destino. */
@@ -74,6 +75,6 @@ export function tftRows(rows: Train[], mode: "departures" | "arrivals", now: Dat
       via: clean(t.platform),
       ...remarkOf(t, model),
       logo: clean(t.type_logo) || null,
-      badge: { text: plain(clean(t.type_code) || clean(t.type_name)).slice(0, 6), color: clean(t.type_color) || "#5a2d82" },
+      badge: { text: plain(productLabel(clean(t.type_code), clean(t.type_name), 7)).slice(0, 7), color: clean(t.type_color) || "#5a2d82" },
     }));
 }

@@ -12,6 +12,7 @@ import { mpElectronicsAdif as font } from "../adifled/font";
 import type { AveFrame, AveOptions, AveRow } from "./def";
 import { CELLS, ROWS } from "./geometry";
 import { idleText, type Mode } from "./labels";
+import { productLabel } from "../productNames";
 
 export { ROWS };
 const SHOW_DELAY = 3;
@@ -31,9 +32,10 @@ const hhmm = (v?: string | null): string => (/^\d{1,2}[:.]\d{2}/.test(clean(v)) 
  */
 export function trainFor(train: Pick<Train, "type_code" | "type_name" | "number">, cells = CELLS.train): string {
   const raw = clean(train.number);
-  const product = font.fold(plain(clean(train.type_code) || clean(train.type_name))).trim();
   const padded = /^\d+$/.test(raw) && raw.length < 5 ? raw.padStart(5, "0") : raw;
   const unpadded = /^\d+$/.test(raw) ? String(Number(raw)) : raw;
+  // El nombre entero («EUROMED») solo si cabe junto al número más corto; si no, la sigla.
+  const product = font.fold(plain(productLabel(clean(train.type_code), clean(train.type_name), unpadded ? cells - unpadded.length - 1 : cells))).trim();
   const number = product.length + 1 + padded.length <= cells || !product ? padded : unpadded;
   const room = cells - number.length - 1;
   return [product.slice(0, Math.max(0, room)).trim(), number].filter(Boolean).join(" ").slice(0, cells);

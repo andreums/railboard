@@ -33,7 +33,8 @@ describe("trainWord", () => {
     expect(trainWord({ type_code: "C-8" }, "CERC")).toBe("CERC");
   });
   it("deja los demás productos por su nombre", () => {
-    expect(trainWord({ type_code: "MD" })).toBe("MD");
+    expect(trainWord({ type_code: "MD" })).toBe("MEDIA DISTANCIA");
+    expect(trainWord({ type_code: "EMD" })).toBe("EUROMED");
     expect(trainWord({ type_code: "AVE" })).toBe("AVE");
   });
 });

@@ -14,7 +14,7 @@ import BoardLoader from "../components/BoardLoader";
 import { useBoardData, type BoardData } from "../hooks/useBoardData";
 import { activeNotices } from "../lib/notices";
 import { isBusPlatform } from "../lib/trainOptions";
-import { isCommuterTrain } from "../lib/tts";
+import { isCommuterTrain, commuterLine } from "../lib/tts";
 import MegafoniaLayer from "../components/MegafoniaLayer";
 
 const AMBER = "#FFB41F";
@@ -103,7 +103,8 @@ const PRODUCT_SHORT: Record<string, string> = {
 
 /** Texto de producto: AVE, AVLO, MD, IRYO… o RODALIA/CERCANIAS en cercanías. */
 export function productText(train: Train, lang: Language): string {
-  if (isCommuterTrain(train)) return COMMUTER_WORD[lang] || "CERCANIAS";
+  // Cercanías y Rodalies: solo la línea («C-3», «R1»), como en los LED modernos.
+  if (isCommuterTrain(train)) return ledText(commuterLine(train)) || COMMUTER_WORD[lang] || "CERCANIAS";
   const code = ledText(String(train.type_code || ""));
   const name = ledText(String(train.type_name || ""));
   if (PRODUCT_SHORT[code]) return PRODUCT_SHORT[code];
