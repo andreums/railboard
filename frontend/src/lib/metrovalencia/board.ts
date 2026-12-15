@@ -97,7 +97,7 @@ export function metroRow(train: Train, now: Date = new Date()): MetroRow {
   const late = expected && scheduled && ((minutesOf(expected) - minutesOf(scheduled) + 1440) % 1440) < 720 && expected !== scheduled;
   const via = clean(train.platform).match(/\d+/)?.[0] ?? "";
   const time = late ? expected : scheduled || expected;
-  const approaching = train.status === "Boarding" || minutesTo(time, now) <= APPROACH_MIN;
+  const approaching = train.status === "Boarding" || train.status === "ImminentDeparture" || train.status === "Arriving" || minutesTo(time, now) <= APPROACH_MIN;
   const remarks = plain(clean(train.observations)).replace(/\s+/g, " ").trim();
   return { time, line: lineOf(train), dest: destText(train.destination), via: via.slice(-1), approaching, remarks };
 }

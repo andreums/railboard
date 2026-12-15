@@ -138,8 +138,10 @@ export type Train = {
   custom_icon_url?: string | null;
   custom_icon_file?: File;
   status:
-  | "Scheduled" | "NextDeparture" | "Boarding" | "Delayed"
+  | "Scheduled" | "NextDeparture" | "ImminentDeparture" | "Arriving" | "Boarding" | "Delayed"
   | "Departed" | "Arrived" | "Cancelled";
+  /** «Procedente de X y Y»: lugares que lee la megafonía en lugar del origen (separados por comas). */
+  from_places?: string | null;
 };
 
 export type Operator = { id: number; name: string; logo_url: string | null; pre_announce_ogg?: string | null };
@@ -223,7 +225,7 @@ export type ServiceStop = {
 export type Config = {
   /** Megafonía automática de este display: anuncia sola los cambios de sus trenes. */
   autoAnnounce?: boolean;
-  /** Eventos que anuncia: pre_departure (5 min antes) | ready_to_depart (1 min antes) | boarding | delay | cancelled | platform_change. */
+  /** Eventos que anuncia: pre_departure (5 min antes) | ready_to_depart (1 min antes) | imminent_departure (estado «Salida inmediata») | arriving (estado «Entrando en vía») | boarding | delay | cancelled | platform_change. */
   autoAnnounceEvents?: string[];
   /** Jingles / audios de pre-anuncio de este display (URLs /uploads/…). */
   jingles?: Partial<Record<"train" | "incident" | "general", string>>;

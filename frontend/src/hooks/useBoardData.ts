@@ -111,6 +111,7 @@ export function useBoardData(stationIdParam?: string) {
           custom_icon_url: row.customIcon || null,
           icon_mode: row.iconMode || "destination",
           origin: row.origin || "",
+          from_places: row.fromPlaces || "",
           destination: row.destination || "—",
           stops: parseStopsText(row.stopsText),
           scheduled_time: row.time,

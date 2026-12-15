@@ -164,3 +164,19 @@ describe("addMinutes helper", () => {
     expect(dbModule.addMinutes("23:50", 20)).toBe("00:10");
   });
 });
+
+describe("Trains · «Procedente de»", () => {
+  const base = { number: "02011", origin: "Jaén", destination: "Madrid", scheduled_time: "10:00", expected_time: "10:00" };
+  it("se guarda limpio y se conserva al cambiar el estado", () => {
+    const t = dbModule.createTrain({ ...base, from_places: "  Jaén ;  Linares-Baeza\n,, " });
+    expect(t.from_places).toBe("Jaén, Linares-Baeza");
+    const upd = dbModule.updateTrain(t.id, { status: "ImminentDeparture" });
+    expect(upd.status).toBe("ImminentDeparture");
+    expect(upd.from_places).toBe("Jaén, Linares-Baeza");
+    expect(dbModule.updateTrain(t.id, { from_places: "" }).from_places).toBe("");
+  });
+  it("sin valor queda vacío y se recorta a 300 caracteres", () => {
+    expect(dbModule.createTrain(base).from_places).toBe("");
+    expect(dbModule.createTrain({ ...base, from_places: "Aaaa".repeat(200) }).from_places.length).toBe(300);
+  });
+});

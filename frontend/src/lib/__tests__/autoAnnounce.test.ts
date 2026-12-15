@@ -135,3 +135,20 @@ describe("snapOf y vías sin asignar", () => {
     expect(announcementFor(snapOf(train("2")), snapOf(train("3")), "departures")).toBe("platform_change");
   });
 });
+
+describe("estados «Salida inmediata» y «Entrando en vía»", () => {
+  it("anuncian su mensaje al ponerse a mano, una sola vez", () => {
+    expect(announcementFor(snap(), snap({ status: "ImminentDeparture" }), "departures")).toBe("imminent_departure");
+    expect(announcementFor(snap({ status: "ImminentDeparture" }), snap({ status: "ImminentDeparture" }), "departures")).toBeNull();
+    expect(announcementFor(snap(), snap({ status: "Arriving" }), "arrivals")).toBe("arriving");
+    expect(announcementFor(snap(), snap({ status: "Arriving" }), "departures")).toBe("arriving");
+  });
+  it("la salida inmediata no suena en un panel de llegadas", () => {
+    expect(announcementFor(snap(), snap({ status: "ImminentDeparture" }), "arrivals")).toBeNull();
+  });
+  it("cada anuncio lleva su propia clave", () => {
+    const t = { id: 7 } as never;
+    expect(announcementKey(t, "imminent_departure", snap({ status: "ImminentDeparture" }))).toBe("7|imminent_departure|ImminentDeparture");
+    expect(announcementKey(t, "arriving", snap({ status: "Arriving" }))).toBe("7|arriving|Arriving");
+  });
+});

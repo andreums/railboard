@@ -15,6 +15,8 @@ type Trainish = {
   type_code?: string | null;
   operator_name?: string | null;
   origin?: string | null;
+  /** «Procedente de X y Y»: si está, la megafonía lo dice en lugar del origen. */
+  from_places?: string | null;
   destination?: string | null;
   platform?: string | null;
   sector?: string | null;
@@ -478,8 +480,23 @@ const FARE_NOTICE: Record<"regional" | "long", Record<string, string>> = {
   },
 };
 
-/** Avisos de salida a los que se añade la frase de billetes no válidos. */
-const FARE_NOTICE_TYPES = new Set<string>(["departures", "pre_departure", "ready_to_depart", "standing_by", "ready_for_boarding", "boarding", "imminent_departure", "platform_change", "ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure"]);
+const PLACES_AND: Record<string, string> = { es: "y", ca: "i", va: "i", en: "and", fr: "et", eu: "eta", gl: "e" };
+
+/** Lugares separados por comas, sin vacíos: «Jaén, Linares-Baeza». */
+export const splitPlaces = (value?: string | null): string[] =>
+  String(value ?? "").split(/[,;\n]+/).map((p) => p.trim()).filter(Boolean);
+
+/** «A y B» / «A, B y C»: con la conjunción del idioma («e» ante «i-» en castellano: «Jaén e Irún»). */
+export function joinPlaces(places: string[], language = "es"): string {
+  const list = places.map((p) => p.trim()).filter(Boolean);
+  if (list.length <= 1) return list[0] ?? "";
+  const last = list[list.length - 1];
+  const conj = language === "es" && /^h?[ií](?![aeiouáéó])/i.test(last) ? "e" : PLACES_AND[language] || PLACES_AND.es;
+  return `${list.slice(0, -1).join(", ")} ${conj} ${last}`;
+}
+
+/** Avisos de salida a los que se añade la frase de billetes no válidos (no a los de salida inmediata). */
+const FARE_NOTICE_TYPES = new Set<string>(["departures", "pre_departure", "ready_to_depart", "standing_by", "ready_for_boarding", "boarding", "platform_change", "ld_departure", "ld_boarding", "ld_ready_to_depart"]);
 
 /**
  * Frase de billetes no válidos para el tren: regionales (y Avant) → no valen los de Cercanías;
@@ -550,7 +567,7 @@ export const ASKABLE_PLACEHOLDERS: Record<string, string> = {
 };
 
 /** Avisos de salida en los que «procedente de» es opcional: sin origen se omite, no se pregunta. */
-const OPTIONAL_ORIGIN_TYPES = new Set<string>(["delay", "pre_departure", "departures", "cancelled", "ready_to_depart"]);
+const OPTIONAL_ORIGIN_TYPES = new Set<string>(["delay", "pre_departure", "departures", "cancelled", "ready_to_depart", "arrivals", "arriving", "at_platform"]);
 
 /** Datos por preguntar para una plantilla y un tren: [{ key, label }]. */
 export function placeholdersToAsk(template: string, train: Trainish, language = "es", type?: string): { key: string; label: string }[] {
@@ -592,7 +609,8 @@ function trainVars(train: Trainish, language: string): Record<string, string> {
     type_name: train.type_name || "",
     type_code: train.type_code || "",
     operator: train.operator_name || "",
-    origin: train.origin || "",
+    // «Procedente de X y Y»: el campo del tren manda sobre el origen.
+    origin: splitPlaces(train.from_places).length ? joinPlaces(splitPlaces(train.from_places), language) : train.origin || "",
     destination: train.destination || "",
     // "07" se dice "7": sin ceros a la izquierda en las vías numéricas.
     platform: hasValue(train.platform) ? String(train.platform).trim().replace(/^0+(?=\d)/, "") : "",
@@ -966,7 +984,8 @@ export function announceTrain(train: Trainish, config: Configish | null, templat
   const lang = resolveDisplayLanguage(config, language);
   const mode = type || (config?.mode === "arrivals" ? "arrivals" : "departures");
   const resolvedTemplate = template || getAnnouncementTemplate(config, mode, lang);
-  const startsHere = sameStation(train.origin, config?.station_name);
+  // Con «Procedente de» escrito a mano se dice siempre; si no, un tren que sale de aquí no «procede» de aquí.
+  const startsHere = splitPlaces(train.from_places).length === 0 && sameStation(train.origin, config?.station_name);
   const rendered = renderTemplate(resolvedTemplate, startsHere ? { ...train, origin: "" } : train, lang, answers);
   // Regionales y larga distancia: «Para este tren no son válidos los billetes o abonos de Cercanías…»
   const notice = fareNotice(train, mode, lang);

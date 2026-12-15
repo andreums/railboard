@@ -56,6 +56,8 @@ export function placeText(name: string): string {
 
 export function remarkOf(train: Train, model: TftModel = "zaragoza"): { remark: string; alert: boolean } {
   if (train.status === "Cancelled") return { remark: model === "moderno" ? "CANCELADO" : "SUPRIMIDO", alert: true };
+  if (train.status === "ImminentDeparture") return { remark: "SALIDA INMEDIATA", alert: true };
+  if (train.status === "Arriving") return { remark: "ENTRANDO", alert: false };
   const scheduled = clean(train.scheduled_time).slice(0, 5);
   const expected = clean(train.expected_time).slice(0, 5);
   if (expected && scheduled && expected !== scheduled)

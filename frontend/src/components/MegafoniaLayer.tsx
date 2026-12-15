@@ -35,7 +35,7 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
   // Lo decide la configuración del display; ?megafonia=1 / ?megafonia=0 lo fuerzan para pruebas.
   const param = search.get("megafonia");
   const enabled = param === "1" ? true : param === "0" ? false : data.config?.autoAnnounce === true;
-  const events = data.config?.autoAnnounceEvents ?? ["pre_departure", "ready_to_depart", "delay", "cancelled", "platform_change"];
+  const events = data.config?.autoAnnounceEvents ?? ["pre_departure", "ready_to_depart", "imminent_departure", "arriving", "delay", "cancelled", "platform_change"];
   const eventsRef = useRef(events);
   eventsRef.current = events;
   const [unlocked, setUnlocked] = useState(false);

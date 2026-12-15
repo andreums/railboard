@@ -86,6 +86,9 @@ if (!hasSort) {
   db.exec("UPDATE trains SET sort_order = id");
 }
 
+const hasFromPlaces = db.prepare("PRAGMA table_info('trains')").all().some((c) => c.name === "from_places");
+if (!hasFromPlaces) db.exec("ALTER TABLE trains ADD COLUMN from_places TEXT DEFAULT ''");
+
 const hasObservations = db.prepare("PRAGMA table_info('trains')").all().some((c) => c.name === "observations");
 if (!hasObservations) {
   db.exec("ALTER TABLE trains ADD COLUMN observations TEXT DEFAULT ''");
@@ -268,13 +271,17 @@ export function sectorFor(platform, sector) {
   return sector || "-";
 }
 
+/** «Procedente de»: lugares separados por comas (también se admiten «;» y saltos de línea). */
+export const cleanFromPlaces = (value) =>
+  String(value ?? "").replace(/[\r\n;]+/g, ",").split(",").map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean).join(", ").slice(0, 300);
+
 export function createTrain(t) {
   const stmt = db.prepare(`
     INSERT INTO trains
-      (number, operator_id, train_type_id, origin, destination, stops,
+      (number, operator_id, train_type_id, origin, from_places, destination, stops,
        scheduled_time, expected_time, platform, sector, status, observations, station_id, custom_icon_url, icon_mode, organization_id)
     VALUES
-      (@number, @operator_id, @train_type_id, @origin, @destination, @stops,
+      (@number, @operator_id, @train_type_id, @origin, @from_places, @destination, @stops,
        @scheduled_time, @expected_time, @platform, @sector, @status, @observations, @station_id, @custom_icon_url, @icon_mode, @organization_id)
   `);
   const info = stmt.run({
@@ -282,6 +289,7 @@ export function createTrain(t) {
     operator_id: t.operator_id ?? null,
     train_type_id: t.train_type_id ?? null,
     origin: t.origin,
+    from_places: cleanFromPlaces(t.from_places),
     destination: t.destination,
     stops: JSON.stringify(t.stops || []),
     scheduled_time: t.scheduled_time,
@@ -305,7 +313,7 @@ export function updateTrain(id, t) {
   db.prepare(
     `UPDATE trains SET
        number=@number, operator_id=@operator_id, train_type_id=@train_type_id,
-       origin=@origin, destination=@destination, stops=@stops,
+       origin=@origin, from_places=@from_places, destination=@destination, stops=@stops,
        scheduled_time=@scheduled_time, expected_time=@expected_time,
        platform=@platform, sector=@sector, status=@status,
        observations=@observations, station_id=@station_id, custom_icon_url=@custom_icon_url, icon_mode=@icon_mode
@@ -316,6 +324,7 @@ export function updateTrain(id, t) {
     operator_id: next.operator_id ?? null,
     train_type_id: next.train_type_id ?? null,
     origin: next.origin,
+    from_places: cleanFromPlaces(next.from_places),
     destination: next.destination,
     stops: JSON.stringify(next.stops || []),
     scheduled_time: next.scheduled_time,
@@ -499,7 +508,7 @@ const normalizeDisplayLanguages = (value, fallbackLanguage = "es") => {
 };
 
 // Eventos que la megafonía automática puede anunciar por su cuenta.
-export const AUTO_ANNOUNCE_EVENTS = ["pre_departure", "ready_to_depart", "boarding", "delay", "cancelled", "platform_change"];
+export const AUTO_ANNOUNCE_EVENTS = ["pre_departure", "ready_to_depart", "imminent_departure", "arriving", "boarding", "delay", "cancelled", "platform_change"];
 // En las estaciones no hay embarque: se puede activar, pero no viene marcado.
 const DEFAULT_AUTO_ANNOUNCE_EVENTS = AUTO_ANNOUNCE_EVENTS.filter((e) => e !== "boarding");
 

@@ -828,12 +828,14 @@ export default function DisplayConfigPage() {
                   {([
                     ["pre_departure", "5 min antes: destino, paradas y vía"],
                     ["ready_to_depart", "1 min antes: «va a efectuar su salida»"],
+                    ["imminent_departure", "Estado «Salida inmediata»: «no intenten acceder al tren»"],
+                    ["arriving", "Estado «Entrando en vía»: «está efectuando su entrada»"],
                     ["boarding", "Embarque (solo si se pone el estado a mano)"],
                     ["delay", "Retrasos"],
                     ["cancelled", "Cancelaciones"],
                     ["platform_change", "Cambios de vía (con sector)"],
                   ] as const).map(([key, label]) => {
-                    const events = displayedConfig?.autoAnnounceEvents ?? ["pre_departure", "ready_to_depart", "delay", "cancelled", "platform_change"];
+                    const events = displayedConfig?.autoAnnounceEvents ?? ["pre_departure", "ready_to_depart", "imminent_departure", "arriving", "delay", "cancelled", "platform_change"];
                     return (
                       <label key={key} className="flex items-center gap-2 text-sm text-slate-700">
                         <input
@@ -1218,6 +1220,8 @@ export default function DisplayConfigPage() {
                           <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
                             train.status === "Departed" ? "bg-slate-100 text-slate-500" :
                             train.status === "NextDeparture" ? "bg-sky-50 text-sky-800" :
+                            train.status === "ImminentDeparture" ? "bg-orange-100 text-orange-800" :
+                            train.status === "Arriving" ? "bg-emerald-50 text-emerald-800" :
                             train.status === "Boarding" ? "bg-teal-50 text-teal-800" :
                             train.status === "Delayed" ? "bg-amber-100 text-amber-800" :
                             train.status === "Cancelled" ? "bg-red-100 text-red-800" :
@@ -1426,6 +1430,8 @@ export default function DisplayConfigPage() {
                   <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.status || "Scheduled"} onChange={(e) => setEditingTrain({ ...editingTrain, status: e.target.value as Train["status"] })}>
                     <option value="Scheduled">Programado</option>
                     <option value="NextDeparture">Próxima salida</option>
+                    <option value="ImminentDeparture">Salida inmediata</option>
+                    <option value="Arriving">Entrando en vía</option>
                     <option value="Boarding">Embarque</option>
                     <option value="Delayed">Retrasado</option>
                     <option value="Departed">Salido</option>
@@ -1454,6 +1460,18 @@ export default function DisplayConfigPage() {
                 <label className="block md:col-span-2">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Origen</div>
                   <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.origin || ""} onChange={(e) => setEditingTrain({ ...editingTrain, origin: e.target.value })} />
+                </label>
+                <label className="block md:col-span-2">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Procedente de (megafonía)</div>
+                  <input
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
+                    placeholder="Opcional: Jaén, Linares-Baeza"
+                    value={editingTrain.from_places || ""}
+                    onChange={(e) => setEditingTrain({ ...editingTrain, from_places: e.target.value })}
+                  />
+                  <p className="mt-1 text-xs text-slate-500">
+                    Lugares separados por comas. La voz dice «procedente de Jaén y Linares-Baeza» en lugar del origen. No cambia lo que se ve en los paneles.
+                  </p>
                 </label>
                 <label className="block md:col-span-2">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Destino</div>

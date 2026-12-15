@@ -14,7 +14,7 @@ export const snapOf = (t: Train): TrainSnap => ({
 /**
  * Anuncio que corresponde a un cambio entre dos lecturas del mismo tren, o null si no hay que anunciar.
  * Un tren que aparece por primera vez NO se anuncia (evita repetir todo al recargar la pantalla).
- * Prioridad: cancelación, próxima salida, embarque, cambio de andén, retraso.
+ * Prioridad: cancelación, próxima salida, salida inmediata, entrada en vía, embarque, cambio de andén, retraso.
  */
 export function announcementFor(
   prev: TrainSnap | undefined,
@@ -25,6 +25,9 @@ export function announcementFor(
   if (now.status === "Cancelled" && prev.status !== "Cancelled") return "cancelled";
   // «Próxima salida» puesta a mano: anuncia al momento el aviso con destino, paradas y vía.
   if (now.status === "NextDeparture" && prev.status !== "NextDeparture") return mode === "arrivals" ? null : "pre_departure";
+  // «Salida inmediata» y «Entrando en vía» (puestos a mano): anuncian al momento su mensaje.
+  if (now.status === "ImminentDeparture" && prev.status !== "ImminentDeparture") return mode === "arrivals" ? null : "imminent_departure";
+  if (now.status === "Arriving" && prev.status !== "Arriving") return "arriving";
   if (now.status === "Boarding" && prev.status !== "Boarding") return mode === "arrivals" ? "at_platform" : "boarding";
   if (prev.platform && now.platform && prev.platform !== now.platform) return "platform_change";
   if (now.status === "Delayed" && (prev.status !== "Delayed" || prev.expected !== now.expected)) return "delay";

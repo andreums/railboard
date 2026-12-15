@@ -90,6 +90,7 @@ const fullStatusText = (status: string | undefined, lang: Language) => {
     case "Approaching": return t("approaching", lang);
     case "Arriving": return t("arriving", lang);
     case "NextDeparture": return t("nextDeparture", lang);
+    case "ImminentDeparture": return t("imminentDeparture", lang);
     case "Boarding": return t("boarding", lang);
     case "Delayed": return t("delayed", lang);
     case "Cancelled": return t("cancelled", lang);
@@ -100,8 +101,8 @@ const fullStatusText = (status: string | undefined, lang: Language) => {
 
 const statusAbbr = (status: string | undefined, lang: Language) => {
   if (!status || status === "Scheduled") return "";
-  const letters = { Delayed: "R", Cancelled: "C", NextDeparture: "P", Boarding: "E", Departed: "S", Arrived: "A" } as Record<string, string>;
-  const english = { Delayed: "DEL", Cancelled: "CAN", NextDeparture: "NXT", Boarding: "BRD", Departed: "DEP", Arrived: "ARR" } as Record<string, string>;
+  const letters = { Delayed: "R", Cancelled: "C", NextDeparture: "P", ImminentDeparture: "I", Arriving: "L", Boarding: "E", Departed: "S", Arrived: "A" } as Record<string, string>;
+  const english = { Delayed: "DEL", Cancelled: "CAN", NextDeparture: "NXT", ImminentDeparture: "IMM", Arriving: "ARV", Boarding: "BRD", Departed: "DEP", Arrived: "ARR" } as Record<string, string>;
   return (lang === "ca" || lang === "es" ? letters : english)[status] || "";
 };
 
@@ -112,7 +113,8 @@ function StatusBadge({ status, lang, variant, delayMinutes }: { status?: string;
     status === "Cancelled" ? "bg-red-900 text-red-200" :
     status === "Delayed" ? "bg-orange-900 text-orange-200" :
     status === "NextDeparture" ? "bg-amber-900 text-amber-200" :
-    status === "Boarding" ? "bg-green-900 text-green-200" :
+    status === "ImminentDeparture" ? "bg-orange-900 text-orange-200" :
+    status === "Boarding" || status === "Arriving" ? "bg-green-900 text-green-200" :
     status === "Arrived" ? "bg-blue-900 text-blue-200" :
     status === "Scheduled" ? "bg-blue-900/50 text-blue-200" :
     "bg-blue-900 text-blue-200";

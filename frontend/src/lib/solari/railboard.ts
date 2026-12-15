@@ -56,7 +56,7 @@ export function minutesUntil(hhmm: string, now: Date): number {
 
 /** Las dos luces parpadean alternas con el tren en el andén o a punto de salir. */
 function lamps(train: Train, now: Date): string {
-  if (train.status === "Boarding") return ALTERNATING;
+  if (train.status === "Boarding" || train.status === "ImminentDeparture") return ALTERNATING;
   const at = timeText(train.expected_time) || timeText(train.scheduled_time);
   if (!at) return "";
   const left = minutesUntil(at, now);

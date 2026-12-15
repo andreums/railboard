@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fareNotice, sameStation, spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
+import { fareNotice, joinPlaces, splitPlaces, sameStation, spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
 
 const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_name: "Renfe", destination: "Barcelona Sants", platform: "1", sector: "A", scheduled_time: "14:30" };
 
@@ -263,5 +263,42 @@ describe("paradas en megafonía", () => {
     const t = { type_name: "Media Distancia", destination: "Madrid", stops: ["Cuenca", "Requena", "Utiel"], platform: "1" };
     expect(renderTemplate("{stops_phrase}.", t, "es")).toBe("con paradas en Cuenca, Requena, Utiel.");
     expect(renderTemplate("{stops}", t, "ca")).toBe("Cuenca, Requena, Utiel");
+  });
+});
+
+describe("salida inmediata sin aviso de billetes", () => {
+  it("no se añade en salida inmediata, ni en larga distancia", () => {
+    const md = { type_name: "Media Distancia", type_code: "MD" };
+    const ave = { type_name: "AVE", type_code: "AVE" };
+    expect(fareNotice(md, "imminent_departure", "es")).toBe("");
+    expect(fareNotice(ave, "imminent_departure", "es")).toBe("");
+    expect(fareNotice(ave, "ld_imminent_departure", "es")).toBe("");
+    expect(fareNotice(md, "departures", "es")).not.toBe("");
+  });
+  it("el mensaje del estado lleva tipo, destino y vía", () => {
+    const t = { type_name: "AVE", operator_name: "Renfe", destination: "Valencia", stops: [], platform: "3", sector: "A" };
+    expect(renderTemplate(defaultTemplate("imminent_departure", "es"), t, "es")).toContain("salida inmediata");
+    expect(renderTemplate(defaultTemplate("arriving", "es"), { ...t, origin: "Madrid" }, "es")).toBe(
+      "AVE Renfe, procedente de Madrid, está efectuando su entrada por vía 3, sector A. Por su seguridad, manténganse alejados del borde del andén.",
+    );
+  });
+});
+
+describe("«Procedente de» de varios lugares", () => {
+  it("une con la conjunción de cada idioma", () => {
+    expect(joinPlaces(["Jaén", "Linares-Baeza"], "es")).toBe("Jaén y Linares-Baeza");
+    expect(joinPlaces(["Jaén", "Irún"], "es")).toBe("Jaén e Irún");
+    expect(joinPlaces(["Jaén", "Hierro"], "es")).toBe("Jaén y Hierro");
+    expect(joinPlaces(["Girona", "Figueres", "Portbou"], "ca")).toBe("Girona, Figueres i Portbou");
+    expect(joinPlaces(["Jaén", "Linares"], "en")).toBe("Jaén and Linares");
+    expect(joinPlaces(["Ourense", "Vigo"], "gl")).toBe("Ourense e Vigo");
+    expect(joinPlaces(["Irun", "Donostia"], "eu")).toBe("Irun eta Donostia");
+    expect(joinPlaces(["Jaén"], "es")).toBe("Jaén");
+  });
+  it("la megafonía lo dice en lugar del origen", () => {
+    const t = { type_name: "Media Distancia", type_code: "MD", origin: "Jaén", from_places: "Jaén; Linares-Baeza", destination: "Madrid", platform: "1" };
+    expect(renderTemplate(defaultTemplate("delay", "es"), t, "es", { delay: "9" })).toContain("procedente de Jaén y Linares-Baeza, destino Madrid");
+    expect(renderTemplate(defaultTemplate("delay", "es"), { ...t, from_places: "" }, "es", { delay: "9" })).toContain("procedente de Jaén, destino Madrid");
+    expect(splitPlaces(" Jaén ,, Linares-Baeza\nAlcázar ")).toEqual(["Jaén", "Linares-Baeza", "Alcázar"]);
   });
 });

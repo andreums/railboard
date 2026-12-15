@@ -221,7 +221,7 @@ describe("configuración de megafonía automática por display", () => {
   it("se guarda, se normaliza y se lee por UUID", async () => {
     const off = await request.get(`/admin/stations/${stationUuid}/config`);
     expect(off.body.autoAnnounce).toBe(false);
-    expect(off.body.autoAnnounceEvents).toEqual(["pre_departure", "ready_to_depart", "delay", "cancelled", "platform_change"]);
+    expect(off.body.autoAnnounceEvents).toEqual(["pre_departure", "ready_to_depart", "imminent_departure", "arriving", "delay", "cancelled", "platform_change"]);
 
     const put = await request.put(`/admin/stations/${stationId}/config`).set("Authorization", ADMIN).set("X-Organization-Id", String(orgId)).set(R)
       .send({ autoAnnounce: true, autoAnnounceEvents: ["ready_to_depart", "delay", "cancelled", "inventado"] });
@@ -285,6 +285,6 @@ describe("configuración de megafonía automática por display", () => {
       .send({ autoAnnounce: "quizá", autoAnnounceEvents: "no-es-json" });
     expect(put.body.autoAnnounce).toBe(false);
     // Una lista de eventos inválida vuelve a la lista por defecto.
-    expect(put.body.autoAnnounceEvents).toEqual(["pre_departure", "ready_to_depart", "delay", "cancelled", "platform_change"]);
+    expect(put.body.autoAnnounceEvents).toEqual(["pre_departure", "ready_to_depart", "imminent_departure", "arriving", "delay", "cancelled", "platform_change"]);
   });
 });

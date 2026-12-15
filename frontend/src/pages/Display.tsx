@@ -304,7 +304,7 @@ function TftBoard({ data }: { data: BoardData }) {
           const minutes = minutesUntil(train.expected_time);
           const isCancelled = train.status === "Cancelled";
           const isDelayed = train.expected_time !== train.scheduled_time;
-          const isBoarding = train.status === "Boarding";
+          const isBoarding = train.status === "Boarding" || train.status === "ImminentDeparture";
           const isLeaving = !isCancelled && (isBoarding || (minutes >= 0 && minutes <= 2));
           const padNum = train.number ? String(train.number).padStart(5, "0") : "00000";
           const showCountdown = !isCancelled && !isDelayed && minutes >= 0 && minutes <= 15;

@@ -1877,6 +1877,7 @@ r.get("/stations/:stationId/board", (req, res) => {
     trainTypeDestinationIcon: train.type_destination_icon || null,
     destination: train.destination || "—",
     origin: train.origin || "—",
+    fromPlaces: train.from_places || "",
     stopsText: train.stops && train.stops.length > 0 ? train.stops.join(" · ") : "",
     time: train.scheduled_time || "—",
     expectedTime: train.expected_time || train.scheduled_time || "—",

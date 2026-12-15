@@ -67,6 +67,8 @@ function remarks(train: Train, regional: Regional): string {
   const expected = hhmm(train.expected_time);
   if (delayOf(scheduled, expected) >= SHOW_DELAY) return `${words.estimated} ${expected}`;
   if (train.status === "Delayed") return words.delayed;
+  if (train.status === "ImminentDeparture") return words.imminent;
+  if (train.status === "Arriving") return words.arriving;
   // Sin nada que avisar del horario, las observaciones del tren; si no caben, se desplazan.
   return plain(clean(train.observations)).replace(/\s+/g, " ").trim();
 }

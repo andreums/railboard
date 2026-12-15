@@ -51,11 +51,13 @@ export interface RemarkWords {
   estimated: string;
   delayed: string;
   cancelled: string;
+  imminent: string;
+  arriving: string;
 }
 
 export function remarkWords(regional: Regional): RemarkWords {
-  if (regional === 'ca' || regional === 'va') return { estimated: 'ESTIMAT', delayed: 'DEMORAT', cancelled: 'SUPRIMIT' };
-  return { estimated: 'ESTIMADO', delayed: 'DEMORADO', cancelled: 'CANCELADO' };
+  if (regional === 'ca' || regional === 'va') return { estimated: 'ESTIMAT', delayed: 'DEMORAT', cancelled: 'SUPRIMIT', imminent: 'SORT. IMMEDIATA', arriving: 'ENTRANT' };
+  return { estimated: 'ESTIMADO', delayed: 'DEMORADO', cancelled: 'CANCELADO', imminent: 'SALIDA INMEDIATA', arriving: 'ENTRANDO' };
 }
 
 /** What the wide row shows with nothing to announce, as photographed: "SALIDAS/DEPARTURES". */
