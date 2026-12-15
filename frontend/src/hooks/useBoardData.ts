@@ -112,6 +112,8 @@ export function useBoardData(stationIdParam?: string) {
           icon_mode: row.iconMode || "destination",
           origin: row.origin || "",
           from_places: row.fromPlaces || "",
+          short_train: !!row.shortTrain,
+          accessible: !!row.accessible,
           destination: row.destination || "—",
           stops: parseStopsText(row.stopsText),
           scheduled_time: row.time,

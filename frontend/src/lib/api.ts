@@ -142,6 +142,10 @@ export type Train = {
   | "Departed" | "Arrived" | "Cancelled";
   /** «Procedente de X y Y»: lugares que lee la megafonía en lugar del origen (separados por comas). */
   from_places?: string | null;
+  /** Tren corto: no se llega a todos los sectores del andén. */
+  short_train?: boolean | number | null;
+  /** Tren accesible para personas con movilidad reducida. */
+  accessible?: boolean | number | null;
 };
 
 export type Operator = { id: number; name: string; logo_url: string | null; pre_announce_ogg?: string | null };

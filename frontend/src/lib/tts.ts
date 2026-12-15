@@ -17,6 +17,8 @@ type Trainish = {
   origin?: string | null;
   /** «Procedente de X y Y»: si está, la megafonía lo dice en lugar del origen. */
   from_places?: string | null;
+  short_train?: boolean | number | null;
+  accessible?: boolean | number | null;
   destination?: string | null;
   platform?: string | null;
   sector?: string | null;
@@ -496,6 +498,37 @@ const FARE_NOTICE: Record<"regional" | "long", Record<string, string>> = {
   },
 };
 
+const SHORT_TRAIN_NOTICE: Record<string, string> = {
+  es: "Atención: este es un tren corto. Los viajeros deben situarse en la zona del andén indicada.",
+  ca: "Atenció: aquest és un tren curt. Els viatgers s'han de situar a la zona de l'andana indicada.",
+  va: "Atenció: este és un tren curt. Els viatgers s'han de situar a la zona de l'andana indicada.",
+  en: "Attention: this is a short train. Passengers must wait in the indicated area of the platform.",
+  fr: "Attention : ce train est court. Les voyageurs doivent se placer dans la zone du quai indiquée.",
+  eu: "Adi: tren hau laburra da. Bidaiariek apalategiko adierazitako eremuan jarri behar dute.",
+  gl: "Atención: este é un tren curto. Os viaxeiros deben situarse na zona do andén indicada.",
+};
+const ACCESSIBLE_NOTICE: Record<string, string> = {
+  es: "Este tren es accesible para personas con movilidad reducida.",
+  ca: "Aquest tren és accessible per a persones amb mobilitat reduïda.",
+  va: "Este tren és accessible per a persones amb mobilitat reduïda.",
+  en: "This train is accessible for passengers with reduced mobility.",
+  fr: "Ce train est accessible aux personnes à mobilité réduite.",
+  eu: "Tren hau irisgarria da mugikortasun murriztua duten pertsonentzat.",
+  gl: "Este tren é accesible para persoas con mobilidade reducida.",
+};
+// El aviso de tren corto es de seguridad: también va en la salida inmediata. El de accesible, solo en los avisos de salida previos.
+const SHORT_TRAIN_TYPES = new Set<string>(["departures", "pre_departure", "ready_to_depart", "imminent_departure", "boarding", "platform_change", "ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure"]);
+const ACCESSIBLE_TYPES = new Set<string>(["departures", "pre_departure", "ld_departure", "platform_change"]);
+const isOn = (v: unknown) => v === true || v === 1 || v === "1" || v === "true";
+
+/** Frases «tren corto» y «tren accesible» que se añaden al aviso; [] si el tren no las tiene o el aviso no las lleva. */
+export function trainFlagNotices(train: Trainish, type: string, language = "es"): string[] {
+  const out: string[] = [];
+  if (isOn(train.short_train) && SHORT_TRAIN_TYPES.has(type)) out.push(SHORT_TRAIN_NOTICE[language] || SHORT_TRAIN_NOTICE.es);
+  if (isOn(train.accessible) && ACCESSIBLE_TYPES.has(type)) out.push(ACCESSIBLE_NOTICE[language] || ACCESSIBLE_NOTICE.es);
+  return out;
+}
+
 const PLACES_AND: Record<string, string> = { es: "y", ca: "i", va: "i", en: "and", fr: "et", eu: "eta", gl: "e" };
 
 /** Lugares separados por comas, sin vacíos: «Jaén, Linares-Baeza». */
@@ -634,7 +667,8 @@ function trainVars(train: Trainish, language: string): Record<string, string> {
     destination: train.destination || "",
     // "07" se dice "7": sin ceros a la izquierda en las vías numéricas.
     platform: hasValue(train.platform) ? String(train.platform).trim().replace(/^0+(?=\d)/, "") : "",
-    sector: hasValue(train.sector) ? String(train.sector) : "",
+    // Varios sectores («A, B»): «A y B» / «A, B y C».
+    sector: hasValue(train.sector) ? joinPlaces(splitPlaces(train.sector), language) : "",
     status: train.status || "",
     stops: joinStops(train.stops, language),
     // «con parada en X» / «con paradas en A, B y C»; vacío si el tren no tiene paradas (así no se pregunta)
@@ -648,8 +682,24 @@ function trainVars(train: Trainish, language: string): Record<string, string> {
  * Rellena la plantilla. `answers` son los datos preguntados al usuario
  * (claves como "delay" o "?motivo") y tienen prioridad sobre los del tren.
  */
+/** «sector A» → «sectores A y B»: la palabra, en plural cuando el tren para en varios sectores. */
+const SECTOR_PLURAL: Record<string, [RegExp, string][]> = {
+  es: [[/\bsector(?= \{sector\})/gi, "sectores"]], gl: [[/\bsector(?= \{sector\})/gi, "sectores"]],
+  ca: [[/\bsector(?= \{sector\})/gi, "sectors"]], va: [[/\bsector(?= \{sector\})/gi, "sectors"]], en: [[/\bsector(?= \{sector\})/gi, "sectors"]],
+  fr: [[/\bsecteur(?= \{sector\})/gi, "secteurs"]],
+  eu: [[/\{sector\} sektorean/g, "{sector} sektoreetan"], [/\{sector\} sektorea\b/g, "{sector} sektoreak"]],
+};
+export function pluralSectors(template: string, language: string): string {
+  let t = template;
+  for (const [re, to] of SECTOR_PLURAL[language] || SECTOR_PLURAL.es) {
+    t = t.replace(re, (m) => (to.startsWith("{") ? to : m[0] === "S" ? to[0].toUpperCase() + to.slice(1) : to));
+  }
+  return t;
+}
+
 export function renderTemplate(template: string, train: Trainish, language = "es", answers: Record<string, string> = {}): string {
   const vars: Record<string, string> = { ...trainVars(train, language) };
+  if (splitPlaces(train.sector).length > 1) template = pluralSectors(template, language);
   for (const [k, v] of Object.entries(answers)) {
     if (String(v ?? "").trim() === "") continue;
     const val = String(v).trim();
@@ -1023,7 +1073,8 @@ export function announceTrain(train: Trainish, config: Configish | null, templat
   const rendered = renderTemplate(resolvedTemplate, startsHere ? { ...train, origin: "" } : train, lang, answers);
   // Regionales y larga distancia: «Para este tren no son válidos los billetes o abonos de Cercanías…»
   const notice = fareNotice(train, mode, lang);
-  const text = notice && !rendered.includes(notice) ? `${rendered} ${notice}` : rendered;
+  const extra = [notice, ...trainFlagNotices(train, mode, lang)].filter((n) => n && !rendered.includes(n));
+  const text = extra.length ? `${rendered} ${extra.join(" ")}` : rendered;
   const vs = {
     ...loadVoiceSettings(config),
     voiceURI: getVoiceURIForLanguage(config, lang),

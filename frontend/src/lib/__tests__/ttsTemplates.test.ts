@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { catalanLine, fareNotice, joinPlaces, splitPlaces, sameStation, spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
+import { catalanLine, trainFlagNotices, fareNotice, joinPlaces, splitPlaces, sameStation, spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
 
 const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_name: "Renfe", destination: "Barcelona Sants", platform: "1", sector: "A", scheduled_time: "14:30" };
 
@@ -361,5 +361,30 @@ describe("«per Vilanova i la Geltrú» en Rodalies de Catalunya", () => {
   it("sin vía queda «per …» sin coma suelta", () => {
     const t = { ...r2, platform: "" };
     expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", t), t, "ca")).toBe("R2 Sud Sant Vicenç de Calders, per Vilanova i la Geltrú.");
+  });
+});
+
+describe("varios sectores, tren corto y tren accesible", () => {
+  const t = { type_name: "Alvia", type_code: "ALVIA", operator_name: "Renfe", destination: "Madrid", platform: "3", sector: "A, B", scheduled_time: "10:00" };
+  it("dice «sectores A y B» y deja «sector A» con uno solo", () => {
+    expect(renderTemplate("vía {platform}, sector {sector}.", t, "es")).toBe("vía 3, sectores A y B.");
+    expect(renderTemplate("vía {platform}, sector {sector}.", { ...t, sector: "A, B, C" }, "es")).toBe("vía 3, sectores A, B y C.");
+    expect(renderTemplate("via {platform}, sector {sector}.", t, "ca")).toBe("via 3, sectors A i B.");
+    expect(renderTemplate("Sector {sector}.", t, "en")).toBe("Sectors A and B.");
+    expect(renderTemplate("{sector} sektorean", t, "eu")).toBe("A eta B sektoreetan");
+    expect(renderTemplate("vía {platform}, sector {sector}.", { ...t, sector: "A" }, "es")).toBe("vía 3, sector A.");
+    expect(renderTemplate("vía {platform}, sector {sector}.", { ...t, sector: "" }, "es")).toBe("vía 3.");
+  });
+  it("los avisos de tren corto y accesible, solo en los avisos que corresponden", () => {
+    const flags = { ...t, short_train: 1, accessible: true };
+    expect(trainFlagNotices(flags, "pre_departure", "es")).toEqual([
+      "Atención: este es un tren corto. Los viajeros deben situarse en la zona del andén indicada.",
+      "Este tren es accesible para personas con movilidad reducida.",
+    ]);
+    expect(trainFlagNotices(flags, "imminent_departure", "es")).toHaveLength(1); // corto sí (seguridad), accesible no
+    expect(trainFlagNotices(flags, "delay", "es")).toEqual([]);
+    expect(trainFlagNotices(t, "pre_departure", "es")).toEqual([]);
+    for (const lang of ["es", "ca", "va", "en", "fr", "eu", "gl"]) expect(trainFlagNotices(flags, "departures", lang)).toHaveLength(2);
+    expect(trainFlagNotices({ ...t, short_train: 0 }, "departures", "ca")).toEqual([]);
   });
 });

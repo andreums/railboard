@@ -88,6 +88,10 @@ if (!hasSort) {
 
 const hasFromPlaces = db.prepare("PRAGMA table_info('trains')").all().some((c) => c.name === "from_places");
 if (!hasFromPlaces) db.exec("ALTER TABLE trains ADD COLUMN from_places TEXT DEFAULT ''");
+// Tren corto y tren accesible: avisos propios de megafonía (0/1).
+for (const col of ["short_train", "accessible"]) {
+  if (!db.prepare("PRAGMA table_info('trains')").all().some((c) => c.name === col)) db.exec(`ALTER TABLE trains ADD COLUMN ${col} INTEGER DEFAULT 0`);
+}
 
 const hasObservations = db.prepare("PRAGMA table_info('trains')").all().some((c) => c.name === "observations");
 if (!hasObservations) {
@@ -264,12 +268,16 @@ export function getTrain(id) {
   return rowToTrain(db.prepare("SELECT * FROM trains WHERE id = ?").get(id));
 }
 
-/** Sin vía (o vía BUS) no hay sector: el sector solo tiene sentido dentro de una vía. */
+/** Sin vía (o vía BUS) no hay sector: el sector solo tiene sentido dentro de una vía. Admite varios: «A, B». */
 export function sectorFor(platform, sector) {
   const p = String(platform ?? "").trim();
   if (!p || p === "-" || p === "?" || p.toUpperCase() === "BUS") return "-";
-  return sector || "-";
+  const list = [...new Set(String(sector ?? "").split(/[,;/\s]+/).map((s) => s.trim()).filter((s) => s && s !== "-"))];
+  return list.length ? list.join(", ").slice(0, 40) : "-";
 }
+
+/** Casilla marcada: llega como 1, true, "1", "true" u "on" (formularios multipart). */
+export const flag = (v) => (v === true || v === 1 || /^(1|true|on)$/i.test(String(v ?? "")) ? 1 : 0);
 
 /** «Procedente de»: lugares separados por comas (también se admiten «;» y saltos de línea). */
 export const cleanFromPlaces = (value) =>
@@ -279,10 +287,10 @@ export function createTrain(t) {
   const stmt = db.prepare(`
     INSERT INTO trains
       (number, operator_id, train_type_id, origin, from_places, destination, stops,
-       scheduled_time, expected_time, platform, sector, status, observations, station_id, custom_icon_url, icon_mode, organization_id)
+       scheduled_time, expected_time, platform, sector, status, observations, station_id, custom_icon_url, icon_mode, organization_id, short_train, accessible)
     VALUES
       (@number, @operator_id, @train_type_id, @origin, @from_places, @destination, @stops,
-       @scheduled_time, @expected_time, @platform, @sector, @status, @observations, @station_id, @custom_icon_url, @icon_mode, @organization_id)
+       @scheduled_time, @expected_time, @platform, @sector, @status, @observations, @station_id, @custom_icon_url, @icon_mode, @organization_id, @short_train, @accessible)
   `);
   const info = stmt.run({
     number: t.number,
@@ -302,6 +310,8 @@ export function createTrain(t) {
     custom_icon_url: t.custom_icon_url || null,
     icon_mode: t.icon_mode || "destination",
     organization_id: t.organization_id ?? null,
+    short_train: flag(t.short_train),
+    accessible: flag(t.accessible),
   });
   return getTrain(info.lastInsertRowid);
 }
@@ -316,7 +326,8 @@ export function updateTrain(id, t) {
        origin=@origin, from_places=@from_places, destination=@destination, stops=@stops,
        scheduled_time=@scheduled_time, expected_time=@expected_time,
        platform=@platform, sector=@sector, status=@status,
-       observations=@observations, station_id=@station_id, custom_icon_url=@custom_icon_url, icon_mode=@icon_mode
+       observations=@observations, station_id=@station_id, custom_icon_url=@custom_icon_url, icon_mode=@icon_mode,
+       short_train=@short_train, accessible=@accessible
      WHERE id=@id`
   ).run({
     id,
@@ -336,6 +347,8 @@ export function updateTrain(id, t) {
     station_id: next.station_id ?? null,
     custom_icon_url: next.custom_icon_url || null,
     icon_mode: next.icon_mode || "destination",
+    short_train: flag(next.short_train),
+    accessible: flag(next.accessible),
   });
   return getTrain(id);
 }

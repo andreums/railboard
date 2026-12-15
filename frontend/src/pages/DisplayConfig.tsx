@@ -420,9 +420,9 @@ export default function DisplayConfigPage() {
   const modalPlatformOptions = editingTrain?.platform && !displayPlatformOptions.includes(editingTrain.platform)
     ? [...displayPlatformOptions, editingTrain.platform]
     : displayPlatformOptions;
-  const modalSectorOptions = editingTrain?.sector && !displaySectorOptions.includes(editingTrain.sector)
-    ? [...displaySectorOptions, editingTrain.sector]
-    : displaySectorOptions;
+  // Sectores ya guardados en el tren que el rango del display ya no incluye: se siguen ofreciendo.
+  const savedSectors = String(editingTrain?.sector || "").split(/[,;/\s]+/).filter((x) => x && x !== "-");
+  const modalSectorOptions = [...displaySectorOptions, ...savedSectors.filter((x) => !displaySectorOptions.includes(x))];
 
   if (loading && !displays.length) {
     return (
@@ -1526,16 +1526,42 @@ export default function DisplayConfigPage() {
                     ))}
                   </select>
                 </label>
-                <label className="block">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Sector</div>
-                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.sector && editingTrain.sector !== "-" ? editingTrain.sector : ""} onChange={(e) => setEditingTrain({ ...editingTrain, sector: e.target.value })} disabled={!editingTrain.platform || editingTrain.platform === "-" || String(editingTrain.platform).toUpperCase() === "BUS"} title="El sector necesita una vía">
-                    {modalSectorOptions.map((sector) => (
-                      <option key={sector || "empty"} value={sector}>
-                        {sector ? `Sector ${sector}` : "— Sin sector —"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <fieldset className="block" disabled={!editingTrain.platform || editingTrain.platform === "-" || String(editingTrain.platform).toUpperCase() === "BUS"} title="El sector necesita una vía">
+                  <legend className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Sectores</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {modalSectorOptions.filter(Boolean).map((sector) => {
+                      const chosen = String(editingTrain.sector || "").split(/[,;/\s]+/).filter((x) => x && x !== "-");
+                      const on = chosen.includes(sector);
+                      return (
+                        <label key={sector} className={`cursor-pointer select-none rounded-lg border px-2.5 py-1.5 text-sm font-semibold ${on ? "border-blue-900 bg-blue-900 text-white" : "border-slate-200 bg-white text-slate-700"} has-[:disabled]:opacity-50`}>
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={on}
+                            onChange={() => {
+                              const next = on ? chosen.filter((x) => x !== sector) : [...chosen, sector];
+                              next.sort((a, b) => modalSectorOptions.indexOf(a) - modalSectorOptions.indexOf(b));
+                              setEditingTrain({ ...editingTrain, sector: next.join(", ") });
+                            }}
+                          />
+                          {sector}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">Se pueden marcar varios: la voz dice «sectores A y B».</p>
+                </fieldset>
+                <div className="block">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Características (megafonía)</div>
+                  <label className="flex items-center gap-2 text-sm text-slate-700">
+                    <input type="checkbox" checked={!!editingTrain.short_train} onChange={(e) => setEditingTrain({ ...editingTrain, short_train: e.target.checked })} />
+                    Tren corto
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-slate-700 mt-1">
+                    <input type="checkbox" checked={!!editingTrain.accessible} onChange={(e) => setEditingTrain({ ...editingTrain, accessible: e.target.checked })} />
+                    Tren accesible
+                  </label>
+                </div>
                 <label className="block md:col-span-2">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Observaciones</div>
                   <textarea className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 min-h-24 resize-y" value={editingTrain.observations || ""} onChange={(e) => setEditingTrain({ ...editingTrain, observations: e.target.value })} />

@@ -180,3 +180,22 @@ describe("Trains · «Procedente de»", () => {
     expect(dbModule.createTrain({ ...base, from_places: "Aaaa".repeat(200) }).from_places.length).toBe(300);
   });
 });
+
+describe("Varios sectores, tren corto y tren accesible", () => {
+  const base = { number: "S1", origin: "A", destination: "B", scheduled_time: "10:00", platform: "3" };
+  it("guarda varios sectores normalizados y sin repetir", () => {
+    expect(dbModule.createTrain({ ...base, sector: "B,A ; B" }).sector).toBe("B, A");
+    expect(dbModule.createTrain({ ...base, sector: "A" }).sector).toBe("A");
+    expect(dbModule.createTrain({ ...base, sector: "" }).sector).toBe("-");
+    expect(dbModule.createTrain({ ...base, platform: "", sector: "A, B" }).sector).toBe("-");
+  });
+  it("tren corto y accesible: casillas de formulario o JSON, y se conservan al actualizar", () => {
+    const t = dbModule.createTrain({ ...base, short_train: "true", accessible: true });
+    expect([t.short_train, t.accessible]).toEqual([1, 1]);
+    const u = dbModule.updateTrain(t.id, { status: "Delayed" });
+    expect([u.short_train, u.accessible]).toEqual([1, 1]);
+    const off = dbModule.updateTrain(t.id, { short_train: "false", accessible: 0 });
+    expect([off.short_train, off.accessible]).toEqual([0, 0]);
+    expect(dbModule.createTrain(base).short_train).toBe(0);
+  });
+});

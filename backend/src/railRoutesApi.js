@@ -130,6 +130,8 @@ function buildRowsFromTrains(stationId, mode) {
       iconMode: t.icon_mode || "destination",
       origin: t.origin || "Origen",
       fromPlaces: t.from_places || "",
+      shortTrain: !!t.short_train,
+      accessible: !!t.accessible,
       destination: t.destination || "Destino",
       platform: t.platform || "?",
       sector: t.sector || "",
