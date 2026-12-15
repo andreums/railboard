@@ -45,6 +45,7 @@ export type VoiceSettings = {
 
 type Configish = {
   mode?: string;
+  station_name?: string | null;
   language?: string;
   languages?: string[] | string;
   tts_rate?: string;
@@ -95,9 +96,9 @@ export type AnnouncementTemplates = Record<AnnouncementType, string>;
 const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   es: {
     departures: "{service}, destino {destination}, con salida a las {time}, vía {platform}, sector {sector}.",
-    pre_departure: "{service}, destino {destination}, con paradas en {stops}, con salida a las {time}, vía {platform}, sector {sector}.",
+    pre_departure: "{service}, procedente de {origin}, destino {destination}, vía {platform}, {stops_phrase}.",
     arrivals: "{service}, procedente de {origin}, efectuará su entrada por vía {platform}, sector {sector}.",
-    delay: "{service} {number}, destino {destination}, con salida a las {time}, circula con una demora estimada de {delay} minutos. Disculpen las molestias.",
+    delay: "Atención: tren {service}, procedente de {origin}, destino {destination}, circula con una demora aproximada de {delay} minutos. Rogamos disculpen las molestias.",
     cancelled: "{service} {number}, destino {destination}, con salida a las {time}, queda sin servicio en esta estación. Disculpen las molestias.",
     platform_change: "Cambio de vía. {service}, destino {destination}, con salida a las {time} por vía {platform}, sector {sector}.",
     approaching: "{service}, destino {destination}, efectuará su entrada por vía {platform}, sector {sector}. Por su seguridad, manténganse alejados del borde del andén.",
@@ -118,9 +119,9 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   },
   ca: {
     departures: "{service}, destinació {destination}, amb sortida a les {time}, via {platform}, sector {sector}.",
-    pre_departure: "{service}, destinació {destination}, amb parades a {stops}, amb sortida a les {time}, via {platform}, sector {sector}.",
+    pre_departure: "{service}, procedent de {origin}, destinació {destination}, via {platform}, {stops_phrase}.",
     arrivals: "{service}, procedent de {origin}, efectuarà la seva entrada per la via {platform}, sector {sector}.",
-    delay: "{service} {number}, destinació {destination}, amb sortida a les {time}, circula amb una demora estimada de {delay} minuts. Disculpin les molèsties.",
+    delay: "Atenció: tren {service}, procedent de {origin}, destinació {destination}, circula amb un retard aproximat de {delay} minuts. Preguem que disculpin les molèsties.",
     cancelled: "{service} {number}, destinació {destination}, amb sortida a les {time}, queda sense servei en aquesta estació. Disculpin les molèsties.",
     platform_change: "Canvi de via. {service}, destinació {destination}, amb sortida a les {time} per la via {platform}, sector {sector}.",
     approaching: "{service}, destinació {destination}, efectuarà la seva entrada per la via {platform}, sector {sector}. Per la seva seguretat, mantinguin-se allunyats de la vora de l'andana.",
@@ -141,9 +142,9 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
   },
   va: {
     departures: "{service}, destinació {destination}, amb eixida a les {time}, via {platform}, sector {sector}.",
-    pre_departure: "{service}, destinació {destination}, amb parades a {stops}, amb eixida a les {time}, via {platform}, sector {sector}.",
+    pre_departure: "{service}, procedent de {origin}, destinació {destination}, via {platform}, {stops_phrase}.",
     arrivals: "{service}, procedent de {origin}, efectuarà l'entrada per la via {platform}, sector {sector}.",
-    delay: "{service} {number}, destinació {destination}, amb eixida a les {time}, circula amb una demora estimada de {delay} minuts. Disculpen les molèsties.",
+    delay: "Atenció: tren {service}, procedent de {origin}, destinació {destination}, circula amb un retard aproximat de {delay} minuts. Preguem que disculpen les molèsties.",
     cancelled: "{service} {number}, destinació {destination}, amb eixida a les {time}, queda sense servei en aquesta estació. Disculpen les molèsties.",
     platform_change: "Canvi de via. {service}, destinació {destination}, amb eixida a les {time} per la via {platform}, sector {sector}.",
     approaching: "{service}, destinació {destination}, efectuarà l'entrada per la via {platform}, sector {sector}. Per la seva seguretat, mantinguen-se allunyats de la vora de l'andana.",
@@ -503,8 +504,10 @@ const PENDING_PLATFORM: Record<string, string> = {
  * parte de la frase. Si la vía va en una frase sin coma antes (p. ej. "Cambio de
  * vía. … por la vía {platform}."), se dice "pendiente de asignar".
  */
-function withoutMissingPlace(template: string, platform: string, sector: string, language: string): string {
+function withoutMissingPlace(template: string, platform: string, sector: string, language: string, origin = "x"): string {
   let t = template;
+  // Sin origen (el tren empieza aquí o no se sabe): fuera «, procedente de {origin}».
+  if (!origin) t = t.replace(/,\s*[^,.]*\{origin\}[^,.]*(?=[,.])/g, "");
   if (!sector) t = t.replace(/,\s*[^,.:]*\{sector\}[^,.]*/g, "").replace(/\s*\{sector\}\s*/g, " ");
   if (!platform && t.includes("{platform}")) {
     // Cláusula inicial con la vía («Estacionado en vía {platform}, tren…»): se quita y se capitaliza lo que sigue.
@@ -533,6 +536,9 @@ export const ASKABLE_PLACEHOLDERS: Record<string, string> = {
   stops: "Paradas (separadas por comas)",
 };
 
+/** Avisos de salida en los que «procedente de» es opcional: sin origen se omite, no se pregunta. */
+const OPTIONAL_ORIGIN_TYPES = new Set<string>(["delay", "pre_departure", "departures", "cancelled", "ready_to_depart"]);
+
 /** Datos por preguntar para una plantilla y un tren: [{ key, label }]. */
 export function placeholdersToAsk(template: string, train: Trainish, language = "es", type?: string): { key: string; label: string }[] {
   const out: { key: string; label: string }[] = [];
@@ -544,6 +550,7 @@ export function placeholdersToAsk(template: string, train: Trainish, language = 
     if (seen.has(id)) continue;
     seen.add(id);
     if (ask) out.push({ key: id, label: key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()) });
+    else if (key === "origin" && OPTIONAL_ORIGIN_TYPES.has(type || "")) continue; // sin origen se omite la cláusula
     else if (ASKABLE_PLACEHOLDERS[key] && !filled[key]) out.push({ key, label: ASKABLE_PLACEHOLDERS[key] });
     else if (key === "platform" && type === "platform_change" && !filled.platform) out.push({ key, label: "Nueva vía" });
   }
@@ -598,7 +605,7 @@ export function renderTemplate(template: string, train: Trainish, language = "es
     const val = String(v).trim();
     vars[k] = k === "platform" ? val.replace(/^0+(?=\d)/, "") : k === "time" ? spokenTime(val, language) : val;
   }
-  return withoutMissingPlace(template, vars.platform, vars.sector, language)
+  return withoutMissingPlace(template, vars.platform, vars.sector, language, vars.origin)
     .replace(/\{(\??\w+)\}/g, (_, key) => vars[key] || "")
     .replace(/\s+([,.])/g, "$1")
     .replace(/,(\s*,)+/g, ",")
@@ -772,6 +779,16 @@ const PRE_ADIF_DEFAULT_TEMPLATES: Record<string, Partial<AnnouncementTemplates>>
 const SUPERSEDED_DEFAULT_TEMPLATES: Record<string, Partial<AnnouncementTemplates>> = {
   es: {
     ready_to_depart: "{service}, destino {destination}, {stops_phrase}, vía {platform}, sector {sector}, salida inmediata.",
+    delay: "{service} {number}, destino {destination}, con salida a las {time}, circula con una demora estimada de {delay} minutos. Disculpen las molestias.",
+    pre_departure: "{service}, destino {destination}, con paradas en {stops}, con salida a las {time}, vía {platform}, sector {sector}.",
+  },
+  ca: {
+    delay: "{service} {number}, destinació {destination}, amb sortida a les {time}, circula amb una demora estimada de {delay} minuts. Disculpin les molèsties.",
+    pre_departure: "{service}, destinació {destination}, amb parades a {stops}, amb sortida a les {time}, via {platform}, sector {sector}.",
+  },
+  va: {
+    delay: "{service} {number}, destinació {destination}, amb eixida a les {time}, circula amb una demora estimada de {delay} minuts. Disculpen les molèsties.",
+    pre_departure: "{service}, destinació {destination}, amb parades a {stops}, amb eixida a les {time}, via {platform}, sector {sector}.",
   },
 };
 
@@ -910,11 +927,19 @@ function resolvePreAnnounce(train: Trainish): string | null {
  * Locución de un tren. `language` fuerza el idioma (si no, el principal del
  * display). La promesa se resuelve al terminar (o fallar), para encadenar idiomas.
  */
+/** ¿Es la misma estación? (sin mayúsculas, tildes ni guiones; «Tarragona» = «TARRAGONA»). */
+export function sameStation(a?: string | null, b?: string | null): boolean {
+  const n = (v?: string | null) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, " ").trim().toLowerCase();
+  const x = n(a), y = n(b);
+  return Boolean(x && y && x === y);
+}
+
 export function announceTrain(train: Trainish, config: Configish | null, template?: string, language?: string, type?: AnnouncementType, answers: Record<string, string> = {}, options: { playPre?: boolean } = {}): Promise<void> {
   const lang = resolveDisplayLanguage(config, language);
   const mode = type || (config?.mode === "arrivals" ? "arrivals" : "departures");
   const resolvedTemplate = template || getAnnouncementTemplate(config, mode, lang);
-  const rendered = renderTemplate(resolvedTemplate, train, lang, answers);
+  const startsHere = sameStation(train.origin, config?.station_name);
+  const rendered = renderTemplate(resolvedTemplate, startsHere ? { ...train, origin: "" } : train, lang, answers);
   // Regionales y larga distancia: «Para este tren no son válidos los billetes o abonos de Cercanías…»
   const notice = fareNotice(train, mode, lang);
   const text = notice && !rendered.includes(notice) ? `${rendered} ${notice}` : rendered;

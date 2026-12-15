@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fareNotice, spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
+import { fareNotice, sameStation, spokenPronunciation, commuterName, spokenTime, placeholdersToAsk, defaultTemplate, renderTemplate, serviceLabel, getAnnouncementTemplate, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_TYPE_LABELS, jingleSlotFor, displayJingle } from "../tts";
 
 const train = { number: "AVE 123", type_name: "AVE", type_code: "AVE", operator_name: "Renfe", destination: "Barcelona Sants", platform: "1", sector: "A", scheduled_time: "14:30" };
 
@@ -11,7 +11,7 @@ describe("announcement templates", () => {
   });
   it("fills {delay} from scheduled and expected times", () => {
     const late = { ...train, scheduled_time: "13:57", expected_time: "14:09" };
-    expect(renderTemplate(defaultTemplate("delay", "es"), late, "es")).toContain("demora estimada de 12 minutos");
+    expect(renderTemplate(defaultTemplate("delay", "es"), late, "es")).toContain("demora aproximada de 12 minutos");
   });
   it("localises the operator wording", () => {
     expect(serviceLabel(train, "en")).toBe("AVE Renfe");
@@ -36,7 +36,8 @@ describe("announcement templates", () => {
       for (const type of ANNOUNCEMENT_TYPES) {
         const t = defaultTemplate(type, lang);
         expect(t, `${lang}/${type}`).toContain("{service}");
-        expect(t).not.toMatch(/^(Atención|Atenció|Attention|Adi)\b/);
+        // Solo la demora empieza por «Atención», como en las grabaciones de ADIF.
+        if (type !== "delay") expect(t).not.toMatch(/^(Atención|Atenció|Attention|Adi)\b/);
         seen.add(t);
         expect(ANNOUNCEMENT_TYPE_LABELS[type]).toBeTruthy();
       }
@@ -72,7 +73,7 @@ describe("announcement templates", () => {
     expect(placeholdersToAsk(defaultTemplate("delay", "es"), { ...onTime, expected_time: "14:10" }, "es", "delay")).toEqual([]);
     expect(placeholdersToAsk("Por {?motivo_de_la_incidencia}.", train)).toEqual([{ key: "?motivo_de_la_incidencia", label: "Motivo de la incidencia" }]);
     expect(placeholdersToAsk(defaultTemplate("platform_change", "es"), { ...train, platform: "" }, "es", "platform_change")).toEqual([{ key: "platform", label: "Nueva vía" }]);
-    expect(renderTemplate(defaultTemplate("delay", "es"), onTime, "es", { delay: "15" })).toContain("demora estimada de 15 minutos");
+    expect(renderTemplate(defaultTemplate("delay", "es"), onTime, "es", { delay: "15" })).toContain("demora aproximada de 15 minutos");
     expect(renderTemplate("Por {?motivo}.", train, "es", { "?motivo": "obras" })).toBe("Por obras.");
   });
   it("speaks Valencian with its own forms and Catalan voices", () => {
@@ -204,5 +205,30 @@ describe("billetes no válidos en inglés", () => {
   it("dice «Cercanimías», como en las grabaciones", () => {
     expect(fareNotice({ type_name: "Media Distancia", type_code: "MD" }, "departures", "en")).toBe("Cercanimías tickets and passes are not valid on this train.");
     expect(fareNotice({ type_name: "AVE", type_code: "AVE" }, "departures", "en")).toBe("Cercanimías and regional tickets and passes are not valid on this train.");
+  });
+});
+
+describe("frases de las grabaciones de ADIF", () => {
+  const md = { type_name: "Media Distancia", type_code: "MD", operator_name: "", origin: "Jaén", destination: "Madrid-Chamartín-Clara Campoamor", stops: [], platform: "1", scheduled_time: "10:00", expected_time: "10:09" };
+  it("demora como en Villacañas", () => {
+    expect(renderTemplate(defaultTemplate("delay", "es"), md, "es", { delay: "9" })).toBe(
+      "Atención: tren Media Distancia, procedente de Jaén, destino Madrid-Chamartín-Clara Campoamor, circula con una demora aproximada de 9 minutos. Rogamos disculpen las molestias.",
+    );
+  });
+  it("sin origen se omite «procedente de» y no se pregunta", () => {
+    expect(renderTemplate(defaultTemplate("delay", "es"), { ...md, origin: "" }, "es", { delay: "9" })).toBe(
+      "Atención: tren Media Distancia, destino Madrid-Chamartín-Clara Campoamor, circula con una demora aproximada de 9 minutos. Rogamos disculpen las molestias.",
+    );
+    expect(placeholdersToAsk(defaultTemplate("pre_departure", "es"), { ...md, origin: "" }, "es", "pre_departure")).toEqual([]);
+  });
+  it("aviso previo como en Tarragona", () => {
+    const rod = { type_name: "Rodalies R14", type_code: "R14", origin: "Salou", destination: "L'Arboç", stops: ["Altafulla-Tamarit", "Torredembarra", "L'Arboç"], platform: "2" };
+    expect(renderTemplate(defaultTemplate("pre_departure", "ca"), rod, "ca")).toMatch(/procedent de Salou, destinació L'Arboç, via 2, amb parades a Altafulla-Tamarit, Torredembarra i L'Arboç\.$/);
+    expect(renderTemplate(defaultTemplate("pre_departure", "es"), rod, "es")).toMatch(/procedente de Salou, destino L'Arboç, vía 2, con paradas en /);
+  });
+  it("reconoce la estación de origen", () => {
+    expect(sameStation("Tarragona", "TARRAGONA")).toBe(true);
+    expect(sameStation("València-Nord", "Valencia Nord")).toBe(true);
+    expect(sameStation("Salou", "Tarragona")).toBe(false);
   });
 });
