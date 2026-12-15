@@ -342,3 +342,24 @@ describe("Rodalies y regionales de Catalunya en catalán y castellano", () => {
     expect(getAnnouncementTemplate(null, "departures", "ca", c3)).toBe(defaultTemplate("departures", "ca"));
   });
 });
+
+describe("«per Vilanova i la Geltrú» en Rodalies de Catalunya", () => {
+  const r2 = { type_name: "R2 Sud", type_code: "R2S", destination: "Sant Vicenç de Calders", platform: "7", scheduled_time: "10:00", stops: ["Vilanova i la Geltrú"] };
+  it("añade por dónde pasa el tren, en catalán y castellano", () => {
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", r2), r2, "ca")).toBe("R2 Sud Sant Vicenç de Calders, via 7, per Vilanova i la Geltrú.");
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "es", r2), r2, "es")).toBe("R2 Sud Sant Vicenç de Calders, vía 7, por Vilanova i la Geltrú.");
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", { ...r2, stops: ["Garraf", "Sitges", "Vilanova i la Geltrú"] }), { ...r2, stops: ["Garraf", "Sitges", "Vilanova i la Geltrú"] }, "ca"))
+      .toBe("R2 Sud Sant Vicenç de Calders, via 7, per Garraf, Sitges, Vilanova i la Geltrú.");
+  });
+  it("sin paradas, o con demasiadas (para en todas), no las nombra ni las pregunta", () => {
+    const none = { ...r2, stops: [] };
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", none), none, "ca")).toBe("R2 Sud Sant Vicenç de Calders, via 7.");
+    const many = { ...r2, stops: ["A", "B", "C", "D", "E", "F"] };
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", many), many, "ca")).toBe("R2 Sud Sant Vicenç de Calders, via 7.");
+    expect(placeholdersToAsk(getAnnouncementTemplate(null, "departures", "ca", none), none, "ca", "departures")).toEqual([]);
+  });
+  it("sin vía queda «per …» sin coma suelta", () => {
+    const t = { ...r2, platform: "" };
+    expect(renderTemplate(getAnnouncementTemplate(null, "departures", "ca", t), t, "ca")).toBe("R2 Sud Sant Vicenç de Calders, per Vilanova i la Geltrú.");
+  });
+});

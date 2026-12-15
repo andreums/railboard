@@ -603,6 +603,10 @@ export function placeholdersToAsk(template: string, train: Trainish, language = 
   return out;
 }
 
+/** «per Vilanova i la Geltrú» / «por …»: por dónde pasa el tren. Con más de este número de paradas no se nombran (trenes que paran en todas). */
+const VIA_WORD: Record<string, string> = { es: "por", ca: "per", va: "per", gl: "por", en: "via", fr: "par" };
+const MAX_VIA_STOPS = 4;
+
 const STOPS_PHRASE: Record<string, [string, string]> = {
   es: ["con parada en", "con paradas en"], ca: ["amb parada a", "amb parades a"], va: ["amb parada a", "amb parades a"],
   en: ["stopping at", "stopping at"], fr: ["avec arrêt à", "avec arrêts à"], gl: ["con parada en", "con paradas en"], eu: ["", ""],
@@ -634,6 +638,8 @@ function trainVars(train: Trainish, language: string): Record<string, string> {
     status: train.status || "",
     stops: joinStops(train.stops, language),
     // «con parada en X» / «con paradas en A, B y C»; vacío si el tren no tiene paradas (así no se pregunta)
+    // «per A, B»: vacío sin paradas o con demasiadas (así no se pregunta ni se lee una lista larguísima).
+    via_phrase: stopList.length && stopList.length <= MAX_VIA_STOPS && VIA_WORD[language] ? `${VIA_WORD[language]} ${joinStops(stopList, language)}` : "",
     stops_phrase: stopList.length && phrase[0] ? `${stopList.length === 1 ? phrase[0] : phrase[1]} ${joinStops(stopList, language)}` : "",
   };
 }
@@ -682,10 +688,13 @@ export function getVoiceURIForLanguage(config: Configish | null, language?: stri
   return "";
 }
 
-/** Avisos de salida de Rodalies/regionales de Catalunya: «R4 Manresa, via 3.» en catalán y «R4 Manresa, vía 3.» en castellano. */
+/**
+ * Avisos de salida de Rodalies/regionales de Catalunya: «R4 Manresa, via 3.» en catalán y «R4 Manresa, vía 3.» en castellano;
+ * con paradas, «R2 Nord, Sant Vicenç de Calders, via 7, per Vilanova i la Geltrú.».
+ */
 const CATALAN_LINE_TEMPLATES: Record<string, Record<string, string>> = {
-  ca: { departures: "{service} {destination}, via {platform}.", pre_departure: "{service} {destination}, via {platform}." },
-  es: { departures: "{service} {destination}, vía {platform}.", pre_departure: "{service} {destination}, vía {platform}." },
+  ca: { departures: "{service} {destination}, via {platform}, {via_phrase}.", pre_departure: "{service} {destination}, via {platform}, {via_phrase}." },
+  es: { departures: "{service} {destination}, vía {platform}, {via_phrase}.", pre_departure: "{service} {destination}, vía {platform}, {via_phrase}." },
 };
 
 export function getAnnouncementTemplate(config: Configish | null, mode: AnnouncementType | string, language?: string, train?: Trainish) {
