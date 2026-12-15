@@ -112,7 +112,7 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     standing_by: "{service}, destino {destination}, con salida a las {time}, estacionado en vía {platform}, sector {sector}.",
     ready_for_boarding: "{service}, destino {destination}, con salida a las {time}, vía {platform}, sector {sector}. Pueden acceder al andén.",
     boarding: "{service}, destino {destination}, con salida a las {time}, está efectuando el embarque por vía {platform}, sector {sector}.",
-    ready_to_depart: "Estacionado en vía {platform}, tren {service} con destino {destination}. ¡Va a efectuar su salida!",
+    ready_to_depart: "Estacionado en vía {platform}, {service_name} destino {destination}, está a punto de salir.",
     imminent_departure: "{service}, destino {destination}, {stops_phrase}, vía {platform}, sector {sector}, salida inmediata. Por favor, no intenten acceder al tren.",
     departing: "{service}, destino {destination}, está efectuando su salida por vía {platform}. Por su seguridad, manténganse alejados del borde del andén.",
     departed: "{service}, destino {destination}, ha efectuado su salida.",
@@ -135,7 +135,7 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     standing_by: "{service}, destinació {destination}, amb sortida a les {time}, estacionat a la via {platform}, sector {sector}.",
     ready_for_boarding: "{service}, destinació {destination}, amb sortida a les {time}, via {platform}, sector {sector}. Poden accedir a l'andana.",
     boarding: "{service}, destinació {destination}, amb sortida a les {time}, està efectuant l'embarcament per la via {platform}, sector {sector}.",
-    ready_to_depart: "Estacionat a la via {platform}, tren {service} amb destinació {destination}. Efectuarà la seva sortida!",
+    ready_to_depart: "Estacionat en via {platform}, {service_name} destinació {destination}, és a punt de sortir.",
     imminent_departure: "{service}, destinació {destination}, {stops_phrase}, via {platform}, sector {sector}, sortida immediata. Si us plau, no intentin pujar al tren.",
     departing: "{service}, destinació {destination}, està efectuant la seva sortida per la via {platform}. Per la seva seguretat, mantinguin-se allunyats de la vora de l'andana.",
     departed: "{service}, destinació {destination}, ha efectuat la seva sortida.",
@@ -158,7 +158,7 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     standing_by: "{service}, destinació {destination}, amb eixida a les {time}, estacionat a la via {platform}, sector {sector}.",
     ready_for_boarding: "{service}, destinació {destination}, amb eixida a les {time}, via {platform}, sector {sector}. Poden accedir a l'andana.",
     boarding: "{service}, destinació {destination}, amb eixida a les {time}, està efectuant l'embarcament per la via {platform}, sector {sector}.",
-    ready_to_depart: "Estacionat a la via {platform}, tren {service} amb destinació {destination}. Efectuarà la seua eixida!",
+    ready_to_depart: "Estacionat en via {platform}, {service_name} destinació {destination}, està a punt d'eixir.",
     imminent_departure: "{service}, destinació {destination}, {stops_phrase}, via {platform}, sector {sector}, eixida immediata. Si us plau, no intenten pujar al tren.",
     departing: "{service}, destinació {destination}, està efectuant l'eixida per la via {platform}. Per la seva seguretat, mantinguen-se allunyats de la vora de l'andana.",
     departed: "{service}, destinació {destination}, ha efectuat l'eixida.",
@@ -181,7 +181,7 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     standing_by: "Standing at platform {platform}, sector {sector}: {service} {number}, to {destination}.",
     ready_for_boarding: "{service} {number}, to {destination}, platform {platform}, sector {sector}. Passengers, please get ready to board.",
     boarding: "{service} {number}, to {destination}, platform {platform}, sector {sector}, is now boarding.",
-    ready_to_depart: "{service} train to {destination}, standing at platform {platform}. It is about to depart!",
+    ready_to_depart: "Standing at platform {platform}, {service_name} to {destination}. It is about to depart.",
     imminent_departure: "{service} {number}, to {destination} is departing immediately.",
     departing: "{service} {number}, to {destination} is now departing from platform {platform}.",
     departed: "{service} {number}, to {destination} has departed from platform {platform}.",
@@ -204,7 +204,7 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     standing_by: "Stationné voie {platform}, secteur {sector} : {service} {number}, à destination de {destination}.",
     ready_for_boarding: "{service} {number}, à destination de {destination}, voie {platform}, secteur {sector}. Les voyageurs sont priés de se préparer à monter.",
     boarding: "{service} {number}, à destination de {destination}, voie {platform}, secteur {sector}. L'embarquement est en cours.",
-    ready_to_depart: "{service} {number}, à destination de {destination}, voie {platform}, va bientôt partir.",
+    ready_to_depart: "Stationné voie {platform}, {service_name} à destination de {destination}, va bientôt partir.",
     imminent_departure: "{service} {number}, à destination de {destination} va partir immédiatement.",
     departing: "{service} {number}, à destination de {destination} quitte la voie {platform}.",
     departed: "{service} {number}, à destination de {destination} est parti de la voie {platform}.",
@@ -227,7 +227,7 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     standing_by: "{platform} bidean, {sector} sektorean: {destination} helmuga duen {service} {number} trena.",
     ready_for_boarding: "{destination} helmuga duen {service} {number} trena, {platform} bidea, {sector} sektorea. Bidaiariak, prestatu trenera igotzeko.",
     boarding: "{destination} helmuga duen {service} {number} trena, {platform} bidea, {sector} sektorea. Trenera igotzen ari dira.",
-    ready_to_depart: "{destination} helmuga duen {service} trena, {platform} bidean geldirik dagoena, irteteko zorian dago!",
+    ready_to_depart: "{platform} bidean geldirik, {destination} helmuga duen {service_name} trena irteteko zorian dago.",
     imminent_departure: "{destination} helmuga duen {service} {number} trena berehala irtengo da.",
     departing: "{destination} helmuga duen {service} {number} trena {platform} bidetik irteten ari da.",
     departed: "{destination} helmuga duen {service} {number} trena {platform} bidetik irten da.",
@@ -250,7 +250,7 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     standing_by: "Estacionado na vía {platform}, sector {sector}, {service} {number}, con destino a {destination}.",
     ready_for_boarding: "{service} {number}, con destino a {destination}, vía {platform}, sector {sector}. Pregámoslles aos viaxeiros que se preparen para embarcar.",
     boarding: "{service} {number}, con destino a {destination}, vía {platform}, sector {sector}. Estase a realizar o embarque.",
-    ready_to_depart: "Estacionado na vía {platform}, tren {service} con destino a {destination}. Vai efectuar a súa saída!",
+    ready_to_depart: "Estacionado na vía {platform}, {service_name} con destino a {destination}, está a piques de saír.",
     imminent_departure: "{service} {number}, con destino a {destination} vai saír inmediatamente.",
     departing: "{service} {number}, con destino a {destination} está a saír da vía {platform}.",
     departed: "{service} {number}, con destino a {destination} saíu da vía {platform}.",
@@ -443,11 +443,11 @@ export function catalanLine(train: Trainish): string | null {
 }
 
 /** Tipo y operador sin "de": "Euromed Renfe", "AVE Renfe"; sin operador, solo el tipo. */
-export function serviceLabel(train: Trainish, language = "es"): string {
+export function serviceLabel(train: Trainish, language = "es", byLine = true): string {
   const name = String(train.type_name || train.type_code || "").trim();
   const op = String(train.operator_name || "").trim();
   // En catalán y castellano, Rodalies de Catalunya y los regionales de Catalunya se anuncian por su línea: «R4».
-  const line = language === "ca" || language === "es" ? catalanLine(train) : null;
+  const line = byLine && (language === "ca" || language === "es") ? catalanLine(train) : null;
   if (line) return line;
   // Cercanías y Rodalies: en megafonía solo «Cercanías» / «Rodalies», sin la línea.
   if (isCommuterTrain(train)) return localizeCommuter(commuterWord(train), language);
@@ -645,6 +645,8 @@ function trainVars(train: Trainish, language: string): Record<string, string> {
     // En Cercanías, Rodalies, regionales y Media Distancia no se dice el número de tren.
     number: isCommuterTrain(train) || isRegionalTrain(train) ? "" : bareNumber(train),
     service: serviceLabel(train, language),
+    // Siempre el tipo («Rodalies», «Alvia Renfe»), nunca la línea: «Estacionat en via 5, Rodalies destinació…».
+    service_name: serviceLabel(train, language, false),
     delay: delayMinutes(train),
     time: spokenTime(train.scheduled_time, language),
     type_name: train.type_name || "",
@@ -909,7 +911,18 @@ const SUPERSEDED_DEFAULT_TEMPLATES: Record<string, Partial<AnnouncementTemplates
   },
 };
 
+const PREVIOUS_READY_TO_DEPART: Record<string, string> = {
+  es: "Estacionado en vía {platform}, tren {service} con destino {destination}. ¡Va a efectuar su salida!",
+  ca: "Estacionat a la via {platform}, tren {service} amb destinació {destination}. Efectuarà la seva sortida!",
+  va: "Estacionat a la via {platform}, tren {service} amb destinació {destination}. Efectuarà la seua eixida!",
+  en: "{service} train to {destination}, standing at platform {platform}. It is about to depart!",
+  fr: "{service} {number}, à destination de {destination}, voie {platform}, va bientôt partir.",
+  eu: "{destination} helmuga duen {service} trena, {platform} bidean geldirik dagoena, irteteko zorian dago!",
+  gl: "Estacionado na vía {platform}, tren {service} con destino a {destination}. Vai efectuar a súa saída!",
+};
+
 function isOldDefaultTemplate(text: string, mode: string, lang: string): boolean {
+  if (mode === "ready_to_depart" && PREVIOUS_READY_TO_DEPART[lang] === text.trim()) return true;
   if ((SUPERSEDED_DEFAULT_TEMPLATES[lang] as Record<string, string | undefined> | undefined)?.[mode] === text.trim()) return true;
   if ((PREVIOUS_DEFAULT_TEMPLATES[lang] as Record<string, string | undefined> | undefined)?.[mode] === text.trim()) return true;
   const preAdif = (PRE_ADIF_DEFAULT_TEMPLATES[lang] as Record<string, string | undefined> | undefined)?.[mode];

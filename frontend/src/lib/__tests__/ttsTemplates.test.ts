@@ -35,7 +35,7 @@ describe("announcement templates", () => {
       const seen = new Set<string>();
       for (const type of ANNOUNCEMENT_TYPES) {
         const t = defaultTemplate(type, lang);
-        expect(t, `${lang}/${type}`).toContain("{service}");
+        expect(t, `${lang}/${type}`).toMatch(/\{service(_name)?\}/);
         // Solo la demora empieza por «Atención», como en las grabaciones de ADIF.
         if (type !== "delay") expect(t).not.toMatch(/^(Atención|Atenció|Attention|Adi)\b/);
         seen.add(t);
@@ -139,18 +139,18 @@ describe("announcement templates", () => {
   it("salida inmediata: tipo, destino, paradas, vía, sector y «sortida immediata», sin hora", () => {
     const ave = { type_name: "AVE", operator_name: "Renfe", destination: "València-Joaquín Sorolla", stops: ["Cuenca-Fernando Zóbel"], platform: "1", sector: "C", scheduled_time: "14:30" };
     expect(renderTemplate(defaultTemplate("ready_to_depart", "ca"), ave, "ca")).toBe(
-      "Estacionat a la via 1, tren AVE Renfe amb destinació València-Joaquín Sorolla. Efectuarà la seva sortida!",
+      "Estacionat en via 1, AVE Renfe destinació València-Joaquín Sorolla, és a punt de sortir.",
     );
     expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), { ...ave, stops: ["Cuenca", "Requena", "Utiel"] }, "es")).toBe(
-      "Estacionado en vía 1, tren AVE Renfe con destino València-Joaquín Sorolla. ¡Va a efectuar su salida!",
+      "Estacionado en vía 1, AVE Renfe destino València-Joaquín Sorolla, está a punto de salir.",
     );
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "va"), ave, "va")).toContain("Efectuarà la seua eixida!");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "va"), ave, "va")).toContain("està a punt d'eixir.");
   });
   it("salida inmediata sin paradas ni sector no deja comas sueltas ni pregunta datos", () => {
     const t = { type_name: "AVE", operator_name: "Renfe", destination: "Valencia", stops: [], platform: "2", sector: "", scheduled_time: "14:30" };
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), t, "es")).toBe("Estacionado en vía 2, tren AVE Renfe con destino Valencia. ¡Va a efectuar su salida!");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), t, "es")).toBe("Estacionado en vía 2, AVE Renfe destino Valencia, está a punto de salir.");
     expect(placeholdersToAsk(defaultTemplate("ready_to_depart", "es"), t, "es", "ready_to_depart")).toEqual([]);
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), { ...t, platform: "" }, "es")).toBe("Tren AVE Renfe con destino Valencia. ¡Va a efectuar su salida!");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "es"), { ...t, platform: "" }, "es")).toBe("AVE Renfe destino Valencia, está a punto de salir.");
     // Una copia guardada del texto por defecto anterior se sustituye por el nuevo.
     const saved = { announce_templates_map: JSON.stringify({ es: { ready_to_depart: "{service}, destino {destination}, {stops_phrase}, vía {platform}, sector {sector}, salida inmediata." } }) };
     expect(getAnnouncementTemplate(saved as any, "ready_to_depart", "es")).toBe(defaultTemplate("ready_to_depart", "es"));
@@ -248,10 +248,10 @@ describe("frases nuevas en inglés, euskera y gallego", () => {
     );
   });
   it("a punto de salir, con y sin vía", () => {
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "en"), md, "en")).toBe("Media Distancia train to Madrid, standing at platform 2. It is about to depart!");
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "en"), { ...md, platform: "" }, "en")).toBe("Media Distancia train to Madrid. It is about to depart!");
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "gl"), { ...md, platform: "" }, "gl")).toBe("Tren Media Distancia con destino a Madrid. Vai efectuar a súa saída!");
-    expect(renderTemplate(defaultTemplate("ready_to_depart", "eu"), md, "eu")).toBe("Madrid helmuga duen Media Distancia trena, 2 bidean geldirik dagoena, irteteko zorian dago!");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "en"), md, "en")).toBe("Standing at platform 2, Media Distancia to Madrid. It is about to depart.");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "en"), { ...md, platform: "" }, "en")).toBe("Media Distancia to Madrid. It is about to depart.");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "gl"), { ...md, platform: "" }, "gl")).toBe("Media Distancia con destino a Madrid, está a piques de saír.");
+    expect(renderTemplate(defaultTemplate("ready_to_depart", "eu"), md, "eu")).toBe("2 bidean geldirik, Madrid helmuga duen Media Distancia trena irteteko zorian dago.");
   });
   it("aviso previo", () => {
     expect(renderTemplate(defaultTemplate("pre_departure", "en"), md, "en")).toBe("Media Distancia, from Jaén, to Madrid, platform 2, stopping at Alcázar de San Juan, Aranjuez.");
@@ -384,5 +384,23 @@ describe("varios sectores, tren corto y tren accesible", () => {
     expect(trainFlagNotices(t, "pre_departure", "es")).toEqual([]);
     for (const lang of ["es", "ca", "va", "en", "fr", "eu", "gl"]) expect(trainFlagNotices(flags, "departures", lang)).toHaveLength(2);
     expect(trainFlagNotices({ ...t, short_train: 0 }, "departures", "ca")).toEqual([]);
+  });
+});
+
+describe("estacionado en vía: «Estacionat en via 5, Rodalies destinació…, és a punt de sortir.»", () => {
+  const r2 = { type_name: "R2 Sud Rodalies Barcelona", type_code: "R2S", destination: "Vilanova i la Geltrú", platform: "5", scheduled_time: "10:00" };
+  it("dice el tipo («Rodalies» / «Cercanías»), no la línea, en todos los idiomas", () => {
+    const say = (lang: string) => renderTemplate(getAnnouncementTemplate(null, "ready_to_depart", lang, r2), r2, lang);
+    expect(say("ca")).toBe("Estacionat en via 5, Rodalies destinació Vilanova i la Geltrú, és a punt de sortir.");
+    expect(say("es")).toBe("Estacionado en vía 5, Rodalies destino Vilanova i la Geltrú, está a punto de salir.");
+    expect(say("va")).toBe("Estacionat en via 5, Rodalia destinació Vilanova i la Geltrú, està a punt d'eixir.");
+    expect(say("en")).toBe("Standing at platform 5, Rodalies to Vilanova i la Geltrú. It is about to depart.");
+    expect(say("gl")).toContain("Estacionado na vía 5");
+    expect(say("fr")).toContain("Stationné voie 5");
+    expect(say("eu")).toContain("5 bidean geldirik");
+  });
+  it("una copia guardada del texto anterior se actualiza sola", () => {
+    const saved = { announce_templates_map: JSON.stringify({ ca: { ready_to_depart: "Estacionat a la via {platform}, tren {service} amb destinació {destination}. Efectuarà la seva sortida!" } }) };
+    expect(getAnnouncementTemplate(saved as never, "ready_to_depart", "ca")).toBe(defaultTemplate("ready_to_depart", "ca"));
   });
 });
