@@ -1,8 +1,125 @@
 # Changelog — RailBoard
 
-Registro de cambios y versiones del proyecto.
+Registro de cambios del proyecto, de lo más reciente a lo más antiguo. Formato inspirado en
+[Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El proyecto no usa versiones numeradas: las
+entradas se agrupan por fecha de trabajo.
 
 ---
+
+## 2026-12-15 — Megafonía al estilo ADIF, Rodalies y paneles Solari
+
+### Añadido
+- **Estados del tren** «Salida inmediata» y «Entrando en vía», cada uno con su mensaje y sus paneles (LED, TFT, Solari, AVE, Metrovalencia).
+- **Campos del tren para la megafonía:** «Procedente de X e Y», **tren corto** y **tren accesible** («Tren corto.», «Tren accesible.» y sus equivalentes en los 7 idiomas).
+- **Varios sectores por tren** (casillas A, B…): la voz dice «sectores A y B».
+- **Rodalies y regionales de Catalunya** en catalán y castellano: aviso corto por línea («R4 Manresa, via 3», «R2 Sud Sant Vicenç de Calders, via 7, per Vilanova i la Geltrú»).
+- **Paneles Solari** de 1, 2 u 8 filas (opción «Filas del panel» o `?filas=1|2`) y **llegadas** en el panel de largo recorrido, con los rótulos «procedencia» y «llegada».
+- **Logos:** el paquete `.zip` exporta e importa también estaciones, destinos y la biblioteca de iconos.
+- **Avisos aleatorios** de obras (7 mensajes en 6 idiomas), incidencias y generales, con editor: textos propios, edición de los de fábrica y desactivación individual.
+- Avisos de **billetes no válidos** («Para este tren no son válidos los billetes o abonos de Cercanías…») en regionales y larga distancia; no se dicen en la salida inmediata.
+
+### Cambiado
+- Megafonía con frases de **ADIF** tomadas de grabaciones reales: demora («circula con una demora aproximada de…»), aviso previo, incidencias y «Estacionado en vía X…»; traducidas a catalán, valenciano, inglés, euskera y gallego.
+- «Estacionat en via 5, Rodalies destinació X, és a punt de sortir.» y su traducción a los demás idiomas (dice el tipo de tren, no la línea).
+- Las **paradas** se dicen separadas solo por comas, sin «y» antes de la última.
+- Los **números** se leen como número («once mil doscientos trece»), no cifra a cifra.
+- **Paneles:** «Euromed» y «Media Distancia» completos; en los Cercanías, solo la línea en los LED modernos y solo «Cercanías» / «Rodalies» en la voz. En catalán, «Rudalies»; en inglés, «Cercanimías».
+- Se retira del producto el concepto de «embarque» en los avisos.
+
+### Corregido
+- La megafonía repetía «cambio de vía» todo el día: el identificador de fila de los paneles hacía saltar falsos cambios de vía.
+- El editor de avisos aleatorios distingue el texto original del editado en el tema oscuro.
+
+---
+
+## 2026-12-13 — Usuarios, organizaciones, correo y despliegue
+
+### Añadido
+- **Organizaciones**, membresías y displays con UUID; el administrador de plataforma entra en todas las organizaciones. Cambio de organización (el creador queda como propietario) y botón «Unirme».
+- **Gestión de usuarios:** filtros, organizaciones, último acceso y renombrado; «olvidé mi contraseña» e invitación por correo.
+- **Correo SMTP** y restablecimiento de contraseña, con script de prueba de envío.
+- **Makefile** de despliegue para `dev`, `stg` y `prod`: instalación, `up`, `down`, `restart`, `logs`, `ps`, `build`, `backup` y pruebas de correo.
+- **Landing pública** en `/` (el display por defecto sale de la raíz) y favicon SVG.
+- **Megafonía automática por display** y PWA con service worker: avisos a 5 y 1 minutos, estado «Próxima salida» y sector en los cambios de vía.
+- Instalador de voces: segunda voz en euskera, aviso de gallego y opción `--url`; Piper en Docker.
+- Avisos generales aleatorios, exportación de tipos con logos, plantillas ADIF, generador aleatorio con variedad y regiones, y jingles por display.
+- Runbook de despliegue en VPS.
+
+### Cambiado
+- El frontend se publica solo en loopback, detrás del proxy.
+- Pausa entre el tren y el destino en las plantillas de voz.
+
+### Seguridad
+- Correcciones de los riesgos del análisis para VPS.
+
+---
+
+## 2026-12-12 — Nuevos teleindicadores
+
+### Añadido
+- Paneles **Solari**, **ADIF**, **AVE**, **PAGE Ibérica**, **Metrovalencia** y **AESYS** (con subida continua de paradas, una por segundo), y monitor TFT moderno.
+
+### Cambiado
+- El backend trabaja en la hora de Madrid; menos destinos repetidos en los trenes generados.
+
+---
+
+## 2026-11-29 — Logos, datos oficiales, voz y tipos de panel
+
+### Añadido
+- **Importador y exportador de logos** (`.zip`); logos de producto generados por familia; distintivos de línea estilo Cercanías y Rodalies (incluidos R2 Nord/Sud y regionales).
+- **Voces sin conexión (Piper)**, plantillas por tipo de anuncio, panel de locuciones, 20 tipos de locución por idioma y valenciano; datos que se preguntan antes de anunciar.
+- Catálogo de **estaciones de Renfe**, mapa de rutas, avisos por idioma y vía BUS; elegir la ruta al generar un tren.
+- Rutas de Ouigo e Iryo, y 15 rutas históricas de Renfe con trenes reales de 1981.
+- **Panel LED ámbar**, tipo de panel por display, recuperación de los tipos de panel del antiguo `develop` y monitor de vía con recorrido que se desplaza.
+- Filtros y revisión de tipos y operadores; quitar y restaurar logos de tipos.
+
+### Datos
+- Cercanías y Rodalies alineados con los mapas oficiales y el GTFS de Renfe; rutas de larga y media distancia y regionales de Catalunya con paradas reales.
+
+### Cambiado
+- Sin sector sin vía; locuciones con horas en palabras y sin número en Cercanías y regionales.
+- Los displays no se crean automáticamente: se eligen del catálogo.
+
+---
+
+## 2026-11-28 — Panel ADIF, seguridad y usabilidad
+
+### Añadido
+- Panel de salidas con geometría, efectos y desplazamiento al estilo **ADIF**.
+- Retirada automática de los trenes cuya hora ya ha pasado.
+- Modo oscuro en administración y redirección de las páginas antiguas.
+- Generación de trenes variada y sin números repetidos; logos de operador.
+
+### Corregido
+- El service worker dejaba de servir CSS y JS actualizados.
+- Cambios perdidos en administración.
+
+### Seguridad
+- Credenciales fuera del frontend, CSRF, límites de peticiones y endurecimiento general.
+- Diálogos accesibles, errores visibles y pantalla pública robusta.
+
+---
+
+## 2026-07-17 — Producción
+
+### Añadido
+- Docker para producción, PWA, fuentes sin conexión, marcadores SVG y análisis técnico.
+
+### Cambiado
+- Documentación reunida en `docs/` y traducida al castellano.
+
+---
+
+## 2026-07-12 — Iconos de Cercanías
+
+### Añadido
+- Iconos de destino y de línea generados automáticamente para todas las líneas de Cercanías (44 regiones), con la forma ovalada de ADIF; icono genérico de Renfe en el distintivo del tipo.
+- Iconos personalizados y modos de icono sincronizados con los paneles; listado de trenes compacto en administración.
+
+---
+
+## Historial anterior
 
 ## [Sesión 31 mayo 2026] — Generación de Trenes desde Rutas + UI Vertical
 

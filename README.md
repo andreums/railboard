@@ -1,205 +1,185 @@
-# Railboard
+<div align="center">
 
-Aplicación web para paneles informativos de estaciones de tren, con display público en tiempo real y panel de administración.
+# 🚆 RailBoard
 
-**Stack**
-- **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS
-- **Backend:** Node.js + Express + SQLite (better-sqlite3) + WebSocket
-- **Comunicación:** REST API + WebSocket para actualizaciones en tiempo real
+**Paneles de estación y megafonía automática, como en una estación de verdad.**
+**Station departure boards and automatic announcements, just like the real thing.**
 
-**Estructura**
-- **frontend/**: Aplicación React SPA (código en `frontend/src/`).
-- **backend/**: Servidor Express + SQLite (código en `backend/src/`).
-- **docs/**: Documentación del proyecto — ver [docs/index.md](docs/index.md#L1-L42) y [docs/api.md](docs/api.md).
+[Castellano](#-castellano) · [English](#-english)
 
-**Páginas principales**
-- **/**: `Display` — Panel público de llegadas/salidas.
-- **/admin**: `Admin` — Configuración de estación y lugares.
-- **/trains**: redirige a `/admin#trains` (gestión de trenes).
-- **/train-settings**: redirige a `/admin#types` (operadores y tipos de tren).
-
-**Instalación y ejecución (desarrollo)**
-
-Prerequisitos: `node` (>=16) y `npm`.
-
-- Backend
-
-```bash
-cd backend
-npm install
-# (opcional) cargar datos de ejemplo
-npm run seed
-# modo desarrollo con recarga
-npm run dev
-```
-
-- Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Abrir la SPA en el navegador en la URL que indique Vite (por defecto `http://localhost:5173`). El backend expone la API REST y el WebSocket (ver `backend/src/ws.js`).
-
-**Build / Producción**
-
-- Frontend
-
-```bash
-cd frontend
-npm run build
-npm run preview    # para probar la build localmente
-```
-
-- Backend
-
-```bash
-cd backend
-npm install --production
-npm start
-```
-
-**API y WebSocket**
-- Ver la documentación de la API en [docs/api.md](docs/api.md).
-- Implementación del servidor WebSocket: [backend/src/ws.js](backend/src/ws.js).
-
-**Archivos clave**
-- Punto de entrada backend: [backend/src/index.js](backend/src/index.js)
-- Esquema y acceso a datos: [backend/src/db.js](backend/src/db.js)
-- Rutas y lógica: [backend/src/routes.js](backend/src/routes.js)
-- Seed de ejemplo: [backend/src/seed.js](backend/src/seed.js)
-- SPA: [frontend/src/main.tsx](frontend/src/main.tsx)
-
-**Contribuir**
-- Crea un fork/branch, haz commits claros y abre un pull request.
-- Añade tests o pasos de verificación si introduces cambios funcionales.
-
-**Repositorio remoto**
-- Remote origin configurado: https://github.com/andreums/railboard.git
-
-**Licencia**
-- No indicada en el repositorio. Añade un fichero `LICENSE` si quieres especificarla.
+</div>
 
 ---
-Para más detalles y decisiones arquitectónicas, consulta la carpeta `docs/`.
-# RailBoard — Model Railway Departure Board
 
-A local-first web app that simulates a modern Spanish-style railway station
-departure board (think Renfe / Adif) for model railway events. It ships with
-a Node.js + Express + SQLite backend, real-time WebSocket updates, a
-fullscreen public display, and an admin panel — both built with React, Vite
-and Tailwind CSS.
+## 🇪🇸 Castellano
 
-## Features
+RailBoard convierte cualquier pantalla en un panel de estación y cualquier altavoz en la megafonía de un andén. Salidas y llegadas en tiempo real, más de 20 estilos de panel inspirados en los de ADIF, Renfe, Rodalies, Metrovalencia o las paletas Solari, y avisos por voz que suenan como en una estación de verdad. Todo se gestiona desde un único panel de administración.
 
-- Fullscreen public board (dark navy, large white type, alternating rows,
-  train type badges, operator logos, large platform / sector numbers).
-- Departures **and** arrivals modes (switchable from admin).
-- Live clock, "minutes remaining" countdown, intermediate stops marquee.
-- Admin panel to CRUD trains, change status (Scheduled / Boarding / Delayed
-  / Departed / Arrived / Cancelled), apply delays, change platform, manage
-  destinations, upload operator & train-type logos, and trigger station
-  announcements via the browser Web Speech API.
-- Real-time sync: every change broadcasts over WebSockets so the display
-  updates instantly without polling.
-- SQLite persistence — single `data.db` file, zero setup.
-- Seed data with fictional Spanish-style trains (AVE, Avlo, Alvia,
-  Intercity, Media Distancia, Cercanías).
+Ideal para **maquetas ferroviarias, exposiciones, eventos, museos, escuelas y proyectos de simulación**.
 
-## Architecture
+### Por qué RailBoard
 
-```
-railboard/
-├── backend/         Express + better-sqlite3 + ws
-│   ├── src/
-│   │   ├── index.js       HTTP + WS server
-│   │   ├── db.js          SQLite schema + helpers
-│   │   ├── routes.js      REST API
-│   │   ├── ws.js          WebSocket broadcaster
-│   │   └── seed.js        Seed fictional trains
-│   ├── uploads/           Uploaded logos (served at /uploads)
-│   └── data.db            Created on first run
-└── frontend/        React + Vite + TS + Tailwind
-    ├── src/
-    │   ├── pages/Display.tsx   Fullscreen public board
-    │   ├── pages/Admin.tsx     Admin panel
-    │   ├── components/...
-    │   └── lib/api.ts          REST + WS client
-    └── ...
-```
+| | |
+|---|---|
+| ⚡ **Tiempo real** | Cada cambio llega a todas las pantallas al instante por WebSocket, sin recargar. |
+| 🎛️ **20+ estilos de panel** | TFT y LED de ADIF, LED ámbar, paletas Solari, LED AVE, PAGE Ibérica, Metrovalencia, AESYS, andén, reloj, incidencias, bus/ferri y más. Cada pantalla puede tener el suyo. |
+| 🔊 **Megafonía automática** | Avisos con el estilo y las frases de ADIF, en 7 idiomas, que se lanzan solos según el estado de cada tren. |
+| 🌍 **7 idiomas** | Castellano, catalán, valenciano, inglés, francés, euskera y gallego, en paneles y en voz. |
+| 🏢 **Varias estaciones** | Estaciones, pantallas y organizaciones independientes, con sus usuarios y roles. |
+| 🔌 **Voz sin conexión** | Voces del navegador o voces Piper servidas por el propio backend, sin depender de internet. |
 
-The architecture is intentionally simple so later features are easy to add:
+### Megafonía que suena a estación
 
-- **CSV import/export** → drop endpoints in `backend/src/routes.js`.
-- **Automatic clock-based progression** → add a `setInterval` tick in
-  `backend/src/index.js` that promotes statuses based on `expected_time`.
-- **Multiple station profiles** → add a `stations` table and a
-  `station_id` FK on `trains`; the `config` table already isolates the
-  active station.
-- **PWA mode** → add `vite-plugin-pwa` to `frontend/vite.config.ts`.
+- **Avisos completos:** salida con 5 y 1 minutos de antelación, tren estacionado en vía, salida inmediata, entrando en vía, retraso, cancelación y cambio de vía.
+- **Frases al estilo ADIF:** «Atención: tren Media Distancia, procedente de Jaén, destino Madrid. Circula con una demora aproximada de nueve minutos.»
+- **Rodalies y regionales de Catalunya:** avisos cortos en catalán y castellano, como «R4 Manresa, via 3» o «R2 Sud Sant Vicenç de Calders, via 7, per Vilanova i la Geltrú».
+- **Detalles que importan:** paradas separadas por comas, sectores múltiples («sectores A y B»), «Procedente de X e Y», «Tren corto», «Tren accesible», avisos de billetes no válidos y números leídos con naturalidad («once mil doscientos trece»).
+- **Avisos aleatorios** de obras, incidencias e información general, con textos propios y los de fábrica activables a voluntad.
+- **Todo editable:** cada frase, en cada idioma, se puede personalizar desde el panel de administración.
 
-## Local setup
+### Paneles para cada estilo
 
-Requires Node.js ≥ 18.
+Salidas y llegadas, con el nombre de producto correcto (Euromed, Media Distancia, AVE…) y solo la línea en los Cercanías de los LED modernos. Los paneles **Solari** admiten 1, 2 u 8 filas, en salidas o en llegadas, y el resto de estilos se eligen por pantalla desde la configuración.
 
-### 1. Backend
+### Gestión sencilla
+
+- Trenes con operador, tipo, origen, destino, paradas, vía y sectores; reordenación arrastrando y soltando.
+- Estados: programado, próxima salida, salida inmediata, entrando en vía, embarque, retrasado, salido, llegado y cancelado.
+- Generación de trenes al azar o desde más de 400 rutas españolas, y salida automática por hora.
+- Catálogos de operadores, tipos de tren, lugares, iconos y estaciones. **Exporta todos tus logos en un `.zip` y cárgalos en otra instancia.**
+- Usuarios, organizaciones, restablecimiento de contraseña por correo, copias de seguridad y registro de auditoría.
+
+### Empieza en minutos
+
+Requiere Node.js ≥ 20 y npm.
 
 ```bash
-cd backend
-npm install
-npm run seed     # optional — creates data.db with fictional trains
-npm run dev      # http://localhost:4000
+# Backend  → http://localhost:4000
+cd backend && npm install
+npm run seed      # opcional: datos de ejemplo
+npm run dev
+
+# Frontend → http://localhost:5173
+cd frontend && npm install
+npm run dev
 ```
 
-REST API lives at `http://localhost:4000/api/...`, WebSocket at
-`ws://localhost:4000/ws`, uploaded logos at `http://localhost:4000/uploads/...`.
+- **Administración:** `http://localhost:5173/admin` (usuario inicial `admin`; en producción define su contraseña con `ADMIN_PASSWORD`).
+- **Pantalla pública:** `http://localhost:5173/display/<uuid-de-la-estación>`; el enlace aparece en la administración.
 
-### 2. Frontend
+### Listo para producción
+
+Despliegue con Docker Compose en tres entornos (`dev`, `stg`, `prod`) y un solo comando:
 
 ```bash
-cd frontend
-npm install
-npm run dev      # http://localhost:5173
+make install                # herramientas, dependencias y .env.<ENV>
+make dev-up                 # también stg-up; producción: make prod-up CONFIRM=yes
+make help                   # todos los comandos
 ```
 
-Open:
+El frontend (Nginx) se publica solo en `127.0.0.1:8080`, detrás de un proxy inverso con TLS. Guía completa en [docs/RUNBOOK-VPS.md](docs/RUNBOOK-VPS.md).
 
-- **Public display** — http://localhost:5173/  (press F11 for fullscreen)
-- **Admin panel**   — http://localhost:5173/admin
+### Calidad
 
-The frontend talks to the backend via `VITE_API_URL` (defaults to
-`http://localhost:4000`). Set it in `frontend/.env` if you change the port.
+Pruebas automatizadas en frontend y backend (`npm test` en cada carpeta) y comprobación de tipos con TypeScript (`npx tsc --noEmit -p .` en `frontend/`).
 
-## REST API (summary)
+### Tecnología
 
-| Method | Path                       | Purpose                       |
-| ------ | -------------------------- | ----------------------------- |
-| GET    | /api/config                | Get station config            |
-| PUT    | /api/config                | Update station config         |
-| GET    | /api/trains                | List trains                   |
-| POST   | /api/trains                | Create train                  |
-| PUT    | /api/trains/:id            | Update train                  |
-| PATCH  | /api/trains/:id/status     | Change status                 |
-| PATCH  | /api/trains/:id/delay      | Add delay (minutes)           |
-| PATCH  | /api/trains/:id/platform   | Change platform / sector      |
-| DELETE | /api/trains/:id            | Delete train                  |
-| GET    | /api/operators             | List operators                |
-| POST   | /api/operators             | Create operator (multipart)   |
-| DELETE | /api/operators/:id         | Delete operator               |
-| GET    | /api/train-types           | List train types              |
-| POST   | /api/train-types           | Create train type (multipart) |
-| DELETE | /api/train-types/:id       | Delete train type             |
-| GET    | /api/places                | List places                   |
-| POST   | /api/places                | Create place                  |
-| DELETE | /api/places/:id            | Delete place                  |
+React 18 · TypeScript · Vite · Tailwind CSS · Node.js · Express · SQLite (better-sqlite3) · WebSocket · Docker.
 
-All mutations broadcast `{ type: "update" }` over the WebSocket so the
-public display refreshes immediately.
+### Documentación
 
-## License
+[Índice](docs/index.md) · [API](docs/api.md) · [Arquitectura](docs/architecture.md) · [Modelo de dominio](docs/DOMAIN-MODEL.md) · [Funcionalidad](docs/FUNCTIONAL-DOCUMENTATION.md) · [Operación](docs/OPERATIONS.md) · [Seguridad](docs/SECURITY-VPS.md) · [Cambios](CHANGELOG.md)
 
-MIT — have fun at your event.
-# railboard
-A small hobby web app for managing railway station display boards in model railway setups.
+---
+
+## 🇬🇧 English
+
+RailBoard turns any screen into a station departure board and any speaker into a platform's public address system. Real-time departures and arrivals, more than 20 board styles inspired by ADIF, Renfe, Rodalies, Metrovalencia and the classic Solari split-flap boards, and voice announcements that sound like the real thing. Everything is managed from a single admin panel.
+
+Perfect for **model railways, exhibitions, events, museums, schools and simulation projects**.
+
+### Why RailBoard
+
+| | |
+|---|---|
+| ⚡ **Real time** | Every change reaches every screen instantly over WebSocket, with no reloads. |
+| 🎛️ **20+ board styles** | ADIF TFT and LED, amber LED, Solari split-flap, AVE LED, PAGE Ibérica, Metrovalencia, AESYS, platform, clock, disruptions, bus/ferry and more. Each screen can have its own. |
+| 🔊 **Automatic announcements** | ADIF-style phrasing in 7 languages, triggered on their own by each train's status. |
+| 🌍 **7 languages** | Spanish, Catalan, Valencian, English, French, Basque and Galician, on boards and in voice. |
+| 🏢 **Multi-station** | Independent stations, screens and organizations, with their own users and roles. |
+| 🔌 **Offline voice** | Browser voices or Piper voices served by the backend itself, with no internet needed. |
+
+### Announcements that sound like a station
+
+- **Complete coverage:** departure at 5 and 1 minutes ahead, train standing at the platform, immediate departure, arriving, delay, cancellation and platform change.
+- **ADIF-style phrasing:** announcements follow the wording of real recordings, with a delay notice, origin, destination and intermediate stops.
+- **Rodalies and regional trains of Catalonia:** short announcements in Catalan and Spanish, such as "R4 Manresa, via 3".
+- **The details that matter:** stops separated by commas, multiple sectors ("sectors A and B"), "Coming from X and Y", "Short train", "Accessible train", invalid-ticket notices, and numbers read naturally ("eleven thousand two hundred thirteen").
+- **Random announcements** about works, incidents and general information, with your own texts and the stock ones switched on or off as you like.
+- **Fully editable:** every phrase, in every language, can be customized from the admin panel.
+
+### A board for every style
+
+Departures and arrivals with the right product names (Euromed, Media Distancia, AVE…) and just the line number on modern LED boards for commuter trains. **Solari** boards support 1, 2 or 8 rows, showing departures or arrivals, and every other style is chosen per screen from the settings.
+
+### Easy to manage
+
+- Trains with operator, type, origin, destination, stops, platform and sectors; drag-and-drop reordering.
+- Statuses: scheduled, next departure, immediate departure, arriving, boarding, delayed, departed, arrived and cancelled.
+- Random train generation or generation from over 400 Spanish routes, plus automatic departure by time.
+- Catalogs of operators, train types, places, icons and stations. **Export all your logos as a `.zip` and load them into another instance.**
+- Users, organizations, password reset by email, backups and an audit log.
+
+### Up and running in minutes
+
+Requires Node.js ≥ 20 and npm.
+
+```bash
+# Backend  → http://localhost:4000
+cd backend && npm install
+npm run seed      # optional: sample data
+npm run dev
+
+# Frontend → http://localhost:5173
+cd frontend && npm install
+npm run dev
+```
+
+- **Admin:** `http://localhost:5173/admin` (initial user `admin`; in production set its password with `ADMIN_PASSWORD`).
+- **Public screen:** `http://localhost:5173/display/<station-uuid>`; the link is shown in the admin panel.
+
+### Production ready
+
+Docker Compose deployment across three environments (`dev`, `stg`, `prod`) with a single command:
+
+```bash
+make install                # tools, dependencies and .env.<ENV>
+make dev-up                 # also stg-up; production: make prod-up CONFIRM=yes
+make help                   # all commands
+```
+
+The frontend (Nginx) is published only on `127.0.0.1:8080`, behind a TLS reverse proxy. Full guide in [docs/RUNBOOK-VPS.md](docs/RUNBOOK-VPS.md) (in Spanish).
+
+### Quality
+
+Automated tests for frontend and backend (`npm test` in each folder) and TypeScript type checking (`npx tsc --noEmit -p .` in `frontend/`).
+
+### Tech stack
+
+React 18 · TypeScript · Vite · Tailwind CSS · Node.js · Express · SQLite (better-sqlite3) · WebSocket · Docker.
+
+### Documentation
+
+The documentation in `docs/` is written in Spanish: [Index](docs/index.md) · [API](docs/api.md) · [Architecture](docs/architecture.md) · [Domain model](docs/DOMAIN-MODEL.md) · [Features](docs/FUNCTIONAL-DOCUMENTATION.md) · [Operations](docs/OPERATIONS.md) · [Security](docs/SECURITY-VPS.md) · [Changelog](CHANGELOG.md)
+
+---
+
+## Créditos · Credits
+
+Los paneles de paletas Solari derivan de [destinoteca](https://github.com/oierlauzi/destinoteca) (licencia MIT, ver `frontend/src/lib/solari/LICENSE`).
+The Solari split-flap boards are derived from [destinoteca](https://github.com/oierlauzi/destinoteca) (MIT license, see `frontend/src/lib/solari/LICENSE`).
+
+## Licencia · License
+
+[MIT](LICENSE) © 2026 Andrés Martínez Soto
