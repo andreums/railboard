@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, connectWS, type Config, type Train } from "../lib/api";
 import type { Language } from "../lib/i18n";
-import { resolveDisplayLanguage } from "../lib/tts";
+import { resolveDisplayLanguage, sameStation } from "../lib/tts";
 import { departureOrderKey } from "../lib/boardOrder";
 import { setDisplayClock } from "../lib/simClock";
 
@@ -95,7 +95,9 @@ export function useBoardData(stationIdParam?: string) {
       setConfig(stationConfig);
 
       // Get board data already normalized by backend
-      const mode = stationConfig?.mode || c?.mode || "departures";
+      const configured = stationConfig?.mode || c?.mode || "departures";
+      // Alternar: se piden todos los trenes y el panel enseña salidas o llegadas por turnos.
+      const mode = configured === "alternate" ? "mixed" : configured;
       try {
         const boardData = await api.getStationBoard(stationId, mode as "departures" | "arrivals");
         const normalizedRows: Train[] = (boardData.rows || []).map((row: any, idx: number) => ({
@@ -196,11 +198,26 @@ export function useBoardData(stationIdParam?: string) {
     return () => clearInterval(interval);
   }, [hasMultipleLanguages, displayLanguages.length]);
 
-  const mode = boardMode || (config?.mode as "departures" | "arrivals") || "departures";
+  // «Alternar salidas y llegadas»: cada alternateSeconds (30 s por defecto) cambia la vista.
+  const alternate = config?.mode === "alternate";
+  const alternateMs = Math.max(5, Number(config?.alternateSeconds) || 30) * 1000;
+  const [showArrivals, setShowArrivals] = useState(false);
+  useEffect(() => {
+    if (!alternate) return;
+    setShowArrivals(false);
+    const id = setInterval(() => setShowArrivals((prev) => !prev), alternateMs);
+    return () => clearInterval(id);
+  }, [alternate, alternateMs]);
+
+  const mode: "departures" | "arrivals" | "mixed" = alternate
+    ? showArrivals ? "arrivals" : "departures"
+    : boardMode || (config?.mode as "departures" | "arrivals") || "departures";
+  /** Modo para la megafonía: alternando, todos los trenes como en el modo mixto. */
+  const announceMode: "departures" | "arrivals" | "mixed" = alternate ? "mixed" : mode;
   const lang = hasMultipleLanguages
     ? displayLanguages[langIndex] || displayLanguages[0]
     : (resolveDisplayLanguage(config) as Language);
-  const rows = useMemo(() => [
+  const allRows = useMemo(() => [
     ...trains.filter((tr) => !["Departed", "Arrived"].includes(tr.status)),
   ]
     .sort((a, b) => {
@@ -214,8 +231,15 @@ export function useBoardData(stationIdParam?: string) {
       return departureOrderKey(aTime, aExp) - departureOrderKey(bTime, bExp);
     }),
     [trains]);
+  // Alternando: en salidas no van los trenes que terminan aquí; en llegadas, los que salen de aquí.
+  const rows = useMemo(
+    () => (alternate
+      ? allRows.filter((tr) => !sameStation(showArrivals ? tr.origin : tr.destination, boardStationName))
+      : allRows),
+    [allRows, alternate, showArrivals, boardStationName],
+  );
 
-  return { config, rows, boardStationName, mode, lang, displayLanguages, loading, error, staleSince };
+  return { config, rows, allRows, boardStationName, mode, announceMode, lang, displayLanguages, loading, error, staleSince };
 }
 
 export type BoardData = ReturnType<typeof useBoardData>;

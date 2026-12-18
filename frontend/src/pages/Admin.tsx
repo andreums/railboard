@@ -1355,6 +1355,7 @@ export default function Admin() {
                       <option value="departures">Salidas</option>
                       <option value="arrivals">Llegadas</option>
                   <option value="mixed">Llegadas y salidas</option>
+                  <option value="alternate">Alternar salidas y llegadas</option>
                     </select>
                   </div>
                   <div>
@@ -1661,6 +1662,7 @@ export default function Admin() {
                                   <option value="departures">Salidas</option>
                                   <option value="arrivals">Llegadas</option>
                   <option value="mixed">Llegadas y salidas</option>
+                  <option value="alternate">Alternar salidas y llegadas</option>
                                 </select>
                               </div>
                               <div>

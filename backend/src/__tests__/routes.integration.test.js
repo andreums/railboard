@@ -260,7 +260,7 @@ describe("Express app", () => {
     expect(withType.body.createdTypes).toEqual(["BR110"]);
     expect(withType.body.unknownTypes).toEqual([]);
     const typed = (await request.get(`/api/trains?station_id=${sarrion.id}`).set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
-    expect(typed[0]).toMatchObject({ type_code: "BR110", observations: "" });
+    expect(typed[0]).toMatchObject({ type_code: "BR110", observations: "CV 90" });
   });
 
   // ── Config ──

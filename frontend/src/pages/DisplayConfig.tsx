@@ -669,7 +669,22 @@ export default function DisplayConfigPage() {
                   <option value="departures">Salidas</option>
                   <option value="arrivals">Llegadas</option>
                   <option value="mixed">Llegadas y salidas</option>
+                  <option value="alternate">Alternar salidas y llegadas</option>
                 </select>
+                {displayedConfig?.mode === "alternate" && (
+                  <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+                    Cambiar cada
+                    <input
+                      type="number"
+                      min={5}
+                      max={600}
+                      className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
+                      value={displayedConfig?.alternateSeconds ?? 30}
+                      onChange={(e) => update({ alternateSeconds: Number(e.target.value) || 30 })}
+                    />
+                    segundos
+                  </label>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Tipo de panel</label>

@@ -145,7 +145,8 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
 
   /** Compara con la lectura anterior (cambios de estado) y con el reloj (5 y 1 min antes de la salida). */
   const evaluate = () => {
-    const { rows, mode, boardStationName } = dataRef.current;
+    // Con «Alternar salidas y llegadas», todos los trenes (no solo los de la vista de ahora).
+    const { allRows: rows, announceMode: mode, boardStationName } = dataRef.current;
     const listening = unlockedRef.current && !mutedRef.current;
     const allowed = eventsRef.current;
     const nextSnaps = new Map<number, TrainSnap>();
@@ -179,7 +180,7 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
   // Al llegar datos nuevos o cambiar el estado de audio.
   useEffect(() => {
     if (enabled) evaluate();
-  }, [data.rows, data.mode, enabled, unlocked]);
+  }, [data.allRows, data.announceMode, enabled, unlocked]);
 
   // Y cada 10 s, para que los avisos de 5 y 1 minuto suenen a su hora aunque no lleguen datos.
   // Con reloj ficticio cada segundo: a 15 s/s, 10 s reales son 2,5 min simulados y el

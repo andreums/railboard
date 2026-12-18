@@ -13,6 +13,9 @@
  *   ciclo, sentido            solo para agrupar recorridos
  *   via, observaciones, operador
  *
+ * Si el número viene en una columna «numero_cv» o «cv» (dirección DCC de una
+ * maqueta), además se anota en las observaciones del tren («CV 90»).
+ *
  * Las filas con el mismo ciclo, sentido, número, origen y destino y orden
  * creciente forman un recorrido: de él salen las paradas de cada tren. En un
  * panel de salidas no se crea el paso por la estación de destino (ahí el tren
@@ -104,6 +107,7 @@ export function readSchedule(text) {
     if (idx >= 0) col[field] = idx;
   }
   const missing = ["estacion", "hora", "numero"].filter((f) => col[f] === undefined);
+  const numberIsCv = ["numero_cv", "cv"].includes(header[col.numero]);
   if (missing.length) return { passes: [], errors: [`Faltan columnas obligatorias: ${missing.join(", ")}.`] };
 
   const get = (row, field) => (col[field] === undefined ? "" : String(row[col[field]] ?? "").trim());
@@ -123,6 +127,7 @@ export function readSchedule(text) {
       origin: get(row, "origen"), destination: get(row, "destino"),
       type: get(row, "tipo"), platform: get(row, "via"),
       observations: get(row, "observaciones"), operator: get(row, "operador"),
+      cv: numberIsCv ? number : "",
       orden: Number.isFinite(orden) && get(row, "orden") !== "" ? orden : null,
       group: [get(row, "ciclo"), get(row, "sentido"), number, get(row, "origen"), get(row, "destino")].map(norm).join("|"),
     });
@@ -210,7 +215,7 @@ export function planImport(passes, { stations, trainTypes, stationModeOf, newSta
       platform: p.platform || "-",
       status: "Scheduled",
       // Sin tipo de tren que coincida, el material queda a la vista en observaciones.
-      observations: [p.observations, p.type && !type ? `Material: ${p.type}` : ""].filter(Boolean).join(" · "),
+      observations: [p.cv ? `CV ${p.cv}` : "", p.observations, p.type && !type ? `Material: ${p.type}` : ""].filter(Boolean).join(" · "),
       operator: p.operator,
     });
   }

@@ -241,7 +241,9 @@ export type Config = {
   randomAnnounceTexts?: import("./ambientAnnouncements").AmbientTexts;
   station_name: string;
   /** mixed: llegadas y salidas en el mismo panel (Solari largo recorrido). */
-  mode: "departures" | "arrivals" | "mixed";
+  mode: "departures" | "arrivals" | "mixed" | "alternate";
+  /** Con mode «alternate»: segundos de cada vista (salidas / llegadas). 30 por defecto. */
+  alternateSeconds?: number;
   displayMode?: "single" | "multiple";
   /** Tipo de panel: "tft" (ADIF actual, por defecto), "led" (LED ámbar) o uno
    *  de los tipos recuperados del antiguo develop (ver pages/DisplayScreens). */

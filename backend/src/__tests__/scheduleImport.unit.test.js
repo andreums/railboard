@@ -39,6 +39,11 @@ describe("readSchedule", () => {
     expect(start.after).toEqual(["Masamagrell"]);
   });
 
+  it("con una columna «numero» normal no anota CV", () => {
+    const { passes } = readSchedule("estacion;hora;numero\nA;10:00;03104");
+    expect(passes[0].cv).toBe("");
+  });
+
   it("exige estación, hora y número, y valida la hora", () => {
     expect(readSchedule("estacion;hora\nA;10:00").errors[0]).toMatch(/numero/);
     const { passes, errors } = readSchedule("estacion;hora;numero\nA;25:00;1\nB;9.05;2");
@@ -55,9 +60,9 @@ describe("planImport", () => {
     expect(plan.skippedTerminus).toBe(3);
     expect(plan.missingStations).toEqual([]);
     const talgo = plan.trains.find((t) => t.number === "35" && t.stationName === "Sarrión");
-    expect(talgo).toMatchObject({ train_type_id: 7, stops: ["Masamagrell"], scheduled_time: "11:11", observations: "" });
+    expect(talgo).toMatchObject({ train_type_id: 7, stops: ["Masamagrell"], scheduled_time: "11:11", observations: "CV 35" });
     const steam = plan.trains.find((t) => t.number === "90");
-    expect(steam).toMatchObject({ train_type_id: null, observations: "Material: 1900" });
+    expect(steam).toMatchObject({ train_type_id: null, observations: "CV 90 · Material: 1900" });
     expect(plan.unknownTypes.sort()).toEqual(["1900", "FER"]);
   });
 

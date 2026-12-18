@@ -1264,6 +1264,8 @@ r.post("/trains/import", orgEditor, (req, res) => {
   const orgStations = stationsFor(req);
   const stationModeOf = (sid) => {
     const mode = getStationDisplayConfig(sid)?.mode;
+    // Alternar salidas y llegadas necesita los dos sentidos, como el mixto.
+    if (mode === "alternate") return "mixed";
     return mode === "arrivals" || mode === "mixed" ? mode : "departures";
   };
   const planWith = () => planImport(passes, { stations: orgStations, trainTypes: trainTypes.list(), stationModeOf, newStationMode: solariMixed ? "mixed" : "departures" });
