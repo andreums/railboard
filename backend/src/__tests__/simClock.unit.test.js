@@ -124,3 +124,25 @@ describe("configuración guardada y retirada de trenes", () => {
     expect(getTrain(t.id).status).toBe("Departed");
   });
 });
+
+describe("arranque con un reloj ficticio guardado antes de existir el ancla", () => {
+  it("carga db.js sin fallar y fija el ancla (fallo real en producción)", async () => {
+    vi.resetModules();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "railboard-legacy-"));
+    const dbPath = path.join(dir, "legacy.db");
+    const Database = (await import("better-sqlite3")).default;
+    const legacy = new Database(dbPath);
+    legacy.exec("CREATE TABLE config (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    legacy.prepare("INSERT INTO config (key, value) VALUES (?, ?)").run("clockMode", "fake");
+    legacy.prepare("INSERT INTO config (key, value) VALUES (?, ?)").run("clockFakeTime", "00:00:00");
+    legacy.close();
+    process.env.DB_PATH = dbPath;
+    try {
+      const mod = await import("../db.js");
+      expect(mod.getConfig().clockFakeAnchor).toMatch(/^\d+@00:00:00@1@00:00:00$/);
+    } finally {
+      delete process.env.DB_PATH;
+      for (const f of [dbPath, dbPath + "-wal", dbPath + "-shm"]) try { fs.unlinkSync(f); } catch { /* ignore */ }
+    }
+  });
+});

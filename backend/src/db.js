@@ -207,9 +207,12 @@ if (!hasStation) {
   }
 }
 
-const writeConfigKey = (k, v) => db.prepare(
-  "INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
-).run(k, String(v));
+// Declaración de función (no const): getConfig() se llama al cargar el módulo, más arriba.
+function writeConfigKey(k, v) {
+  db.prepare(
+    "INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+  ).run(k, String(v));
+}
 
 export function getConfig() {
   const rows = db.prepare("SELECT key, value FROM config").all();
