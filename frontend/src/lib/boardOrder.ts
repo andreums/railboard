@@ -1,5 +1,6 @@
+import { displayNow } from "./simClock";
 /** Minutos de `now` a `hhmm`, normalizados a (-720, 720]. */
-export function signedMinutesFrom(hhmm: string, now: Date = new Date()): number {
+export function signedMinutesFrom(hhmm: string, now: Date = displayNow()): number {
   const [h, m] = hhmm.split(":").map(Number);
   const target = new Date(now);
   target.setHours(h, m, 0, 0);
@@ -18,7 +19,7 @@ const GRACE_MIN = 5;
  *   puesto por hora programada, arriba del todo;
  * - una hora claramente pasada se interpreta como del día siguiente.
  */
-export function departureOrderKey(scheduled: string, expected: string, now: Date = new Date()): number {
+export function departureOrderKey(scheduled: string, expected: string, now: Date = displayNow()): number {
   const s = signedMinutesFrom(scheduled, now);
   const e = signedMinutesFrom(expected || scheduled, now);
   if (s >= -GRACE_MIN) return s;

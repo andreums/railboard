@@ -19,6 +19,7 @@ import { andenDosVias } from "../lib/destinoteca/replicas/page-iberica-anden-dos
 import { vestibulo2, vestibulo4 } from "../lib/destinoteca/replicas/page-iberica-vestibulo/def";
 import { FrameTicker } from "../lib/destinoteca/player/ticker";
 import { boardSnapshot, platformsOf } from "../lib/destinoteca/railboard";
+import { displayNowMs } from "../lib/simClock";
 
 export type PageModel = "page_anden" | "page_anden_dos_vias" | "page_vestibulo_2" | "page_vestibulo_4";
 
@@ -39,7 +40,7 @@ export function PageIbericaBoard({ data, model, platform }: { data: BoardData; m
   const host = useRef<HTMLDivElement>(null);
   const board = useRef<MountedReplica | null>(null);
   const [impl, setImpl] = useState<ReplicaImpl | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => displayNowMs());
   const { rows, loading, config, displayLanguages, boardStationName } = data;
   const options = useMemo(() => defaults(def.options), [def]);
   const policy = useMemo(() => def.selection(options), [def, options]);
@@ -57,7 +58,7 @@ export function PageIbericaBoard({ data, model, platform }: { data: BoardData; m
   }, [def]);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), REFRESH_MS);
+    const id = window.setInterval(() => setNow(displayNowMs()), REFRESH_MS);
     return () => window.clearInterval(id);
   }, []);
 

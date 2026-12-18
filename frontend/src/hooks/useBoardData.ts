@@ -9,6 +9,7 @@ import { api, connectWS, type Config, type Train } from "../lib/api";
 import type { Language } from "../lib/i18n";
 import { resolveDisplayLanguage } from "../lib/tts";
 import { departureOrderKey } from "../lib/boardOrder";
+import { setDisplayClock } from "../lib/simClock";
 
 const SUPPORTED_LANGUAGES = new Set<string>(["es", "ca", "va", "en", "fr", "eu", "gl"]);
 
@@ -90,6 +91,7 @@ export function useBoardData(stationIdParam?: string) {
       } catch {
         stationConfig = c;
       }
+      setDisplayClock(stationConfig);
       setConfig(stationConfig);
 
       // Get board data already normalized by backend

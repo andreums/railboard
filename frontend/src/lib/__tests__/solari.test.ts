@@ -157,6 +157,15 @@ describe("una o dos filas, llegadas o salidas", () => {
     expect(arr.rows[0].d).toBe("MADRID");
     expect(arr.rows[1]).toEqual({});
   });
+  it("largo recorrido mixto: los que terminan aquí son llegadas con su procedencia", () => {
+    const mixed = departuresFrame([...trains, mk(4, "Sevilla", "Huelva", "10:05")], { station: "Sevilla", rows: 8, mixed: true });
+    expect(mixed.rows.slice(0, 4).map((r) => [r.h, r.p, r.d])).toEqual([
+      ["10:00", "SALIDA", "MADRID"],
+      ["10:05", "LLEGADA", "HUELVA"],
+      ["10:10", "SALIDA", "CADIZ"],
+      ["10:20", "SALIDA", "BILBAO"],
+    ]);
+  });
 });
 
 describe("render con filas y rótulos propios", () => {

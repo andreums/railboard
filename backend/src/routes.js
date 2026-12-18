@@ -28,6 +28,8 @@ import { stationCatalog, findCatalogStation } from "./services/stationCatalog.js
 import { listOfflineVoices, synthesize, TtsError } from "./services/offlineTts.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
+import { displayNow } from "./services/simClock.js";
+import { readSchedule, planImport, norm as normalizeImportName } from "./services/scheduleImport.js";
 import { fileTypeFromBuffer } from "file-type";
 import fs from "fs/promises";
 import {
@@ -381,15 +383,6 @@ const minutesFromHHMM = (hhmm) => {
   return h * 60 + m;
 };
 
-const clockBaseFromConfig = (config) => {
-  if (config?.clockMode !== "fake") return new Date();
-  const [h = 12, m = 0, s = 0] = String(config.clockFakeTime || "12:00:00")
-    .split(":")
-    .map((part) => Number(part));
-  const d = new Date();
-  d.setHours(Number.isFinite(h) ? h : 12, Number.isFinite(m) ? m : 0, Number.isFinite(s) ? s : 0, 0);
-  return d;
-};
 
 const hhmmFromOffsetAt = (baseDate, offsetMin) => {
   const d = new Date(baseDate.getTime() + offsetMin * 60_000);
@@ -740,7 +733,11 @@ r.delete("/organizations/:id/members/:userId", memberGuard("admin"), (req, res) 
 });
 
 // ----- config -----
-r.get("/config", (_req, res) => res.json(getConfig()));
+// serverNow: hora real del servidor, para que las pantallas corrijan su reloj (el reloj
+// ficticio multiplica cualquier desfase por su avance).
+const withServerNow = (config) => (config ? { ...config, serverNow: Date.now() } : config);
+
+r.get("/config", (_req, res) => res.json(withServerNow(getConfig())));
 /**
  * Saneado de parches de configuración: claves con nombre válido, número y
  * tamaño acotados, y URL de logo restringida (ver safeAssetUrl).
@@ -768,7 +765,7 @@ r.put("/config", platformOnly, (req, res) => {
   if (!patch) return res.status(400).json({ error: "Configuración no válida" });
   setConfig(patch);
   ping();
-  res.json(getConfig());
+  res.json(withServerNow(getConfig()));
 });
 
 // ----- display configs -----
@@ -789,7 +786,7 @@ r.get("/stations/:id/config", sharedRead, (req, res) => {
   const sid = req.org ? stationIdFromRef(req.params.id) : stationIdFromUuid(req.params.id);
   const config = sid == null ? null : getStationDisplayConfig(sid);
   if (!config) return res.status(404).json({ error: "Station not found" });
-  res.json(config);
+  res.json(withServerNow(config));
 });
 
 r.put("/stations/:id/config", orgEditor, (req, res) => {
@@ -800,7 +797,7 @@ r.put("/stations/:id/config", orgEditor, (req, res) => {
   const config = setStationDisplayConfig(sid, patch);
   if (!config) return res.status(404).json({ error: "Station not found" });
   ping();
-  res.json(config);
+  res.json(withServerNow(config));
 });
 
 // ----- jingles / audios de pre-anuncio por display -----
@@ -1249,6 +1246,74 @@ r.get("/trains/export", orgViewer, (req, res) => {
   res.type("application/json").send(JSON.stringify(trains, null, 2));
 });
 
+// ----- importar horarios (CSV) -----
+// Body: { csv, dryRun?, replace?, createStations?, solariMixed? }. Con dryRun solo devuelve el plan.
+// replace: vacía antes los trenes de las estaciones afectadas. createStations: crea las
+// que no existan (solo administradores de la organización, como el alta de displays).
+// solariMixed: los displays que se crean quedan como Solari de largo recorrido con
+// llegadas y salidas (modo mixto), y sus trenes se importan con ese modo.
+r.post("/trains/import", orgEditor, (req, res) => {
+  const { csv, dryRun = false, replace = false, createStations = false, solariMixed = true } = req.body || {};
+  if (typeof csv !== "string" || !csv.trim()) return res.status(400).json({ error: "Falta el contenido del CSV." });
+  const { passes, errors } = readSchedule(csv);
+  if (passes.length === 0) return res.status(400).json({ error: errors[0] || "El CSV no tiene trenes.", errors });
+
+  const orgStations = stationsFor(req);
+  const stationModeOf = (sid) => {
+    const mode = getStationDisplayConfig(sid)?.mode;
+    return mode === "arrivals" || mode === "mixed" ? mode : "departures";
+  };
+  const plan = planImport(passes, { stations: orgStations, trainTypes: trainTypes.list(), stationModeOf, newStationMode: solariMixed ? "mixed" : "departures" });
+  const canCreate = roleAtLeast(req.org.role, "admin");
+  const summary = {
+    rows: passes.length,
+    trains: plan.trains.length,
+    skippedTerminus: plan.skippedTerminus,
+    stations: plan.stations,
+    missingStations: plan.missingStations,
+    unknownTypes: plan.unknownTypes,
+    canCreateStations: canCreate,
+    errors,
+  };
+  if (dryRun) return res.json({ ...summary, dryRun: true });
+
+  if (plan.missingStations.length && !createStations) {
+    return res.status(400).json({ ...summary, error: `No existen estas estaciones: ${plan.missingStations.join(", ")}. Créalas o marca «Crear las que falten».` });
+  }
+  if (plan.missingStations.length && !canCreate) {
+    return res.status(403).json({ ...summary, error: "Solo un administrador de la organización puede crear estaciones." });
+  }
+
+  const operatorByName = new Map(operators.list().map((o) => [normalizeStation(o.name), o.id]));
+  const run = db.transaction(() => {
+    const ids = new Map(plan.stations.filter((s) => s.station_id !== null).map((s) => [`id:${s.station_id}`, s.station_id]));
+    for (const s of plan.stations.filter((x) => x.station_id === null)) {
+      const match = findCatalogStation({ name: s.name });
+      const info = stations.create({ name: s.name, short: s.name, organization_id: req.org.id, ...(match ? { code: match.code, lat: match.lat, lon: match.lon } : {}) });
+      const sid = Number(info.lastInsertRowid);
+      if (solariMixed) setStationDisplayConfig(sid, { displayStyle: "solari_largo", mode: "mixed" });
+      ids.set(`new:${normalizeImportName(s.name)}`, sid);
+    }
+    if (replace) {
+      const del = db.prepare("DELETE FROM trains WHERE station_id = ? AND organization_id = ?");
+      for (const sid of new Set(ids.values())) del.run(sid, req.org.id);
+    }
+    for (const t of plan.trains) {
+      const { stationKey, stationName, operator, ...train } = t;
+      createTrain({
+        ...train,
+        station_id: ids.get(stationKey),
+        operator_id: operator ? operatorByName.get(normalizeStation(operator)) ?? null : null,
+        organization_id: req.org.id,
+      });
+    }
+  });
+  run();
+  audit(req, "trains.import", { organizationId: req.org.id, detail: { trains: plan.trains.length, replace: !!replace, createdStations: plan.missingStations } });
+  ping();
+  res.json({ ...summary, imported: plan.trains.length, createdStations: plan.missingStations });
+});
+
 // ----- seed (load demo trains) -----
 r.post("/seed-trains", orgEditor, (req, res) => {
   db.prepare("DELETE FROM trains WHERE organization_id = ?").run(req.org.id);
@@ -1270,7 +1335,7 @@ r.post("/seed-trains", orgEditor, (req, res) => {
   const opId = (name) => operators.list().find((o) => o.name === name)?.id;
   const typeId = (code) => trainTypes.list().find((t) => t.code === code)?.id;
 
-  const now = new Date();
+  const now = displayNow(getConfig());
   const hhmm = (offsetMin) => {
     const d = new Date(now.getTime() + offsetMin * 60_000);
     return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -1340,13 +1405,14 @@ r.post("/generate-random-train", orgEditor, (req, res) => {
     return "Scheduled";
   };
   const config = getConfig();
-  const clockBase = clockBaseFromConfig(config);
-  const hhmmFromOffset = (offsetMin) => hhmmFromOffsetAt(clockBase, offsetMin);
   const mode = config.mode === "arrivals" ? "arrivals" : "departures";
   const requestedStationId = req.body?.station_id != null ? Number(req.body.station_id) : null;
   const stationRow = requestedStationId != null && Number.isFinite(requestedStationId)
     ? stations.get(requestedStationId)
     : null;
+  // Hora del display (con reloj ficticio, la simulada), no la del servidor.
+  const clockBase = displayNow((stationRow && getStationDisplayConfig(stationRow.id)) || config);
+  const hhmmFromOffset = (offsetMin) => hhmmFromOffsetAt(clockBase, offsetMin);
   const station = stationRow?.name || config.station_name || "Madrid Puerta de Atocha";
   const stationConfig = stationRow ? getStationDisplayConfig(stationRow.id) : config;
   const routesAtStation = railRoutes.filter((r) => stationIndex(r.stations, station) >= 0);
@@ -1518,7 +1584,7 @@ r.post("/trains/from-route/:code", orgEditor, (req, res) => {
   const usedNumbers = new Set(existing.map(t => t.number));
 
   const hhmmNow = () => {
-    const now = new Date();
+    const now = displayNow(stationConfig);
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   };
 

@@ -240,7 +240,8 @@ export type Config = {
   /** Avisos aleatorios editados, desactivados o añadidos en este display. */
   randomAnnounceTexts?: import("./ambientAnnouncements").AmbientTexts;
   station_name: string;
-  mode: "departures" | "arrivals";
+  /** mixed: llegadas y salidas en el mismo panel (Solari largo recorrido). */
+  mode: "departures" | "arrivals" | "mixed";
   displayMode?: "single" | "multiple";
   /** Tipo de panel: "tft" (ADIF actual, por defecto), "led" (LED ámbar) o uno
    *  de los tipos recuperados del antiguo develop (ver pages/DisplayScreens). */
@@ -298,6 +299,12 @@ export type Config = {
   clockMode?: "real" | "fake";
   clockFakeTime?: string;
   clockFakeStepSeconds?: string;
+  /** Lo fija el servidor al guardar la hora ficticia (ver lib/simClock.ts). */
+  clockFakeAnchor?: string;
+  /** Pide al servidor que el reloj ficticio vuelva a arrancar desde su hora. */
+  clockFakeRestart?: boolean;
+  /** Hora real del servidor al responder. */
+  serverNow?: number;
   announce_departure?: string;
   announce_arrival?: string;
   announce_templates_map?: string;
@@ -522,6 +529,9 @@ export const api = {
     if (!response.ok) throw new Error(body?.error || `HTTP ${response.status}`);
     return body as LogoImportReport;
   },
+  /** Importa horarios desde CSV (ver backend/src/services/scheduleImport.js). */
+  importTrainsCsv: (csv: string, opts: { dryRun?: boolean; replace?: boolean; createStations?: boolean; solariMixed?: boolean } = {}): Promise<ScheduleImportReport> =>
+    json("/trains/import", { method: "POST", body: JSON.stringify({ csv, ...opts }) }),
   exportTrains: (stationId?: number) =>
     downloadBlob(
       `/trains/export${stationId != null ? `?station_id=${stationId}` : ""}`,
@@ -717,3 +727,17 @@ export const orgsApi = {
   removeMember: (id: number, userId: number) =>
     json(`/organizations/${id}/members/${userId}`, { method: "DELETE" }) as Promise<null>,
 };
+
+export interface ScheduleImportReport {
+  rows: number;
+  trains: number;
+  skippedTerminus: number;
+  stations: { name: string; station_id: number | null; trains: number; skipped: number }[];
+  missingStations: string[];
+  unknownTypes: string[];
+  canCreateStations: boolean;
+  errors: string[];
+  dryRun?: boolean;
+  imported?: number;
+  createdStations?: string[];
+}

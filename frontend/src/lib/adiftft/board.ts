@@ -17,6 +17,7 @@ import type { Train } from "../api";
 import { byServiceTime } from "../solari/railboard";
 import { plain } from "../adifled/railboard";
 import { productLabel } from "../productNames";
+import { displayNow } from "../simClock";
 
 export const ROWS = 10;
 /** Caracteres que caben en la columna del destino. */
@@ -65,7 +66,7 @@ export function remarkOf(train: Train, model: TftModel = "zaragoza"): { remark: 
   return { remark: plain(clean(train.observations)).replace(/\s+/g, " "), alert: false };
 }
 
-export function tftRows(rows: Train[], mode: "departures" | "arrivals", now: Date = new Date(), count = ROWS, model: TftModel = "zaragoza"): TftRow[] {
+export function tftRows(rows: Train[], mode: "departures" | "arrivals", now: Date = displayNow(), count = ROWS, model: TftModel = "zaragoza"): TftRow[] {
   return byServiceTime(rows, now)
     .filter((r) => r.status !== "Departed" && r.status !== "Arrived")
     .slice(0, count)

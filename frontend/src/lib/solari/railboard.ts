@@ -11,6 +11,7 @@ import { DEFAULT_ROWS } from "./geometry";
 import { cp437 } from "./svg";
 import { logoCard } from "./drum";
 import { productLabel } from "../productNames";
+import { displayNow } from "../simClock";
 
 export const ROWS = DEFAULT_ROWS.cercanias;
 const PLACE_FLAPS = 12;
@@ -137,7 +138,7 @@ export function boardFrame(
   rows: Train[],
   opts: { mode: "departures" | "arrivals" | "mixed"; station?: string | null; now?: Date; word?: CommuterWord; rows?: number },
 ): SolariFrame {
-  const now = opts.now ?? new Date();
+  const now = opts.now ?? displayNow();
   const count = rowCount(opts.rows);
   const out = byServiceTime(rows, now)
     .filter((r) => r.status !== "Cancelled" && r.status !== "Departed" && r.status !== "Arrived")
@@ -174,13 +175,15 @@ export function longDistanceCard(train: Pick<Train, "type_code" | "type_name" | 
 
 export function departuresFrame(
   rows: Train[],
-  opts: { station?: string | null; now?: Date; skip?: number; cards?: TrainCards; logoUrl?: (path: string) => string; rows?: number; arrivals?: boolean },
+  opts: { station?: string | null; now?: Date; skip?: number; cards?: TrainCards; logoUrl?: (path: string) => string; rows?: number; arrivals?: boolean; mixed?: boolean },
 ): SolariFrame {
-  const now = opts.now ?? new Date();
+  const now = opts.now ?? displayNow();
   const station = opts.station ?? "";
   const count = rowCount(opts.rows);
+  // Mixto (llegadas y salidas): un tren que termina aquí es una llegada; los demás, salidas.
+  const isArrival = (r: Train) => (opts.mixed ? same(blankDash(r.destination), station) : !!opts.arrivals);
   // Llegadas: la columna «destino» pasa a ser la procedencia y la hora, la de llegada.
-  const place = (r: Train) => (opts.arrivals ? r.origin : r.destination);
+  const place = (r: Train) => (isArrival(r) ? r.origin : r.destination);
   const out: SolariRow[] = byServiceTime(rows, now)
     .filter((r) => r.status !== "Cancelled" && r.status !== "Departed" && r.status !== "Arrived")
     .filter((r) => !same(blankDash(place(r)), station))
@@ -188,7 +191,8 @@ export function departuresFrame(
     .map((r) => ({
       t: longDistanceCard(r, opts.cards, opts.logoUrl),
       d: placeText(place(r)),
-      p: "",
+      // En mixto, la columna «por» dice si es llegada o salida.
+      p: opts.mixed ? (isArrival(r) ? "LLEGADA" : "SALIDA") : "",
       h: timeText(r.scheduled_time) || timeText(r.expected_time),
       v: platformText(r.platform),
       l: lamps(r, now),

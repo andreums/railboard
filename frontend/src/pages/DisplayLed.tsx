@@ -16,6 +16,7 @@ import { activeNotices } from "../lib/notices";
 import { isBusPlatform } from "../lib/trainOptions";
 import { isCommuterTrain, commuterLine } from "../lib/tts";
 import MegafoniaLayer from "../components/MegafoniaLayer";
+import { displayNow } from "../lib/simClock";
 
 const AMBER = "#FFB41F";
 const AMBER_DIM = "rgba(255, 180, 31, 0.16)";
@@ -177,9 +178,9 @@ function Slot({ children, width, align = "left" }: { children?: React.ReactNode;
 }
 
 function LedClock() {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => displayNow());
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
+    const id = setInterval(() => setNow(displayNow()), 1000);
     return () => clearInterval(id);
   }, []);
   const hh = String(now.getHours()).padStart(2, "0");

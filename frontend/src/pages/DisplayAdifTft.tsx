@@ -12,6 +12,7 @@ import { activeNotices } from "../lib/notices";
 import { plain } from "../lib/adifled/railboard";
 import { columnLegend, TITLES } from "../lib/adifled/labels";
 import { regionalOf } from "./DisplayAdifLed";
+import { displayNow } from "../lib/simClock";
 
 const STAGE = { w: 1920, h: 1080 };
 const HEADER = 190;
@@ -68,9 +69,9 @@ function ZaragozaTftBoard({ data }: { data: BoardData }) {
   const { rows, mode, loading, config } = data;
   const arrivals = mode === "arrivals";
   const scale = useScale();
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => displayNow());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 30000);
+    const id = window.setInterval(() => setNow(displayNow()), 30000);
     return () => window.clearInterval(id);
   }, []);
   const shown = tftRows(rows, arrivals ? "arrivals" : "departures", now);
@@ -186,9 +187,9 @@ function ModernTftBoard({ data, lang }: { data: BoardData; lang?: string | null 
   const { rows, mode, loading, config, displayLanguages } = data;
   const arrivals = mode === "arrivals";
   const scale = useScale();
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => displayNow());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
+    const id = window.setInterval(() => setNow(displayNow()), 1000);
     return () => window.clearInterval(id);
   }, []);
   const regional = regionalOf(lang ?? config?.adifRegional);

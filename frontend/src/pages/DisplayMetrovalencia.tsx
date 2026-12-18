@@ -14,6 +14,7 @@ import { activeNotices } from "../lib/notices";
 import { fileUrl } from "../lib/api";
 import { plain } from "../lib/adifled/railboard";
 import { bottomText, CELLS, clockText, dotsPath, glyph, metroRows, redRowText, rowText, scrollWindow, textStrip, type MetroType } from "../lib/metrovalencia/board";
+import { displayNow } from "../lib/simClock";
 
 export const metroTypeOf = (value: unknown): MetroType => {
   const v = String(value ?? "").trim().toLowerCase();
@@ -217,7 +218,7 @@ function RedBoard({ lines, dark, notice, offset, clock, lit = RED.lit, unlit = R
 export function MetrovalenciaBoard({ data, type: typeParam }: { data: BoardData; type?: string | null }) {
   const { rows, loading, config, displayLanguages } = data;
   const type = metroTypeOf(typeParam || config?.metroType);
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => displayNow());
   const [offset, setOffset] = useState(0);
   const notices = activeNotices(config, displayLanguages).map((n) => n.text);
   const red = type === "rojo" || type === "rojo_reloj";
@@ -238,7 +239,7 @@ export function MetrovalenciaBoard({ data, type: typeParam }: { data: BoardData;
   const dark = (i: number) => blinkOff && !!shown[i]?.approaching;
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
+    const id = window.setInterval(() => setNow(displayNow()), 1000);
     return () => window.clearInterval(id);
   }, []);
 

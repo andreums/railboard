@@ -223,6 +223,19 @@ export default function DisplayConfigPage() {
     }
   };
 
+  // Vuelve a arrancar el reloj ficticio desde la hora guardada (sin tocar cambios sin guardar).
+  const restartFakeClock = async () => {
+    if (!displayedStation) return;
+    try {
+      setError(null);
+      const saved = await api.saveStationDisplayConfig(displayedStation.id, { clockFakeRestart: true });
+      setLocalConfig((prev) => (prev ? { ...prev, clockFakeAnchor: saved.clockFakeAnchor } : prev));
+      flash(`Reloj ficticio reiniciado a las ${saved.clockFakeTime || ""}`);
+    } catch (err: any) {
+      setError(err?.message || "No se pudo reiniciar el reloj");
+    }
+  };
+
   const [genRouteCode, setGenRouteCode] = useState("");
   const generateTrain = async () => {
     if (!displayedStation) return;
@@ -655,6 +668,7 @@ export default function DisplayConfigPage() {
                 <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.mode || "departures"} onChange={(e) => update({ mode: e.target.value as Config["mode"] })}>
                   <option value="departures">Salidas</option>
                   <option value="arrivals">Llegadas</option>
+                  <option value="mixed">Llegadas y salidas</option>
                 </select>
               </div>
               <div>
@@ -1124,6 +1138,15 @@ export default function DisplayConfigPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Hora ficticia</label>
                 <input type="time" step="1" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.clockFakeTime || "12:00:00"} onChange={(e) => update({ clockFakeTime: e.target.value })} disabled={(displayedConfig?.clockMode || "real") !== "fake"} />
+                <button
+                  type="button"
+                  className="mt-1 text-xs font-semibold text-blue-900 hover:underline disabled:text-slate-400 disabled:no-underline"
+                  onClick={restartFakeClock}
+                  disabled={(displayedConfig?.clockMode || "real") !== "fake"}
+                  title="El reloj ficticio sigue corriendo aunque se recargue la pantalla. Esto lo vuelve a poner en la hora guardada (megafonía y retirada de trenes incluidas)."
+                >
+                  Reiniciar desde la hora guardada
+                </button>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Avance</label>

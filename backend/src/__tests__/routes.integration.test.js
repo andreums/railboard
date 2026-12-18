@@ -210,6 +210,50 @@ describe("Express app", () => {
     expect(res.body.error).toContain("X-Confirm");
   });
 
+  // ── Importar horarios (CSV) ──
+
+  it("POST /api/trains/import: vista previa, falta de estaciones y alta de trenes", async () => {
+    const csv = [
+      "ciclo;sentido;numero_cv;tipo_material;origen;destino;estacion;orden_parada;minuto;hora",
+      "1;ida;90;AVE;Sarrión;Jérica-Viver;Sarrión;1;0;11:00",
+      "1;ida;90;AVE;Sarrión;Jérica-Viver;Masamagrell;2;2;11:02",
+      "1;ida;90;AVE;Sarrión;Jérica-Viver;Jérica-Viver;3;4;11:04",
+    ].join("\n");
+    const post = (body) => request.post("/api/trains/import")
+      .set("Authorization", authHeader).set("X-Organization-Id", "1").send(body);
+
+    const preview = await post({ csv, dryRun: true });
+    expect(preview.status).toBe(200);
+    // Las estaciones nuevas se crean como Solari mixto: entra también la llegada al destino.
+    expect(preview.body).toMatchObject({ dryRun: true, trains: 3, skippedTerminus: 0 });
+    expect(preview.body.missingStations).toEqual(["Sarrión", "Masamagrell", "Jérica-Viver"]);
+
+    const refused = await post({ csv });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error).toMatch(/No existen/);
+
+    const done = await post({ csv, createStations: true });
+    expect(done.status).toBe(200);
+    expect(done.body.imported).toBe(3);
+
+    const stations = (await request.get("/api/stations").set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
+    const sarrion = stations.find((s) => s.name === "Sarrión");
+    const trains = (await request.get(`/api/trains?station_id=${sarrion.id}`).set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
+    expect(trains).toHaveLength(1);
+    expect(trains[0]).toMatchObject({ number: "90", scheduled_time: "11:00", destination: "Jérica-Viver", stops: ["Masamagrell"], type_code: "AVE" });
+    const jerica = stations.find((s) => s.name === "Jérica-Viver");
+    const cfg = (await request.get(`/api/stations/${jerica.id}/config`).set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
+    expect(cfg).toMatchObject({ displayStyle: "solari_largo", mode: "mixed" });
+    const arrivals = (await request.get(`/api/trains?station_id=${jerica.id}`).set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
+    expect(arrivals[0]).toMatchObject({ scheduled_time: "11:04", origin: "Sarrión", destination: "Jérica-Viver", stops: ["Masamagrell"] });
+
+    // Reemplazar no duplica.
+    const again = await post({ csv, replace: true });
+    expect(again.body.imported).toBe(3);
+    const after = (await request.get(`/api/trains?station_id=${sarrion.id}`).set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
+    expect(after).toHaveLength(1);
+  });
+
   // ── Config ──
 
   it("PUT /api/config with auth updates config", async () => {

@@ -11,8 +11,9 @@
  * proceso corre de forma continua, ningún tren se escapa de esa ventana
  * mientras el servidor esté en marcha.
  */
-import { listTrains, updateTrain, getConfig } from "../db.js";
+import { listTrains, updateTrain, getConfig, getStationDisplayConfig } from "../db.js";
 import { broadcast } from "../ws.js";
+import { displayNow } from "./simClock.js";
 
 /** Minutos tras la hora en que el tren se retira (0 = justo a su hora). */
 export const GRACE_MIN = 1;
@@ -47,12 +48,26 @@ export function hasLeft(train, now = new Date(), { graceMin = GRACE_MIN, windowM
   return Number.isFinite(since) && since >= graceMin && since <= windowMin;
 }
 
-/** Marca los trenes salidos. Devuelve cuántos ha retirado. */
-export function departDueTrains(now = new Date()) {
-  const finalStatus = getConfig()?.mode === "arrivals" ? "Arrived" : "Departed";
+/**
+ * Marca los trenes salidos. Devuelve cuántos ha retirado.
+ * Cada tren se compara con la hora de SU display: con reloj ficticio, la
+ * simulada (si no, un reloj que empieza a las 00:00 retiraría los trenes a la
+ * hora real).
+ */
+export function departDueTrains(realNow = new Date()) {
+  const global = getConfig();
+  const finalStatus = global?.mode === "arrivals" ? "Arrived" : "Departed";
+  const nowByStation = new Map();
+  const nowFor = (stationId) => {
+    if (!nowByStation.has(stationId)) {
+      const config = (stationId != null && getStationDisplayConfig(stationId)) || global;
+      nowByStation.set(stationId, displayNow(config, realNow.getTime()));
+    }
+    return nowByStation.get(stationId);
+  };
   let changed = 0;
   for (const t of listTrains()) {
-    if (hasLeft(t, now)) {
+    if (hasLeft(t, nowFor(t.station_id ?? null))) {
       updateTrain(t.id, { status: finalStatus });
       changed++;
     }

@@ -9,6 +9,7 @@ import { mpElectronicsAdif as font } from "./font";
 import { CELLS, ROWS } from "./geometry";
 import { idleText, remarkWords, type Mode, type Regional } from "./labels";
 import { productLabel } from "../productNames";
+import { displayNow } from "../simClock";
 
 export { ROWS };
 const fold = font.fold;
@@ -91,7 +92,7 @@ export function adifRow(train: Train, mode: Mode, regional: Regional = ""): Adif
 export function adifFrame(rows: Train[], opts: { mode: Mode; regional?: Regional; notices?: string[]; skip?: number; now?: Date }): AdifFrame {
   const skip = opts.skip ?? 0;
   // Por hora programada, como los paneles de paletas (ver solari/railboard.ts).
-  const out = byServiceTime(rows, opts.now ?? new Date())
+  const out = byServiceTime(rows, opts.now ?? displayNow())
     .filter((r) => r.status !== "Departed" && r.status !== "Arrived")
     .slice(skip, skip + ROWS)
     .map((r) => adifRow(r, opts.mode, opts.regional ?? ""));

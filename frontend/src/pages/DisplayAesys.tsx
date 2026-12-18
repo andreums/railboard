@@ -9,6 +9,7 @@ import BoardLoader from "../components/BoardLoader";
 import { activeNotices } from "../lib/notices";
 import { plain } from "../lib/adifled/railboard";
 import { aesysGrid, aesysStops, aesysTrain, BLUE, COLS, gridPath, ROWS, WHITE } from "../lib/aesys/board";
+import { displayNow } from "../lib/simClock";
 
 const PITCH = 1;
 const DOT = 0.72;
@@ -49,10 +50,10 @@ export function AesysBoard({ data, platform }: { data: BoardData; platform?: str
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const now = new Date();
+  const now = displayNow();
   const minute = Math.floor(now.getTime() / 15000);
   const via = platform || config?.screenPlatform || null;
-  const train = useMemo(() => aesysTrain(rows, via, new Date()), [rows, via, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  const train = useMemo(() => aesysTrain(rows, via, displayNow()), [rows, via, minute]); // eslint-disable-line react-hooks/exhaustive-deps
   const stops = useMemo(() => (train ? aesysStops(train, boardStationName || "") : []), [train, boardStationName]);
   const notice = plain(activeNotices(config, displayLanguages).map((n) => n.text).join(" - "));
   // El bloque, los rótulos y la marca, del color de la línea (el cian de la R1, el azul por defecto).

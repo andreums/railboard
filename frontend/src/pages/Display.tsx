@@ -28,6 +28,7 @@ import { isBusPlatform } from "../lib/trainOptions";
 import { Bus } from "lucide-react";
 import MegafoniaLayer from "../components/MegafoniaLayer";
 import { productLabel } from "../lib/productNames";
+import { displayNow } from "../lib/simClock";
 
 
 if (!document.getElementById("board-fonts")) {
@@ -40,7 +41,7 @@ if (!document.getElementById("board-fonts")) {
 
 function minutesUntil(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
-  const now = new Date();
+  const now = displayNow();
   const target = new Date(now);
   target.setHours(h, m, 0, 0);
   let diff = Math.round((target.getTime() - now.getTime()) / 60000);

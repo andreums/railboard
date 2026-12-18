@@ -13,6 +13,7 @@ import Marquee from "../components/board/Marquee";
 import TrainJourneyDisplay from "../components/displays/TrainJourneyDisplay";
 import { selectTrainInfoTrain } from "../components/displays/trainInfoDisplay.selector";
 import type { BoardData } from "../hooks/useBoardData";
+import { displayNow } from "../lib/simClock";
 
 export type ScreenType = "platform" | "train_info" | "clock" | "disruptions" | "bus" | "custom";
 export const SCREEN_TYPES: ScreenType[] = ["platform", "train_info", "clock", "disruptions", "bus", "custom"];
@@ -157,9 +158,9 @@ function platText(row: any, lang: Language) {
 /** Panel de uno de los tipos antiguos, alimentado por useBoardData. */
 export function ScreenBoard({ data, type }: { data: BoardData; type: ScreenType }) {
   const { config, rows: allRows, boardStationName, lang } = data;
-  const [clock, setClock] = useState(new Date());
+  const [clock, setClock] = useState(displayNow());
   useEffect(() => {
-    const interval = setInterval(() => setClock(new Date()), 1000);
+    const interval = setInterval(() => setClock(displayNow()), 1000);
     return () => clearInterval(interval);
   }, []);
   const [portrait, setPortrait] = useState(() => window.innerHeight > window.innerWidth);

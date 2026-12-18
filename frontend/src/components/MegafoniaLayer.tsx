@@ -4,9 +4,10 @@ import { Volume2, VolumeX } from "lucide-react";
 import type { BoardData } from "../hooks/useBoardData";
 import type { Train } from "../lib/api";
 import { announcementFor, announcementKey, minutesUntil, snapOf, timedAnnouncementFor, type TrainSnap } from "../lib/autoAnnounce";
-import { announceTrain, displayJingle, getAnnouncementTemplate, playJingle, getVoiceURIForLanguage, loadVoiceSettings, placeholdersToAsk, resolveDisplayLanguage, speak, stopSpeaking, type AnnouncementType } from "../lib/tts";
+import { announceTrain, displayJingle, getAnnouncementTemplate, playJingle, getVoiceURIForLanguage, loadVoiceSettings, placeholdersToAsk, resolveDisplayLanguage, sameStation, speak, stopSpeaking, type AnnouncementType } from "../lib/tts";
 
 import { ambientMessages, ambientText, nextAmbientDelayMs, normalizeMinutes, pickAmbient, type AmbientScope } from "../lib/ambientAnnouncements";
+import { displayNowMs } from "../lib/simClock";
 
 const LAST_DISPLAY_KEY = "rb-last-display";
 const isStandalone = () =>
@@ -144,24 +145,26 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
 
   /** Compara con la lectura anterior (cambios de estado) y con el reloj (5 y 1 min antes de la salida). */
   const evaluate = () => {
-    const { rows, mode } = dataRef.current;
+    const { rows, mode, boardStationName } = dataRef.current;
     const listening = unlockedRef.current && !mutedRef.current;
     const allowed = eventsRef.current;
     const nextSnaps = new Map<number, TrainSnap>();
     const nextMinutes = new Map<number, number>();
-    const nowMs = Date.now();
+    const nowMs = displayNowMs();
     for (const tr of rows as Train[]) {
       const now = snapOf(tr);
       nextSnaps.set(tr.id, now);
 
       // 1) Cambios de estado: embarque, retraso, cancelación, cambio de vía.
-      const type = announcementFor(prev.current.get(tr.id), now, mode);
+      // En un panel mixto, un tren que termina aquí se anuncia como llegada.
+      const trainMode = mode === "mixed" ? (sameStation(tr.destination, boardStationName) ? "arrivals" : "departures") : mode;
+      const type = announcementFor(prev.current.get(tr.id), now, trainMode);
       if (listening && type && allowed.includes(type === "at_platform" ? "boarding" : type)) {
         enqueue(tr, type, announcementKey(tr, type, now));
       }
 
       // 2) Cuenta atrás hacia la salida (no aplica a paneles de llegadas ni a trenes cancelados).
-      if (mode === "arrivals" || tr.status === "Cancelled") continue;
+      if (trainMode === "arrivals" || tr.status === "Cancelled") continue;
       const minutes = minutesUntil(tr.expected_time !== "—" ? tr.expected_time : tr.scheduled_time, nowMs);
       if (minutes !== null) nextMinutes.set(tr.id, minutes);
       const timed = timedAnnouncementFor(prevMinutes.current.get(tr.id), minutes);
@@ -179,11 +182,14 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
   }, [data.rows, data.mode, enabled, unlocked]);
 
   // Y cada 10 s, para que los avisos de 5 y 1 minuto suenen a su hora aunque no lleguen datos.
+  // Con reloj ficticio cada segundo: a 15 s/s, 10 s reales son 2,5 min simulados y el
+  // aviso de 1 minuto se saltaría.
+  const fakeClock = data.config?.clockMode === "fake";
   useEffect(() => {
     if (!enabled) return;
-    const id = setInterval(evaluate, 10_000);
+    const id = setInterval(evaluate, fakeClock ? 1_000 : 10_000);
     return () => clearInterval(id);
-  }, [enabled]);
+  }, [enabled, fakeClock]);
 
   if (!enabled) return null;
 

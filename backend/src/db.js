@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import { fileURLToPath } from "url";
 import path from "path";
 import { randomUUID } from "crypto";
+import { clockPatch, freshAnchor, needsAnchor } from "./services/simClock.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dbPath = process.env.DB_PATH || path.resolve(__dirname, "../data.db");
@@ -206,19 +207,26 @@ if (!hasStation) {
   }
 }
 
+const writeConfigKey = (k, v) => db.prepare(
+  "INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+).run(k, String(v));
+
 export function getConfig() {
   const rows = db.prepare("SELECT key, value FROM config").all();
-  return {
+  const config = {
     ...DEFAULT_CONFIG,
     ...Object.fromEntries(rows.map((r) => [r.key, r.value])),
   };
+  // Reloj ficticio guardado antes de existir el ancla: arranca ahora y queda fijado.
+  if (needsAnchor(config)) {
+    config.clockFakeAnchor = freshAnchor(config);
+    writeConfigKey("clockFakeAnchor", config.clockFakeAnchor);
+  }
+  return config;
 }
 
 export function setConfig(patch) {
-  const stmt = db.prepare(
-    "INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
-  );
-  for (const [k, v] of Object.entries(patch)) stmt.run(k, String(v));
+  for (const [k, v] of Object.entries(clockPatch(getConfig(), patch))) writeConfigKey(k, v);
 }
 
 function rowToTrain(r) {
@@ -634,18 +642,28 @@ export function getStationDisplayConfig(stationId) {
   if (!station) return null;
   const row = db.prepare("SELECT config_json FROM station_display_configs WHERE station_id = ?").get(stationId);
   const overrides = parseConfigJson(row?.config_json);
-  return normalizeStationDisplayConfig({
+  const config = normalizeStationDisplayConfig({
     ...getConfig(),
     ...stationDisplayConfigDefaults(station),
     ...overrides,
   });
+  // Reloj ficticio propio del display guardado sin ancla: arranca ahora y queda fijado.
+  if (needsAnchor(config)) {
+    config.clockFakeAnchor = freshAnchor(config);
+    db.prepare(`
+      INSERT INTO station_display_configs (station_id, config_json, updated_at)
+      VALUES (?, ?, datetime('now'))
+      ON CONFLICT(station_id) DO UPDATE SET config_json = excluded.config_json
+    `).run(stationId, JSON.stringify({ ...overrides, clockFakeAnchor: config.clockFakeAnchor }));
+  }
+  return config;
 }
 
 export function setStationDisplayConfig(stationId, patch) {
   const station = stations.get(stationId);
   if (!station) return null;
   const current = getStationDisplayConfig(stationId) || {};
-  const next = normalizeStationDisplayConfig({ ...current, ...(patch || {}) });
+  const next = normalizeStationDisplayConfig({ ...current, ...clockPatch(current, patch || {}) });
   const statement = db.prepare(`
     INSERT INTO station_display_configs (station_id, config_json, updated_at)
     VALUES (?, ?, datetime('now'))

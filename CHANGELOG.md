@@ -6,6 +6,18 @@ entradas se agrupan por fecha de trabajo.
 
 ---
 
+## 2026-12-18 — Reloj ficticio compartido, importación de horarios CSV y Solari de llegadas y salidas
+
+### Añadido
+- **Importar horarios (CSV)** en Admin → Trenes: una fila por tren y estación (`estacion`, `hora`, `numero`; opcionales `origen`, `destino`, `tipo`, `orden_parada`, `ciclo`, `sentido`, `via`, `observaciones`). Vista previa por estación antes de importar, opción de sustituir los trenes existentes y de **crear los displays que falten**. Las paradas salen del propio recorrido; el material sin tipo de tren conocido va a observaciones («Material: X»).
+- **Panel Solari de largo recorrido con llegadas y salidas** (modo «Llegadas y salidas»): los trenes que terminan en la estación aparecen como LLEGADA con su procedencia; los demás, como SALIDA con su destino. Los displays creados por la importación quedan así por defecto.
+- Botón **«Reiniciar desde la hora guardada»** del reloj ficticio en la configuración del display.
+
+### Corregido
+- El **reloj ficticio** solo cambiaba el reloj dibujado: la megafonía, el orden de los paneles y la retirada automática de trenes seguían la hora real. Ahora todo sigue la misma hora simulada, que fija el servidor (no vuelve a empezar al recargar la pantalla y se corrige con la hora del servidor).
+
+---
+
 ## 2026-12-15 — Megafonía al estilo ADIF, Rodalies y paneles Solari
 
 ### Añadido

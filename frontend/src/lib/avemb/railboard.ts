@@ -13,6 +13,7 @@ import type { AveFrame, AveOptions, AveRow } from "./def";
 import { CELLS, ROWS } from "./geometry";
 import { idleText, type Mode } from "./labels";
 import { productLabel } from "../productNames";
+import { displayNow } from "../simClock";
 
 export { ROWS };
 const SHOW_DELAY = 3;
@@ -81,7 +82,7 @@ export function aveFrame(
   extra: { notices?: string[]; now?: number } = {},
 ): AveFrame {
   // Por hora programada, como los paneles de paletas (ver solari/railboard.ts).
-  const out = byServiceTime(rows, extra.now !== undefined ? new Date(extra.now) : new Date())
+  const out = byServiceTime(rows, extra.now !== undefined ? new Date(extra.now) : displayNow())
     .filter((r) => r.status !== "Departed" && r.status !== "Arrived")
     .slice(0, ROWS)
     .map((r) => aveRow(r, options));

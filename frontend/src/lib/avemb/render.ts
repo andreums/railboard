@@ -30,6 +30,7 @@ import {
   type Column,
 } from './geometry';
 import { legend, title, type Face } from './labels';
+import { displayFakeDaySeconds } from '../simClock';
 
 /**
  * Drawing the board. As on MP Electronics' boards for ADIF, every panel is a
@@ -314,7 +315,7 @@ export function mount(host: Element, initial: AveOptions, env: { ticker: Ticker 
 
   // A hand-typed frame carries no time: the clock then keeps the viewer's.
   const seconds = (): number =>
-    frame.clock === undefined ? daySeconds(Date.now(), 'Europe/Madrid') : anchor.seconds + Math.min(now - anchor.at, HOLD_AFTER_MS) / 1000;
+    frame.clock === undefined ? (displayFakeDaySeconds() ?? daySeconds(Date.now(), 'Europe/Madrid')) : anchor.seconds + Math.min(now - anchor.at, HOLD_AFTER_MS) / 1000;
   const wideOffset = (): number => (options.wideScroll ? run.offset(now, frame.wide, options.wideSpeed) : 0);
   /** Columnas recorridas desde el montaje, a la velocidad de la fila de avisos. */
   const tick = (): number => (options.wideScroll ? Math.floor((now * options.wideSpeed) / 1000) : 0);

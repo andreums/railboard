@@ -22,6 +22,7 @@ import { byServiceTime } from "../solari/railboard";
 import { plain } from "../adifled/railboard";
 import { telenorma5x7 } from "../destinoteca/hardware/fonts/telenorma-5x7";
 import { telenormaCp437 } from "../destinoteca/hardware/fonts/telenorma-cp437";
+import { displayNow } from "../simClock";
 
 export type MetroType = "lcd" | "led" | "rojo" | "rojo_reloj";
 
@@ -90,7 +91,7 @@ export function destText(value: string, cells: number = FIELDS.destCells): strin
   return out || s.slice(0, cells);
 }
 
-export function metroRow(train: Train, now: Date = new Date()): MetroRow {
+export function metroRow(train: Train, now: Date = displayNow()): MetroRow {
   const scheduled = hhmm(train.scheduled_time);
   const expected = hhmm(train.expected_time);
   // El panel da la hora a la que sale el tren: la prevista, si va con retraso.
@@ -103,7 +104,7 @@ export function metroRow(train: Train, now: Date = new Date()): MetroRow {
 }
 
 /** Los dos próximos trenes que salen, por hora. */
-export function metroRows(rows: Train[], now: Date = new Date(), count: number = ROWS): MetroRow[] {
+export function metroRows(rows: Train[], now: Date = displayNow(), count: number = ROWS): MetroRow[] {
   return byServiceTime(rows, now)
     .filter((r) => r.status !== "Departed" && r.status !== "Arrived" && r.status !== "Cancelled")
     .slice(0, count)

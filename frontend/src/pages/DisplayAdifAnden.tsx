@@ -13,6 +13,7 @@ import { aesysTrain } from "../lib/aesys/board";
 import { dotsPath, scrollWindow } from "../lib/metrovalencia/board";
 import { andenModelOf, cercaniasTime, destinationText, stopsText, strip, timeText, trainText, type AndenModel } from "../lib/adifanden/board";
 import { regionalOf } from "./DisplayAdifLed";
+import { displayNow } from "../lib/simClock";
 
 const HOUSING = "#2b2f35";
 const GREEN = "#00843d";
@@ -106,10 +107,10 @@ export function AdifAndenBoard({ data, model: modelParam, platform, lang }: { da
   const { rows, loading, config, displayLanguages, boardStationName } = data;
   const model: AndenModel = andenModelOf(modelParam || config?.adifAndenModel);
   const regional = regionalOf(lang ?? config?.adifRegional ?? (model === "lleida" ? "ca" : ""));
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => displayNow());
   const [offset, setOffset] = useState(0);
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
+    const id = window.setInterval(() => setNow(displayNow()), 1000);
     let raf = 0;
     const start = performance.now();
     const step = (t: number) => {
@@ -125,7 +126,7 @@ export function AdifAndenBoard({ data, model: modelParam, platform, lang }: { da
 
   const via = platform || config?.screenPlatform || null;
   const minute = Math.floor(now.getTime() / 15000);
-  const train = useMemo(() => aesysTrain(rows, via, new Date()), [rows, via, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  const train = useMemo(() => aesysTrain(rows, via, displayNow()), [rows, via, minute]); // eslint-disable-line react-hooks/exhaustive-deps
   const notice = plain(activeNotices(config, displayLanguages).map((n) => n.text).join(" - "));
   const platformNumber = String(via || train?.platform || "").trim();
   const time = train ? (model === "cercanias" ? cercaniasTime(train, now) : timeText(train)) : "";
