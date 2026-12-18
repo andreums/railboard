@@ -10,7 +10,8 @@ entradas se agrupan por fecha de trabajo.
 
 ### Añadido
 - **Importar horarios (CSV)** en Admin → Trenes: una fila por tren y estación (`estacion`, `hora`, `numero`; opcionales `origen`, `destino`, `tipo`, `orden_parada`, `ciclo`, `sentido`, `via`, `observaciones`). Vista previa por estación antes de importar, opción de sustituir los trenes existentes y de **crear los displays que falten**. Las paradas salen del propio recorrido; el material sin tipo de tren conocido va a observaciones («Material: X»).
-- **Panel Solari de largo recorrido con llegadas y salidas** (modo «Llegadas y salidas»): los trenes que terminan en la estación aparecen como LLEGADA con su procedencia; los demás, como SALIDA con su destino. Los displays creados por la importación quedan así por defecto.
+- **Panel Solari de largo recorrido con llegadas y salidas** (modo «Llegadas y salidas»): el panel izquierdo es de SALIDAS (destino, salida) y el derecho de LLEGADAS (procedencia, llegada). En los paneles pequeños de una o dos filas, cada fila dice LLEGADA o SALIDA. Los displays creados por la importación quedan así por defecto.
+- La importación CSV puede **crear como tipos de tren los materiales** que no existan (si no, el panel muestra «TREN»).
 - Botón **«Reiniciar desde la hora guardada»** del reloj ficticio en la configuración del display.
 
 ### Corregido

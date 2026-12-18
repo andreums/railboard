@@ -40,7 +40,10 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
 /** Llegadas: «procedencia» en lugar de «destino» y «llegada» en lugar de «salida». */
 const ARRIVAL_LEGENDS = { d: "procedencia", h: "llegada" };
-/** Mixto: cada fila dice en «por» si es LLEGADA (con su procedencia) o SALIDA (con su destino). */
+/**
+ * Mixto en un panel pequeño (una o dos filas): cada fila dice en «por» si es LLEGADA o SALIDA.
+ * En la instalación de dos paneles, el izquierdo es de salidas y el derecho de llegadas.
+ */
 const MIXED_LEGENDS = { d: "destino / procedencia", p: "lleg. / sal.", h: "hora" };
 
 /** Rótulo y leyendas según el modo del display. */
@@ -104,6 +107,10 @@ function SolariLargoInstallation({ data, cards: cardsParam }: { data: BoardData;
   const reduced = usePrefersReducedMotion();
   const { rows, mode, boardStationName, loading, config } = data;
   const { arrivals, mixed, title, legends } = look(mode);
+  // Llegadas y salidas: el panel izquierdo, salidas; el derecho, llegadas (cada uno con sus
+  // rótulos y su propia lista). Si no, el segundo panel sigue con los trenes del primero.
+  const split = mixed;
+  const legendsOf = (i: number) => (split ? (i === 0 ? undefined : ARRIVAL_LEGENDS) : legends);
 
   // Columna «tren»: rotulada, como en los años 80 (por defecto), o placas con el
   // logo de cada tipo de tren, como en los 2000. ?tren=imagen|texto la cambia
@@ -111,15 +118,21 @@ function SolariLargoInstallation({ data, cards: cardsParam }: { data: BoardData;
   const cards = trainCardsOf(cardsParam || config?.solariTrainCards);
 
   const frames = useMemo(
-    () => BOARDS.map((_, i) => departuresFrame(rows, { station: boardStationName, skip: i * ROWS, cards, arrivals, mixed, logoUrl: (p) => fileUrl(p) ?? p })),
-    [rows, boardStationName, cards, arrivals, mixed],
+    () =>
+      BOARDS.map((_, i) =>
+        split
+          ? departuresFrame(rows, { station: boardStationName, cards, arrivals: i === 1, logoUrl: (p) => fileUrl(p) ?? p })
+          : departuresFrame(rows, { station: boardStationName, skip: i * ROWS, cards, arrivals, logoUrl: (p) => fileUrl(p) ?? p }),
+      ),
+    [rows, boardStationName, cards, arrivals, split],
   );
 
   useEffect(() => {
     const ticker = new FrameTicker();
-    boards.current = hosts.current.flatMap((host) =>
-      host ? [mount("largo", host, { ...DEFAULT_OPTIONS, animate: !reduced, ...(legends ? { legends } : {}) }, { ticker }, NO_PILLS)] : [],
-    );
+    boards.current = hosts.current.flatMap((host, i) => {
+      const own = legendsOf(i);
+      return host ? [mount("largo", host, { ...DEFAULT_OPTIONS, animate: !reduced, ...(own ? { legends: own } : {}) }, { ticker }, NO_PILLS)] : [];
+    });
     return () => {
       boards.current.forEach((b) => b.destroy());
       boards.current = [];
@@ -143,17 +156,23 @@ function SolariLargoInstallation({ data, cards: cardsParam }: { data: BoardData;
       >
         <svg viewBox={`0 0 ${SIZE.width} ${SIZE.height}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} aria-hidden="true">
           <rect x={0} y={0} width={SIZE.width} height={SIZE.height} fill={FRAME.fill} stroke={FRAME.edge} strokeWidth={0.6} />
-          <text
-            x={SIZE.width / 2}
-            y={(TITLE.band - TITLE.size) / 2 + TITLE.size}
-            textAnchor="middle"
-            fontFamily={PANEL_FONT}
-            fontSize={TITLE.size / CAP}
-            letterSpacing={TITLE.spacing}
-            fill={TITLE.color}
-          >
-            {title}
-          </text>
+          {(split
+            ? [{ x: BOARDS[0].x + BOARD_WIDTH / 2, text: "SALIDAS" }, { x: BOARDS[1].x + BOARD_WIDTH / 2, text: "LLEGADAS" }]
+            : [{ x: SIZE.width / 2, text: title }]
+          ).map((t) => (
+            <text
+              key={t.text}
+              x={t.x}
+              y={(TITLE.band - TITLE.size) / 2 + TITLE.size}
+              textAnchor="middle"
+              fontFamily={PANEL_FONT}
+              fontSize={TITLE.size / CAP}
+              letterSpacing={TITLE.spacing}
+              fill={TITLE.color}
+            >
+              {t.text}
+            </text>
+          ))}
           <text
             x={MAKER.x + MAKER.width - margin}
             y={MAKER.y + (MAKER.height - MAKER.size) / 2 + MAKER.size}
