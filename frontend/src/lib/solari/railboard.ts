@@ -159,16 +159,26 @@ export function boardFrame(
  * `skip` es la serie de destinoteca: en un par de paneles, el segundo sigue
  * con los trenes del primero (skip = 8).
  */
-/** La columna «tren»: rotulada (años 80) o placas con el logo del tipo (años 2000). */
-export type TrainCards = "text" | "image";
+/**
+ * La columna «tren»: rotulada (años 80), placas con el logo del tipo (años 2000) o
+ * número + tipo (maquetas: la dirección DCC y el material, «90 1900»).
+ */
+export type TrainCards = "text" | "image" | "number";
 export const trainCardsOf = (value: unknown): TrainCards => {
   const v = String(value ?? "").trim().toLowerCase();
-  return v === "image" || v === "imagen" || v === "imagenes" || v === "imágenes" ? "image" : "text";
+  if (v === "image" || v === "imagen" || v === "imagenes" || v === "imágenes") return "image";
+  if (v === "number" || v === "numero" || v === "número" || v === "cv") return "number";
+  return "text";
 };
 
-/** La tarjeta de tren de un largo recorrido: el tipo rotulado o, con imágenes, su logo si lo tiene. */
-export function longDistanceCard(train: Pick<Train, "type_code" | "type_name" | "type_logo">, cards: TrainCards = "text", logoUrl: (path: string) => string = (p) => p): string {
+/** La tarjeta de tren de un largo recorrido: el tipo rotulado, su logo si lo tiene o el número y el tipo. */
+export function longDistanceCard(train: Pick<Train, "type_code" | "type_name" | "type_logo"> & Partial<Pick<Train, "number" | "observations">>, cards: TrainCards = "text", logoUrl: (path: string) => string = (p) => p): string {
   const text = fold(productLabel(blankDash(train.type_code), blankDash(train.type_name))).trim().replace(/\s+/g, " ");
+  if (cards === "number") {
+    // Sin tipo de tren, el material que dejó la importación en observaciones (no el «Tren» genérico).
+    const material = blankDash(train.type_code) ? text : fold(/Material:\s*([^·]+)/i.exec(train.observations ?? "")?.[1] ?? "").trim();
+    return [fold(blankDash(train.number ?? "")).trim(), material].filter(Boolean).join(" ");
+  }
   const logo = blankDash(train.type_logo);
   return cards === "image" && logo ? logoCard(text, logoUrl(logo)) : text;
 }

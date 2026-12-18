@@ -248,7 +248,7 @@ export type Config = {
   /** Panel de paletas Solari: rótulo de los trenes de Cercanías. */
   solariTrainWord?: "TRANVIA" | "CERC";
   /** Salidas de largo recorrido Solari: columna «tren» rotulada o con el logo del tipo. */
-  solariTrainCards?: "text" | "image";
+  solariTrainCards?: "text" | "image" | "number";
   /** Paneles Solari: filas que se muestran (1, 2 u 8, por defecto). */
   solariRows?: number | string;
   /** Tablero LED de MP Electronics para ADIF: color de las filas. */

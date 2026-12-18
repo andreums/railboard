@@ -168,6 +168,15 @@ describe("una o dos filas, llegadas o salidas", () => {
   });
 });
 
+describe("columna «tren» con número y tipo (maquetas)", () => {
+  it("pone la CV y el material", () => {
+    expect(trainCardsOf("number")).toBe("number");
+    expect(longDistanceCard({ number: "90", type_code: "1900", type_name: "1900", type_logo: null }, "number")).toBe("90 1900");
+    // Sin tipo: el material de observaciones, no «TREN».
+    expect(longDistanceCard({ number: "26", type_code: "", type_name: "Tren", type_logo: null, observations: "Material: 269" }, "number")).toBe("26 269");
+  });
+});
+
 describe("render con filas y rótulos propios", () => {
   it("una fila es más baja que ocho, y las llegadas cambian los rótulos", () => {
     const frame = { rows: [{}] };

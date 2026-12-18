@@ -243,7 +243,7 @@ describe("Express app", () => {
     expect(trains[0]).toMatchObject({ number: "90", scheduled_time: "11:00", destination: "Jérica-Viver", stops: ["Masamagrell"], type_code: "AVE" });
     const jerica = stations.find((s) => s.name === "Jérica-Viver");
     const cfg = (await request.get(`/api/stations/${jerica.id}/config`).set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
-    expect(cfg).toMatchObject({ displayStyle: "solari_largo", mode: "mixed" });
+    expect(cfg).toMatchObject({ displayStyle: "solari_largo", mode: "mixed", solariTrainCards: "number" });
     const arrivals = (await request.get(`/api/trains?station_id=${jerica.id}`).set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
     expect(arrivals[0]).toMatchObject({ scheduled_time: "11:04", origin: "Sarrión", destination: "Jérica-Viver", stops: ["Masamagrell"] });
 

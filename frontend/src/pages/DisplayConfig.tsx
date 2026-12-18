@@ -703,6 +703,7 @@ export default function DisplayConfigPage() {
                   <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.solariTrainCards || "text"} onChange={(e) => update({ solariTrainCards: e.target.value as Config["solariTrainCards"] })}>
                     <option value="text">Texto rotulado (años 80)</option>
                     <option value="image">Imágenes: logo del tipo de tren (años 2000)</option>
+                    <option value="number">Número + tipo (maqueta: CV y material, «90 1900»)</option>
                   </select>
                 </div>
               )}

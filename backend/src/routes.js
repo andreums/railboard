@@ -1313,7 +1313,8 @@ r.post("/trains/import", orgEditor, (req, res) => {
       const match = findCatalogStation({ name: s.name });
       const info = stations.create({ name: s.name, short: s.name, organization_id: req.org.id, ...(match ? { code: match.code, lat: match.lat, lon: match.lon } : {}) });
       const sid = Number(info.lastInsertRowid);
-      if (solariMixed) setStationDisplayConfig(sid, { displayStyle: "solari_largo", mode: "mixed" });
+      // Columna «tren» con número (CV) y material, como en los horarios de maqueta.
+      if (solariMixed) setStationDisplayConfig(sid, { displayStyle: "solari_largo", mode: "mixed", solariTrainCards: "number" });
       ids.set(`new:${normalizeImportName(s.name)}`, sid);
     }
     if (replace) {
