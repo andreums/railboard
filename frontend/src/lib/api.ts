@@ -530,7 +530,7 @@ export const api = {
     return body as LogoImportReport;
   },
   /** Importa horarios desde CSV (ver backend/src/services/scheduleImport.js). */
-  importTrainsCsv: (csv: string, opts: { dryRun?: boolean; replace?: boolean; createStations?: boolean; solariMixed?: boolean } = {}): Promise<ScheduleImportReport> =>
+  importTrainsCsv: (csv: string, opts: { dryRun?: boolean; replace?: boolean; createStations?: boolean; solariMixed?: boolean; createTypes?: boolean } = {}): Promise<ScheduleImportReport> =>
     json("/trains/import", { method: "POST", body: JSON.stringify({ csv, ...opts }) }),
   exportTrains: (stationId?: number) =>
     downloadBlob(
@@ -736,8 +736,10 @@ export interface ScheduleImportReport {
   missingStations: string[];
   unknownTypes: string[];
   canCreateStations: boolean;
+  canCreateTypes: boolean;
   errors: string[];
   dryRun?: boolean;
   imported?: number;
   createdStations?: string[];
+  createdTypes?: string[];
 }

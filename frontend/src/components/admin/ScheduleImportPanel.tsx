@@ -21,6 +21,8 @@ export default function ScheduleImportPanel({ onRefresh }: Props) {
   const [createStations, setCreateStations] = useState(false);
   // Displays nuevos: Solari de largo recorrido con llegadas y salidas (modo mixto).
   const [solariMixed, setSolariMixed] = useState(true);
+  // Materiales sin tipo de tren: se crean como tipos para que el panel los muestre (si no, «TREN»).
+  const [createTypes, setCreateTypes] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const pick = async (file: File | null) => {
@@ -57,9 +59,11 @@ export default function ScheduleImportPanel({ onRefresh }: Props) {
     if (!csv || busy) return;
     setBusy(true);
     try {
-      const done = await api.importTrainsCsv(csv, { replace, createStations, solariMixed });
+      const done = await api.importTrainsCsv(csv, { replace, createStations, solariMixed, createTypes: createTypes && report?.canCreateTypes });
       await onRefresh();
-      const created = done.createdStations?.length ? ` Estaciones creadas: ${done.createdStations.join(", ")}.` : "";
+      const created =
+        (done.createdStations?.length ? ` Estaciones creadas: ${done.createdStations.join(", ")}.` : "") +
+        (done.createdTypes?.length ? ` Tipos de tren creados: ${done.createdTypes.join(", ")}.` : "");
       await noticeDialog("Horarios importados", `${done.imported} trenes en ${done.stations.length} estaciones.${created}`);
       setReport(null);
       setCsv("");
@@ -125,11 +129,21 @@ export default function ScheduleImportPanel({ onRefresh }: Props) {
               ))}
             </tbody>
           </table>
-          {report.unknownTypes.length > 0 && (
-            <p className="text-amber-800">
-              Sin tipo de tren con ese código (el material irá en observaciones): {report.unknownTypes.join(", ")}.
-            </p>
-          )}
+          {report.unknownTypes.length > 0 &&
+            (report.canCreateTypes ? (
+              <label className="flex items-start gap-2">
+                <input type="checkbox" className="mt-1" checked={createTypes} onChange={(e) => setCreateTypes(e.target.checked)} />
+                <span>
+                  Crear como tipos de tren los materiales que no existen ({report.unknownTypes.join(", ")}). Si no, el panel muestra «TREN» y
+                  el material va a observaciones.
+                </span>
+              </label>
+            ) : (
+              <p className="text-amber-800">
+                Sin tipo de tren con ese código (el panel mostrará «TREN» y el material irá en observaciones; solo un administrador de
+                plataforma puede crear tipos): {report.unknownTypes.join(", ")}.
+              </p>
+            ))}
           {report.errors.length > 0 && (
             <details className="text-red-700">
               <summary>{report.errors.length} filas con errores (se ignoran)</summary>

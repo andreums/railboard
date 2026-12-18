@@ -1252,8 +1252,11 @@ r.get("/trains/export", orgViewer, (req, res) => {
 // que no existan (solo administradores de la organización, como el alta de displays).
 // solariMixed: los displays que se crean quedan como Solari de largo recorrido con
 // llegadas y salidas (modo mixto), y sus trenes se importan con ese modo.
+// createTypes: crea un tipo de tren por cada `tipo` (material) que no exista, para que
+// el panel lo muestre (sin tipo, la columna «tren» dice «TREN»). Solo administradores de
+// plataforma, como el alta de tipos.
 r.post("/trains/import", orgEditor, (req, res) => {
-  const { csv, dryRun = false, replace = false, createStations = false, solariMixed = true } = req.body || {};
+  const { csv, dryRun = false, replace = false, createStations = false, solariMixed = true, createTypes = true } = req.body || {};
   if (typeof csv !== "string" || !csv.trim()) return res.status(400).json({ error: "Falta el contenido del CSV." });
   const { passes, errors } = readSchedule(csv);
   if (passes.length === 0) return res.status(400).json({ error: errors[0] || "El CSV no tiene trenes.", errors });
@@ -1263,8 +1266,10 @@ r.post("/trains/import", orgEditor, (req, res) => {
     const mode = getStationDisplayConfig(sid)?.mode;
     return mode === "arrivals" || mode === "mixed" ? mode : "departures";
   };
-  const plan = planImport(passes, { stations: orgStations, trainTypes: trainTypes.list(), stationModeOf, newStationMode: solariMixed ? "mixed" : "departures" });
+  const planWith = () => planImport(passes, { stations: orgStations, trainTypes: trainTypes.list(), stationModeOf, newStationMode: solariMixed ? "mixed" : "departures" });
+  let plan = planWith();
   const canCreate = roleAtLeast(req.org.role, "admin");
+  const canCreateTypes = !!req.user?.is_platform_admin;
   const summary = {
     rows: passes.length,
     trains: plan.trains.length,
@@ -1273,6 +1278,7 @@ r.post("/trains/import", orgEditor, (req, res) => {
     missingStations: plan.missingStations,
     unknownTypes: plan.unknownTypes,
     canCreateStations: canCreate,
+    canCreateTypes,
     errors,
   };
   if (dryRun) return res.json({ ...summary, dryRun: true });
@@ -1282,6 +1288,22 @@ r.post("/trains/import", orgEditor, (req, res) => {
   }
   if (plan.missingStations.length && !canCreate) {
     return res.status(403).json({ ...summary, error: "Solo un administrador de la organización puede crear estaciones." });
+  }
+
+  // Tipos de tren para los materiales que no existen; el plan se rehace para usarlos.
+  const createdTypes = [];
+  if (createTypes && canCreateTypes && plan.unknownTypes.length) {
+    for (const material of plan.unknownTypes) {
+      const code = material.trim().slice(0, 40);
+      if (!code || trainTypes.list().some((t) => normalizeImportName(t.code) === normalizeImportName(code))) continue;
+      trainTypes.create({ code, name: code, color: "#7c1d2e" });
+      createdTypes.push(code);
+    }
+    if (createdTypes.length) {
+      ensureTypeIcons();
+      ensureProductLogos();
+      plan = planWith();
+    }
   }
 
   const operatorByName = new Map(operators.list().map((o) => [normalizeStation(o.name), o.id]));
@@ -1309,9 +1331,9 @@ r.post("/trains/import", orgEditor, (req, res) => {
     }
   });
   run();
-  audit(req, "trains.import", { organizationId: req.org.id, detail: { trains: plan.trains.length, replace: !!replace, createdStations: plan.missingStations } });
+  audit(req, "trains.import", { organizationId: req.org.id, detail: { trains: plan.trains.length, replace: !!replace, createdStations: plan.missingStations, createdTypes } });
   ping();
-  res.json({ ...summary, imported: plan.trains.length, createdStations: plan.missingStations });
+  res.json({ ...summary, unknownTypes: plan.unknownTypes, imported: plan.trains.length, createdStations: plan.missingStations, createdTypes });
 });
 
 // ----- seed (load demo trains) -----

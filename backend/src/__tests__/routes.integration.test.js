@@ -252,6 +252,15 @@ describe("Express app", () => {
     expect(again.body.imported).toBe(3);
     const after = (await request.get(`/api/trains?station_id=${sarrion.id}`).set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
     expect(after).toHaveLength(1);
+
+    // Un material sin tipo de tren: se crea el tipo y el tren lo lleva (no sale «TREN»).
+    const br = csv.replace(/;AVE;/g, ";BR110;");
+    expect((await post({ csv: br, dryRun: true })).body.unknownTypes).toEqual(["BR110"]);
+    const withType = await post({ csv: br, replace: true });
+    expect(withType.body.createdTypes).toEqual(["BR110"]);
+    expect(withType.body.unknownTypes).toEqual([]);
+    const typed = (await request.get(`/api/trains?station_id=${sarrion.id}`).set("Authorization", authHeader).set("X-Organization-Id", "1")).body;
+    expect(typed[0]).toMatchObject({ type_code: "BR110", observations: "" });
   });
 
   // ── Config ──
