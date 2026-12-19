@@ -210,6 +210,42 @@ describe("Express app", () => {
     expect(res.body.error).toContain("X-Confirm");
   });
 
+  // ── Mando del reloj de maqueta ──
+
+  it("POST /api/clock/control: iniciar, pausar y reiniciar todos los displays con reloj ficticio", async () => {
+    const auth = (r) => r.set("Authorization", authHeader).set("X-Organization-Id", "1");
+    // POST /api/stations devuelve la lista entera: se buscan por nombre.
+    const make = async (name) => ({ body: (await auth(request.post("/api/stations")).send({ name })).body.find((st) => st.name === name) });
+    const created = await make("Reloj A");
+    const other = await make("Reloj B");
+    const real = await make("Reloj C");
+    for (const st of [created.body, other.body]) {
+      await auth(request.put(`/api/stations/${st.id}/config`)).send({ clockMode: "fake", clockFakeTime: "00:00:00", clockFakeStepSeconds: "1" });
+    }
+    await auth(request.put(`/api/stations/${real.body.id}/config`)).send({ clockMode: "real" });
+    const tr = await auth(request.post("/api/trains")).send({ number: "90", origin: "X", destination: "Y", stops: [], scheduled_time: "00:01", expected_time: "00:01", station_id: other.body.id });
+
+    const start = await auth(request.post("/api/clock/control")).send({ action: "start", stationId: created.body.id });
+    expect(start.status).toBe(200);
+    expect(start.body.clockFakeAnchor).toMatch(/@run$/);
+    expect(start.body.displays).toEqual(expect.arrayContaining(["Reloj A", "Reloj B"]));
+    expect(start.body.displays).not.toContain("Reloj C");
+    const a = (await auth(request.get(`/api/stations/${created.body.id}/config`))).body;
+    const b = (await auth(request.get(`/api/stations/${other.body.id}/config`))).body;
+    expect(a.clockFakeAnchor).toBe(start.body.clockFakeAnchor);
+    expect(b.clockFakeAnchor).toBe(start.body.clockFakeAnchor);
+    expect((await auth(request.get(`/api/stations/${real.body.id}/config`))).body.clockMode).toBe("real");
+
+    await auth(request.put(`/api/trains/${tr.body.id}`)).send({ status: "Departed" });
+    const restart = await auth(request.post("/api/clock/control")).send({ action: "restart", stationId: created.body.id });
+    expect(restart.body.clockFakeAnchor).toMatch(/@00:00:00@1@00:00:00@pause$/);
+    expect(restart.body.reactivated).toBeGreaterThanOrEqual(1);
+    const back = await auth(request.get("/api/trains"));
+    expect(back.body.find((t) => t.id === tr.body.id).status).toBe("Scheduled");
+
+    expect((await auth(request.post("/api/clock/control")).send({ action: "boom" })).status).toBe(400);
+  });
+
   // ── Importar horarios (CSV) ──
 
   it("POST /api/trains/import: vista previa, falta de estaciones y alta de trenes", async () => {

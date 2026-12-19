@@ -28,7 +28,7 @@ import { stationCatalog, findCatalogStation } from "./services/stationCatalog.js
 import { listOfflineVoices, synthesize, TtsError } from "./services/offlineTts.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
-import { displayNow } from "./services/simClock.js";
+import { displayNow, clockControl, isFake } from "./services/simClock.js";
 import { readSchedule, planImport, norm as normalizeImportName } from "./services/scheduleImport.js";
 import { fileTypeFromBuffer } from "file-type";
 import fs from "fs/promises";
@@ -38,7 +38,7 @@ import {
   listTrains, createTrain, updateTrain, deleteTrain, getTrain,
   addMinutes,
   operators, trainTypes, places, stations, trainIcons, countStations,
-  getStationDisplayConfig, setStationDisplayConfig, listStationDisplayConfigs, JINGLE_SLOTS,
+  getStationDisplayConfig, setStationDisplayConfig, listStationDisplayConfigs, JINGLE_SLOTS, setStationClock, reactivateTrains,
   services, serviceStops, serviceEvents,
   stationIdFromRef, stationIdFromUuid,
 } from "./db.js";
@@ -798,6 +798,35 @@ r.put("/stations/:id/config", orgEditor, (req, res) => {
   if (!config) return res.status(404).json({ error: "Station not found" });
   ping();
   res.json(withServerNow(config));
+});
+
+/**
+ * Mando del reloj de maqueta: Iniciar / Pausar / Reiniciar a la vez en todos los
+ * displays de la organización con reloj ficticio (así van sincronizados).
+ * body: { action: "start"|"pause"|"restart", stationId?, time?, step? }
+ *   stationId: display de referencia (su hora fijada, avance y la hora que marca).
+ * Reiniciar vuelve a la hora fijada, parado, y recupera los trenes ya salidos.
+ */
+r.post("/clock/control", orgEditor, (req, res) => {
+  const action = String(req.body?.action || "");
+  if (!["start", "pause", "restart"].includes(action)) return res.status(400).json({ error: "Acción no válida (start, pause o restart)." });
+  const own = stationsFor(req);
+  const withConfig = own.map((st) => ({ st, config: getStationDisplayConfig(st.id) }));
+  const refId = req.body?.stationId != null ? stationIdFromRef(String(req.body.stationId)) : null;
+  const ref = withConfig.find(({ st }) => st.id === refId) ?? withConfig.find(({ config }) => isFake(config));
+  const targets = withConfig.filter(({ st, config }) => isFake(config) || st.id === ref?.st.id);
+  if (!targets.length) return res.status(400).json({ error: "Ningún display tiene el reloj ficticio activado." });
+  const time = req.body?.time ? String(req.body.time) : undefined;
+  const step = req.body?.step != null && req.body.step !== "" ? req.body.step : undefined;
+  const fields = clockControl(action, { reference: ref?.config ?? null, time, step });
+  let reactivated = 0;
+  db.transaction(() => {
+    for (const { st } of targets) setStationClock(st.id, fields);
+    if (action === "restart") reactivated = reactivateTrains(targets.map(({ st }) => st.id));
+  })();
+  audit(req, `clock.${action}`, { organizationId: req.org.id, detail: `${fields.clockFakeAnchor} · ${targets.length} displays` });
+  ping();
+  res.json({ ...fields, serverNow: Date.now(), displays: targets.map(({ st }) => st.name), reactivated });
 });
 
 // ----- jingles / audios de pre-anuncio por display -----

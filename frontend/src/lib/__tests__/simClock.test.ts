@@ -24,6 +24,31 @@ describe("simClock", () => {
     expect(hhmm(displayNow())).toBe("11:00");
   });
 
+  it("parado no avanza, aunque la página lleve tiempo abierta", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 18, 16, 30, 0));
+    setDisplayClock({ clockMode: "fake", clockFakeTime: "00:00:00", clockFakeStepSeconds: "1", clockFakeAnchor: `${Date.now()}@00:00:00@1@00:00:00@pause`, serverNow: Date.now() });
+    vi.advanceTimersByTime(9 * 60_000);
+    expect(hhmm(displayNow())).toBe("00:00");
+    expect(displayFakeDaySeconds()).toBe(0);
+  });
+
+  it("en marcha cuenta desde el ancla", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 18, 16, 30, 0));
+    setDisplayClock({ clockMode: "fake", clockFakeTime: "00:00:00", clockFakeStepSeconds: "1", clockFakeAnchor: `${Date.now()}@00:00:00@1@00:00:00@run`, serverNow: Date.now() });
+    vi.advanceTimersByTime(9 * 60_000);
+    expect(hhmm(displayNow())).toBe("00:09");
+  });
+
+  it("sin ancla no cuenta los minutos que lleva conectado el navegador", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 18, 16, 30, 0));
+    setDisplayClock({ clockMode: "fake", clockFakeTime: "00:00:00", clockFakeStepSeconds: "1" });
+    vi.advanceTimersByTime(9 * 60_000);
+    expect(hhmm(displayNow())).toBe("00:00");
+  });
+
   it("corrige el desfase del dispositivo con la hora del servidor", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 18, 16, 30, 0));

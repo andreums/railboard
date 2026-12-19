@@ -43,27 +43,32 @@ const secondsOf = (hhmmss?: string): number => {
 export const isFakeClock = (config?: ClockConfig | null): boolean => config?.clockMode === "fake";
 
 /**
- * Ancla válida para la hora fijada y el avance actuales: { at, base } (instante
- * real y segundos simulados en ese instante). Formato:
- * "<ms>@<hora en el ancla>@<avance>@<hora fijada>"; las anclas antiguas de tres
- * campos empiezan en la propia hora fijada.
+ * Ancla válida para la hora fijada y el avance actuales: { at, base, running }
+ * (instante real, segundos simulados en ese instante y si el reloj anda). Formato:
+ * "<ms>@<hora en el ancla>@<avance>@<hora fijada>@<run|pause>"; las anclas sin
+ * estado están en marcha y las de tres campos empiezan en la propia hora fijada.
  */
-export function readAnchor(config?: ClockConfig | null): { at: number; base: number } | null {
-  const [ms, base, step, start = base] = String(config?.clockFakeAnchor ?? "").split("@");
+export function readAnchor(config?: ClockConfig | null): { at: number; base: number; running: boolean } | null {
+  const [ms, base, step, start = base, state = "run"] = String(config?.clockFakeAnchor ?? "").split("@");
   const at = Number(ms);
   if (!ms || !Number.isFinite(at) || !base) return null;
   if (normalizeFakeTime(start) !== normalizeFakeTime(config?.clockFakeTime)) return null;
   if (normalizeStep(step) !== normalizeStep(config?.clockFakeStepSeconds)) return null;
-  return { at, base: secondsOf(base) };
+  return { at, base: secondsOf(base), running: state !== "pause" };
 }
+
+/** ¿Está en marcha el reloj ficticio? (sin ancla, como en el servidor: parado) */
+export const isClockRunning = (config?: ClockConfig | null): boolean => isFakeClock(config) && (readAnchor(config)?.running ?? false);
 
 /**
  * Segundos del día del reloj ficticio en el instante real `realMs`.
- * Sin ancla válida (p. ej. una vista previa sin guardar) cuenta desde `fallbackAnchor`.
+ * Parado, o sin ancla válida (p. ej. una vista previa sin guardar), marca la hora
+ * del ancla / la fijada: nunca cuenta el tiempo que lleva abierta la página.
  */
-export function fakeSecondsOfDay(config: ClockConfig, realMs: number, fallbackAnchor = realMs): number {
-  const anchor = readAnchor(config) ?? { at: fallbackAnchor, base: secondsOf(config.clockFakeTime) };
-  const s = anchor.base + ((realMs - anchor.at) / 1000) * normalizeStep(config.clockFakeStepSeconds);
+export function fakeSecondsOfDay(config: ClockConfig, realMs: number, _fallbackAnchor?: number): number {
+  const anchor = readAnchor(config) ?? { at: realMs, base: secondsOf(config.clockFakeTime), running: false };
+  const elapsed = anchor.running ? ((realMs - anchor.at) / 1000) * normalizeStep(config.clockFakeStepSeconds) : 0;
+  const s = anchor.base + elapsed;
   return ((s % DAY) + DAY) % DAY;
 }
 

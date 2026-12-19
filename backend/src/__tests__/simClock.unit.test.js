@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import path from "path";
 import fs from "fs";
 import os from "os";
-import { clockPatch, displayNow, fakeSecondsOfDay, needsAnchor, normalizeFakeTime } from "../services/simClock.js";
+import { clockPatch, clockControl, displayNow, fakeSecondsOfDay, isRunning, needsAnchor, normalizeFakeTime } from "../services/simClock.js";
 
 const T0 = new Date(2026, 11, 18, 16, 30, 0, 0).getTime(); // hora real: 16:30
 const hhmm = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -43,10 +43,13 @@ describe("reloj ficticio", () => {
 });
 
 describe("clockPatch", () => {
-  it("arranca el reloj al pasar a ficticio", () => {
+  it("al pasar a ficticio queda parado en la hora fijada (no cuenta mientras se abren los paneles)", () => {
     const out = clockPatch({ clockMode: "real" }, { clockMode: "fake", clockFakeTime: "00:00" }, T0);
     expect(out.clockFakeTime).toBe("00:00:00");
-    expect(out.clockFakeAnchor).toBe(`${T0}@00:00:00@1@00:00:00`);
+    expect(out.clockFakeAnchor).toBe(`${T0}@00:00:00@1@00:00:00@pause`);
+    const c = { clockMode: "fake", clockFakeTime: "00:00:00", ...out };
+    expect(isRunning(c)).toBe(false);
+    expect(hhmm(displayNow(c, T0 + 9 * 60_000))).toBe("00:00");
   });
 
   it("no toca el reloj al guardar otros campos (aunque se reenvíe toda la configuración)", () => {
@@ -58,7 +61,7 @@ describe("clockPatch", () => {
 
   it("al cambiar la hora vuelve a arrancar desde ella", () => {
     const out = clockPatch(fake("00:00:00"), { clockFakeTime: "11:00:00" }, T0 + 60_000);
-    expect(out.clockFakeAnchor).toBe(`${T0 + 60_000}@11:00:00@1@11:00:00`);
+    expect(out.clockFakeAnchor).toBe(`${T0 + 60_000}@11:00:00@1@11:00:00@pause`);
   });
 
   it("al cambiar solo el avance sigue desde la hora que marca, sin tocar la hora fijada", () => {
@@ -78,6 +81,45 @@ describe("clockPatch", () => {
     const out = clockPatch(fake("11:00:00"), { clockFakeRestart: true }, T0 + 3600_000);
     expect(out.clockFakeRestart).toBeUndefined();
     expect(fakeSecondsOfDay({ clockMode: "fake", clockFakeTime: "11:00:00", ...out }, T0 + 3600_000)).toBe(11 * 3600);
+  });
+});
+
+describe("mando del reloj (Iniciar / Pausar / Reiniciar)", () => {
+  const set = (time = "00:00:00", step = "1") => ({ clockMode: "fake", clockFakeTime: time, clockFakeStepSeconds: step });
+
+  it("parado, la hora no cambia con el tiempo", () => {
+    const c = { ...set(), ...clockControl("pause", { reference: null, time: "00:00:00" }, T0) };
+    expect(fakeSecondsOfDay(c, T0)).toBe(0);
+    expect(fakeSecondsOfDay(c, T0 + 3600_000)).toBe(0);
+  });
+
+  it("Iniciar cuenta desde la hora que marcaba", () => {
+    const paused = { ...set(), ...clockControl("restart", { reference: null, time: "00:00:00" }, T0) };
+    const running = { ...paused, ...clockControl("start", { reference: paused }, T0 + 5 * 60_000) };
+    expect(isRunning(running)).toBe(true);
+    expect(hhmm(displayNow(running, T0 + 5 * 60_000))).toBe("00:00");
+    expect(hhmm(displayNow(running, T0 + 7 * 60_000))).toBe("00:02");
+  });
+
+  it("Pausar lo deja en la hora que marca y Reiniciar vuelve a la fijada, parado", () => {
+    const running = { ...set("10:00:00"), ...clockControl("start", { reference: null, time: "10:00:00" }, T0) };
+    const paused = { ...running, ...clockControl("pause", { reference: running }, T0 + 30 * 60_000) };
+    expect(isRunning(paused)).toBe(false);
+    expect(hhmm(displayNow(paused, T0 + 90 * 60_000))).toBe("10:30");
+    const again = { ...paused, ...clockControl("start", { reference: paused }, T0 + 90 * 60_000) };
+    expect(hhmm(displayNow(again, T0 + 95 * 60_000))).toBe("10:35");
+    const restarted = { ...again, ...clockControl("restart", { reference: again }, T0 + 100 * 60_000) };
+    expect(isRunning(restarted)).toBe(false);
+    expect(hhmm(displayNow(restarted, T0 + 200 * 60_000))).toBe("10:00");
+  });
+
+  it("con avance x10, Iniciar respeta el avance", () => {
+    const c = { ...set("17:00:00", "10"), ...clockControl("start", { reference: null, time: "17:00:00", step: "10" }, T0) };
+    expect(hhmm(displayNow(c, T0 + 6 * 60_000))).toBe("18:00");
+  });
+
+  it("un ancla antigua (sin estado) sigue en marcha tras actualizar", () => {
+    expect(isRunning(fake("00:00:00"))).toBe(true);
   });
 });
 
@@ -103,17 +145,20 @@ describe("configuración guardada y retirada de trenes", () => {
     const { stations, setStationDisplayConfig, getStationDisplayConfig } = dbModule;
     const sid = stations.list()[0].id;
     const saved = setStationDisplayConfig(sid, { clockMode: "fake", clockFakeTime: "00:00:00", clockFakeStepSeconds: "1" });
-    expect(saved.clockFakeAnchor).toMatch(/^\d+@00:00:00@1@00:00:00$/);
+    expect(saved.clockFakeAnchor).toMatch(/^\d+@00:00:00@1@00:00:00@pause$/);
     const again = setStationDisplayConfig(sid, { ...saved, footerText: "x" });
     expect(again.clockFakeAnchor).toBe(saved.clockFakeAnchor);
     expect(getStationDisplayConfig(sid).clockFakeAnchor).toBe(saved.clockFakeAnchor);
   });
 
   it("retira el tren de las 11:00 cuando el reloj ficticio pasa de las 11:00, no por la hora real", () => {
-    const { stations, setStationDisplayConfig, createTrain, getTrain } = dbModule;
+    const { stations, setStationDisplayConfig, getStationDisplayConfig, setStationClock, createTrain, getTrain } = dbModule;
     const sid = stations.list()[0].id;
     const start = Date.now();
     setStationDisplayConfig(sid, { clockMode: "fake", clockFakeTime: "10:58:00", clockFakeStepSeconds: "1" });
+    // Parado no retira nada aunque pase el tiempo real.
+    autoDepart.departDueTrains(new Date(start + 60 * 60_000));
+    setStationClock(sid, clockControl("start", { reference: getStationDisplayConfig(sid) }, start));
     const t = createTrain({
       number: "90", origin: "Sarrión", destination: "Jérica-Viver", stops: [],
       scheduled_time: "11:00", expected_time: "11:00", station_id: sid,
@@ -139,7 +184,7 @@ describe("arranque con un reloj ficticio guardado antes de existir el ancla", ()
     process.env.DB_PATH = dbPath;
     try {
       const mod = await import("../db.js");
-      expect(mod.getConfig().clockFakeAnchor).toMatch(/^\d+@00:00:00@1@00:00:00$/);
+      expect(mod.getConfig().clockFakeAnchor).toMatch(/^\d+@00:00:00@1@00:00:00@pause$/);
     } finally {
       delete process.env.DB_PATH;
       for (const f of [dbPath, dbPath + "-wal", dbPath + "-shm"]) try { fs.unlinkSync(f); } catch { /* ignore */ }

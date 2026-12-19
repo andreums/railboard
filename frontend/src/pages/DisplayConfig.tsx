@@ -9,6 +9,7 @@ import { loadOfflineVoices } from "../lib/offlineVoices";
 import VoiceOptions from "../components/admin/VoiceOptions";
 import RoutePicker from "../components/admin/RoutePicker";
 import { handleImgError } from "../lib/svgPlaceholder";
+import { isClockRunning } from "../lib/simClock";
 import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
 import { fetchRegions } from "../services/routeApi";
 import AdminShell, { adminRootClass, useAdminTheme } from "../components/admin/AdminShell";
@@ -223,16 +224,19 @@ export default function DisplayConfigPage() {
     }
   };
 
-  // Vuelve a arrancar el reloj ficticio desde la hora guardada (sin tocar cambios sin guardar).
-  const restartFakeClock = async () => {
+  // Mando del reloj de maqueta: actúa a la vez en todos los displays con reloj ficticio
+  // de la organización (con la hora fijada y el avance guardados de este display).
+  const controlClock = async (action: "start" | "pause" | "restart") => {
     if (!displayedStation) return;
     try {
       setError(null);
-      const saved = await api.saveStationDisplayConfig(displayedStation.id, { clockFakeRestart: true });
-      setLocalConfig((prev) => (prev ? { ...prev, clockFakeAnchor: saved.clockFakeAnchor } : prev));
-      flash(`Reloj ficticio reiniciado a las ${saved.clockFakeTime || ""}`);
+      const out = await api.clockControl(action, { stationId: displayedStation.id });
+      setLocalConfig((prev) => (prev ? { ...prev, clockMode: "fake", clockFakeAnchor: out.clockFakeAnchor, clockFakeTime: out.clockFakeTime } : prev));
+      const verb = action === "start" ? "en marcha" : action === "pause" ? "parado" : `reiniciado a las ${out.clockFakeTime}, parado`;
+      const extra = action === "restart" && out.reactivated ? ` · ${out.reactivated} trenes vuelven a «Programado»` : "";
+      flash(`Reloj ${verb} en ${out.displays.length} display${out.displays.length === 1 ? "" : "s"}: ${out.displays.join(", ")}${extra}`);
     } catch (err: any) {
-      setError(err?.message || "No se pudo reiniciar el reloj");
+      setError(err?.message || "No se pudo cambiar el reloj");
     }
   };
 
@@ -1154,15 +1158,31 @@ export default function DisplayConfigPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Hora ficticia</label>
                 <input type="time" step="1" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={displayedConfig?.clockFakeTime || "12:00:00"} onChange={(e) => update({ clockFakeTime: e.target.value })} disabled={(displayedConfig?.clockMode || "real") !== "fake"} />
-                <button
-                  type="button"
-                  className="mt-1 text-xs font-semibold text-blue-900 hover:underline disabled:text-slate-400 disabled:no-underline"
-                  onClick={restartFakeClock}
-                  disabled={(displayedConfig?.clockMode || "real") !== "fake"}
-                  title="El reloj ficticio sigue corriendo aunque se recargue la pantalla. Esto lo vuelve a poner en la hora guardada (megafonía y retirada de trenes incluidas)."
-                >
-                  Reiniciar desde la hora guardada
-                </button>
+                {(displayedConfig?.clockMode || "real") === "fake" && (
+                  <div className="mt-2">
+                    <p className="text-xs text-slate-600">
+                      {isClockRunning(displayedConfig) ? "● En marcha" : "■ Parado"} · al fijar la hora el reloj queda parado.
+                      Los botones mueven a la vez todos los displays con reloj ficticio (guarda antes la hora).
+                    </p>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {([
+                        ["start", "▶ Iniciar"],
+                        ["pause", "⏸ Pausar"],
+                        ["restart", "⟲ Reiniciar"],
+                      ] as const).map(([action, label]) => (
+                        <button
+                          key={action}
+                          type="button"
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-blue-900 hover:bg-slate-50"
+                          onClick={() => controlClock(action)}
+                          title={action === "restart" ? "Vuelve a la hora fijada, parado, y pone otra vez como «Programado» los trenes salidos" : undefined}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Avance</label>

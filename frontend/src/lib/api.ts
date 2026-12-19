@@ -532,6 +532,12 @@ export const api = {
     return body as LogoImportReport;
   },
   /** Importa horarios desde CSV (ver backend/src/services/scheduleImport.js). */
+  /**
+   * Mando del reloj de maqueta: Iniciar / Pausar / Reiniciar a la vez en todos los
+   * displays de la organización con reloj ficticio.
+   */
+  clockControl: (action: "start" | "pause" | "restart", opts: { stationId?: number; time?: string; step?: string } = {}): Promise<{ clockFakeAnchor: string; clockFakeTime: string; displays: string[]; reactivated: number; serverNow: number }> =>
+    json("/clock/control", { method: "POST", body: JSON.stringify({ action, ...opts }) }),
   importTrainsCsv: (csv: string, opts: { dryRun?: boolean; replace?: boolean; createStations?: boolean; solariMixed?: boolean; createTypes?: boolean } = {}): Promise<ScheduleImportReport> =>
     json("/trains/import", { method: "POST", body: JSON.stringify({ csv, ...opts }) }),
   exportTrains: (stationId?: number) =>

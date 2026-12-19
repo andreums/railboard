@@ -678,6 +678,28 @@ export function setStationDisplayConfig(stationId, patch) {
   return getStationDisplayConfig(stationId);
 }
 
+/**
+ * Escribe los campos del reloj tal cual (sin clockPatch: el mando del reloj ya
+ * trae el ancla calculada, en marcha o parada).
+ */
+export function setStationClock(stationId, fields) {
+  const row = db.prepare("SELECT config_json FROM station_display_configs WHERE station_id = ?").get(stationId);
+  const overrides = parseConfigJson(row?.config_json);
+  db.prepare(`
+    INSERT INTO station_display_configs (station_id, config_json, updated_at)
+    VALUES (?, ?, datetime('now'))
+    ON CONFLICT(station_id) DO UPDATE SET config_json = excluded.config_json, updated_at = excluded.updated_at
+  `).run(stationId, JSON.stringify({ ...overrides, ...fields }));
+}
+
+/** Vuelve a «Programado» los trenes salidos/llegados de esos displays (al reiniciar el reloj). */
+export function reactivateTrains(stationIds) {
+  const ids = stationIds.filter((n) => Number.isInteger(n));
+  if (!ids.length) return 0;
+  return db.prepare(`UPDATE trains SET status = 'Scheduled' WHERE status IN ('Departed', 'Arrived') AND station_id IN (${ids.map(() => "?").join(",")})`)
+    .run(...ids).changes;
+}
+
 export function listStationDisplayConfigs() {
   const allStations = stations.list();
   return allStations.map((station) => ({
