@@ -16,5 +16,12 @@ Cambios respecto al original:
 - `replicas/page-iberica-vestibulo/presenter.ts`: la fila LED muestra los
   avisos del display.
 
+Añadido después (destinoteca `5dbf194`, 15/12/2026): el teleindicador de andén
+de MP Electronics para ADIF con reloj de agujas (`replicas/mp-electronics-adif-anden`,
+con `festina-adif`, `clock-hands.ts` y lo que usan de `mp-electronics-adif`).
+Cambios: la esfera no lleva la marca de Festina ni la de MP Electronics, el
+cartel no lleva la placa de MP Electronics y `mp-electronics-adif/adif-logo.ts`
+no dibuja el logotipo de ADIF (marcas registradas).
+
 `railboard.ts` (propio de railboard) traduce los trenes de railboard al modelo
 de datos de destinoteca (`BoardSnapshot`).

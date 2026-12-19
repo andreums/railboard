@@ -767,8 +767,17 @@ export default function DisplayConfigPage() {
                   <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Modelo de indicador</label>
                   <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.adifAndenModel || "cercanias"} onChange={(e) => update({ adifAndenModel: e.target.value as Config["adifAndenModel"] })}>
                     <option value="cercanias">Cercanías Madrid: naranja, con los minutos que faltan</option>
-                    <option value="lleida">Lleida: reloj de agujas, ámbar y paradas en rojo</option>
+                    <option value="lleida">MP Electronics con reloj de agujas (Barcelona Sants, Lleida, Alcázar)</option>
                   </select>
+                  {displayedConfig?.adifAndenModel === "lleida" && (
+                    <>
+                      <label className="mt-3 block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Lado de la vía</label>
+                      <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.adifAndenSide || "left"} onChange={(e) => update({ adifAndenSide: e.target.value as Config["adifAndenSide"] })}>
+                        <option value="left">Vía y franja verde a la izquierda, reloj a la derecha</option>
+                        <option value="right">Reloj a la izquierda, vía y franja verde a la derecha</option>
+                      </select>
+                    </>
+                  )}
                   <label className="mt-3 block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Rótulos en otra lengua</label>
                   <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none" value={displayedConfig?.adifRegional ?? ""} onChange={(e) => update({ adifRegional: e.target.value as Config["adifRegional"] })}>
                     <option value="">Solo castellano e inglés</option>

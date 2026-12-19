@@ -14,6 +14,8 @@ import { dotsPath, scrollWindow } from "../lib/metrovalencia/board";
 import { andenModelOf, cercaniasTime, destinationText, stopsText, strip, timeText, trainText, type AndenModel } from "../lib/adifanden/board";
 import { regionalOf } from "./DisplayAdifLed";
 import { displayNow } from "../lib/simClock";
+import { ReplicaBoard } from "./DisplayPageIberica";
+import { andenMpReloj } from "../lib/destinoteca/replicas/mp-electronics-adif-anden/def";
 
 const HOUSING = "#2b2f35";
 const GREEN = "#00843d";
@@ -104,9 +106,30 @@ function AnalogClock({ cx, cy, r, now }: { cx: number; cy: number; r: number; no
 }
 
 export function AdifAndenBoard({ data, model: modelParam, platform, lang }: { data: BoardData; model?: string | null; platform?: string | null; lang?: string | null }) {
+  const model: AndenModel = andenModelOf(modelParam || data.config?.adifAndenModel);
+  // El de reloj de agujas (Lleida, Barcelona Sants, Alcázar): la réplica de destinoteca.
+  if (model === "lleida") return <MpRelojBoard data={data} platform={platform} lang={lang} />;
+  return <CercaniasBoard data={data} model={model} platform={platform} lang={lang} />;
+}
+
+/**
+ * Teleindicador de andén de MP Electronics para ADIF con reloj de agujas
+ * (destinoteca, «mp-electronics-adif-anden-reloj»): vía y franja verde a un
+ * lado, reloj al otro; el reloj marca la hora del display.
+ */
+function MpRelojBoard({ data, platform, lang }: { data: BoardData; platform?: string | null; lang?: string | null }) {
+  const { config } = data;
+  const overrides = {
+    side: config?.adifAndenSide === "right" ? "right" : "left",
+    regional: regionalOf(lang ?? config?.adifRegional ?? ""),
+    dial: "festina",
+  };
+  return <ReplicaBoard data={data} def={andenMpReloj} platform={platform} overrides={overrides} />;
+}
+
+function CercaniasBoard({ data, model, platform, lang }: { data: BoardData; model: AndenModel; platform?: string | null; lang?: string | null }) {
   const { rows, loading, config, displayLanguages, boardStationName } = data;
-  const model: AndenModel = andenModelOf(modelParam || config?.adifAndenModel);
-  const regional = regionalOf(lang ?? config?.adifRegional ?? (model === "lleida" ? "ca" : ""));
+  const regional = regionalOf(lang ?? config?.adifRegional ?? "");
   const [now, setNow] = useState(() => displayNow());
   const [offset, setOffset] = useState(0);
   useEffect(() => {

@@ -36,13 +36,23 @@ export const isPageModel = (style: unknown): style is PageModel => typeof style 
 const REFRESH_MS = 1000;
 
 export function PageIbericaBoard({ data, model, platform }: { data: BoardData; model: PageModel; platform?: string | null }) {
-  const def = PAGE_MODELS[model];
+  return <ReplicaBoard data={data} def={PAGE_MODELS[model]} platform={platform} />;
+}
+
+/**
+ * Una réplica de destinoteca con los trenes de railboard: se presenta cada
+ * segundo con la hora del display (reloj ficticio incluido). `overrides`
+ * cambia opciones de la réplica (lado, lengua, esfera...).
+ */
+export function ReplicaBoard({ data, def, platform, overrides }: { data: BoardData; def: ReplicaDef; platform?: string | null; overrides?: Record<string, unknown> }) {
   const host = useRef<HTMLDivElement>(null);
   const board = useRef<MountedReplica | null>(null);
   const [impl, setImpl] = useState<ReplicaImpl | null>(null);
   const [now, setNow] = useState(() => displayNowMs());
   const { rows, loading, config, displayLanguages, boardStationName } = data;
-  const options = useMemo(() => defaults(def.options), [def]);
+  const overridesKey = JSON.stringify(overrides ?? {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const options = useMemo(() => ({ ...defaults(def.options), ...(overrides ?? {}) }), [def, overridesKey]);
   const policy = useMemo(() => def.selection(options), [def, options]);
   const platforms = platformsOf(platform ?? config?.screenPlatform);
   const platformKey = platforms.join(",");

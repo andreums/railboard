@@ -259,6 +259,8 @@ export type Config = {
   adifRegional?: "" | "ca" | "va" | "eu" | "gl";
   /** Indicador de andén de ADIF: el de Cercanías Madrid o el de Lleida (con reloj de agujas). */
   adifAndenModel?: "cercanias" | "lleida";
+  /** Indicador de andén con reloj: la vía y la franja verde a la izquierda (reloj a la derecha) o al revés. */
+  adifAndenSide?: "left" | "right";
   /** Monitor TFT de ADIF: el de Zaragoza-Delicias o el moderno, con reloj y avisos (Cataluña). */
   adifTftModel?: "zaragoza" | "moderno";
   /** Tablero LED AVE Madrid-Barcelona: cara blanca (2005-2006) o de ADIF, y rótulos en catalán. */
