@@ -142,15 +142,34 @@ function DisplayBoard({ data, search }: { data: BoardData; search: URLSearchPara
   return <TftBoard data={data} />;
 }
 
+/** Paletas de las pantallas ADIF actuales: salidas y llegadas (invertida). */
+const ADIF_DEPARTURES = {
+  headerBg: "#BFEFD5", headerText: "#102341", altBg: "#102341", rowBg: "#1A3254",
+  rowText: "#ffffff", status: "#5FE0AF", cancelled: "#FF8557",
+};
+const ADIF_ARRIVALS: typeof ADIF_DEPARTURES = {
+  headerBg: "#102341", headerText: "#ffffff", altBg: "#BFEFD5", rowBg: "#ACDAC6",
+  rowText: "#102341", status: "#4358E0", cancelled: "#521625",
+};
+
 /** Estilo ADIF actual (pantalla TFT). */
 function TftBoard({ data }: { data: BoardData }) {
   const { config, rows, boardStationName, mode, lang, displayLanguages, loading, error, staleSince } = data;
 
+  // Llegadas: paleta invertida de las pantallas ADIF (cabecera azul marino, filas
+  // verde menta y texto azul). Los colores que se hayan personalizado se respetan;
+  // los que siguen en el valor de salidas pasan a su equivalente de llegadas.
+  const palette = mode === "arrivals" ? ADIF_ARRIVALS : ADIF_DEPARTURES;
+  const pick = (value: unknown, key: keyof typeof ADIF_DEPARTURES) => {
+    const v = String(value || "").trim();
+    return !v || v.toUpperCase() === ADIF_DEPARTURES[key].toUpperCase() ? palette[key] : v;
+  };
   const bgColor = (config?.bgColor as string) || "#050a14";
-  const headerBg = (config?.headerBgColor as string) || "#BFEFD5";
-  const headerColor = (config?.headerTextColor as string) || "#102341";
-  const rowBg = (config?.rowBgColor as string) || "#1A3254";
-  const altBg = (config?.altBgColor as string) || "#102341";
+  const headerBg = pick(config?.headerBgColor, "headerBg");
+  const headerColor = pick(config?.headerTextColor, "headerText");
+  const rowBg = pick(config?.rowBgColor, "rowBg");
+  const altBg = pick(config?.altBgColor, "altBg");
+  const { rowText, status, cancelled } = palette;
 
   // ── Geometría del panel: líneas de igual altura y columnas en % del ancho ──
   // Cabecera y filas comparten los mismos anchos → todo queda alineado
@@ -344,7 +363,7 @@ function TftBoard({ data }: { data: BoardData }) {
                 flexWrap: "wrap",
                 backgroundColor: i % 2 === 0 ? altBg : rowBg,
                 overflow: "hidden",
-                color: "white",
+                color: rowText,
                 lineHeight: 1,
               }}
             >
@@ -435,19 +454,19 @@ function TftBoard({ data }: { data: BoardData }) {
               {/* ESTADO (bajo la hora) */}
               <div style={cell(C.time, LO, { fontSize: "32%", paddingLeft: timePad, fontVariantNumeric: "tabular-nums" })}>
                 {isDelayed && !isCancelled && (
-                  <Flap flapKey={train.expected_time} style={{ color: "#5FE0AF" }}>
+                  <Flap flapKey={train.expected_time} style={{ color: status }}>
                     {train.expected_time}
                   </Flap>
                 )}
                 {isCancelled && (
-                  <ScrollText key={`can-${lang}`} text={t("cancelled", lang)} color="#FF8557" fontSize="100%" holdMs={2000} restMs={1500} />
+                  <ScrollText key={`can-${lang}`} text={t("cancelled", lang)} color={cancelled} fontSize="100%" holdMs={2000} restMs={1500} />
                 )}
               </div>
 
               {/* PARADAS (bajo el destino) */}
               <div style={cell(C.station, LO, { fontSize: "32%", opacity: dim })}>
                 {hasStops && (
-                  <ScrollText text={train.stops.join(" · ")} color="#ffffff" fontSize="100%" />
+                  <ScrollText text={train.stops.join(" · ")} color={rowText} fontSize="100%" />
                 )}
               </div>
 
@@ -457,9 +476,9 @@ function TftBoard({ data }: { data: BoardData }) {
               {/* INFORMACIÓN (bajo producto + número + vía) */}
               <div style={cell(C.info, LO, { fontSize: "32%", gap: "0.4em" })}>
                 {hasObservations ? (
-                  <ScrollText text={train.observations!} color="#5FE0AF" fontSize="100%" />
+                  <ScrollText text={train.observations!} color={status} fontSize="100%" />
                 ) : isBus ? (
-                  <ScrollText key={`bus-${lang}`} text={t("bus-route", lang)} color="#5FE0AF" fontSize="100%" />
+                  <ScrollText key={`bus-${lang}`} text={t("bus-route", lang)} color={status} fontSize="100%" />
                 ) : null}
               </div>
             </div>
@@ -476,7 +495,7 @@ function TftBoard({ data }: { data: BoardData }) {
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: altBg,
-              color: "#ffffff",
+              color: rowText,
             }}
           >
             <span style={{ fontSize: "32%", opacity: 0.85 }}>{t("no-trains", lang)}</span>
