@@ -47,7 +47,7 @@ const RASTER = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 /** SVG aceptable: es un <svg> y no contiene nada ejecutable ni recursos externos. */
 export function isSafeSvg(text) {
   const t = String(text);
-  if (!/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(t)) return false;
+  if (!/^\s*(<\?xml[^>]*>\s*)?(<!--(?:[^-]|-(?!->))*-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(t)) return false;
   if (/<script|<foreignObject|<iframe|<embed|<object|<!ENTITY/i.test(t)) return false;
   if (/\son[a-z]+\s*=/i.test(t)) return false;
   if (/javascript:|vbscript:/i.test(t)) return false;

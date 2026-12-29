@@ -28,7 +28,8 @@ const clear = () => request.delete("/api/trains").set(H).set("X-Confirm", "yes")
 const touches = (t, region) =>
   regions.routeStationRegions({ stations: [t.origin, ...(t.stops || []), t.destination] }).includes(region);
 
-describe("generar trenes de una región", () => {
+// Generan muchos trenes: en las máquinas de integración continua pasan de los 5 s por defecto.
+describe("generar trenes de una región", { timeout: 30_000 }, () => {
   it("/regions lista primero las comunidades autónomas", async () => {
     const res = await request.get("/api/regions");
     expect(res.status).toBe(200);
