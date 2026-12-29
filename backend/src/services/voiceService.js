@@ -74,10 +74,15 @@ export const generateAnnouncement = (body) => json("/announcements/generate", { 
 
 const AUDIO_HEADERS = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"];
 
+// Solo un rango sencillo: el valor llega de un visitante anónimo y las listas de rangos pueden
+// disparar el consumo del servidor que las procesa.
+const SINGLE_RANGE = /^bytes=(\d{1,12}-\d{0,12}|-\d{1,12})$/;
+
 /** Envía el audio del servicio tal cual, con peticiones por rangos (Safari e iOS las necesitan). */
 export async function sendAudio(req, res, id) {
   if (!/^[0-9a-f]{32}$/.test(id)) throw new VoiceServiceError(404, "Audio no encontrado");
-  const range = req.get("Range");
+  const header = req.get("Range");
+  const range = header && SINGLE_RANGE.test(header) ? header : null;
   const upstream = await call(`/audio/${id}`, { headers: range ? { Range: range } : {} });
   res.status(upstream.status);
   for (const name of AUDIO_HEADERS) {

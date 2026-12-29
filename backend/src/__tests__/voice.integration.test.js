@@ -20,7 +20,7 @@ beforeAll(async () => {
     req.on("end", () => {
       const multipart = String(req.headers["content-type"]).startsWith("multipart/");
       const body = raw ? (multipart ? raw : JSON.parse(raw)) : null;
-      seen.push({ method: req.method, url: req.url, body });
+      seen.push({ method: req.method, url: req.url, body, range: req.headers.range });
       const send = (status, data) => {
         res.writeHead(status, { "Content-Type": "application/json" });
         res.end(JSON.stringify(data));
@@ -82,6 +82,18 @@ describe("voz a través de railboard-voice", () => {
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-cache");
     expect(seen.find((s) => s.url === "/synthesize").body).toEqual({ text: "Hola", voice: "clasica.es", chime: false });
+  });
+
+  it("solo pasa al servicio un rango sencillo", async () => {
+    const asked = async (range) => {
+      seen.length = 0;
+      await request.get(`/admin/voice/audio/${HASH}`).set("Range", range);
+      return seen.find((s) => s.url === `/audio/${HASH}`).range;
+    };
+    expect(await asked("bytes=0-99")).toBe("bytes=0-99");
+    expect(await asked("bytes=-500")).toBe("bytes=-500");
+    expect(await asked("bytes=0-1,2-3,4-5")).toBeUndefined();
+    expect(await asked("bytes=-")).toBeUndefined();
   });
 
   it("protege la gestión de perfiles y la caché", async () => {

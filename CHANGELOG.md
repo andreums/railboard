@@ -18,6 +18,7 @@ entradas se agrupan por fecha de trabajo.
 - La dirección de una pantalla que no existe lo dice, en vez de reintentar sin explicación.
 
 ### Seguridad
+- El servicio de voz actualiza FastAPI, Starlette, Uvicorn y python-multipart, que tenían fallos conocidos, y solo recibe rangos de audio sencillos. La integración continua ejecuta sus tests y revisa sus dependencias.
 - Contenedores de solo lectura y sin privilegios innecesarios, también el de voz (la megafonía sin conexión y Voice Studio, del día 24, se publican ahora).
 - Node 24 (la 20 ya no tiene soporte), `better-sqlite3` 12, Vite 8 y dependencias sin avisos conocidos.
 - Integración continua de solo lectura, Dependabot y política de seguridad (`SECURITY.md`).
