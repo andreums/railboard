@@ -103,6 +103,16 @@ const writeLimiter = rateLimit({
   message: { error: "Demasiadas peticiones de escritura. Intenta de nuevo en un minuto." },
 });
 
+// En el panel, cambiar estado, retraso o vía es un toque: necesita más margen que el resto de escrituras.
+const trainEditLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Demasiados cambios seguidos. Intenta de nuevo en un minuto." },
+});
+const isTrainEdit = (req) => req.method === "PUT" && /^\/trains\/\d+\/?$/.test(req.path);
+
 app.use(express.json({ limit: "1mb" }));
 app.use("/uploads", express.static(path.resolve(__dirname, "../uploads")));
 app.use(express.static(path.resolve(__dirname, "../public")));
@@ -113,7 +123,7 @@ app.use("/admin", (req, res, next) => {
     if (!req.get("X-Requested-With")) {
       return res.status(403).json({ error: "Petición no permitida" });
     }
-    return writeLimiter(req, res, next);
+    return (isTrainEdit(req) ? trainEditLimiter : writeLimiter)(req, res, next);
   }
   next();
 });

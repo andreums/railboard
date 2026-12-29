@@ -8,6 +8,13 @@ services:
         WITH_TTS: ${WITH_TTS:-1}
     container_name: railboard-backend
     restart: unless-stopped
+    # Sin privilegios y de solo lectura: solo se escribe en los volúmenes y en /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
     environment:
       - NODE_ENV=production
       - PORT=4000
@@ -54,6 +61,16 @@ services:
         VITE_API_URL: ${VITE_API_URL:-}
     container_name: railboard-frontend
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /run
+      - /tmp
+    cap_drop: [ALL]
+    # nginx arranca como root y baja de usuario: solo necesita estas.
+    cap_add: [CHOWN, SETUID, SETGID, NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
     ports:
       # Solo loopback: el tráfico público entra por el proxy (Caddy) con TLS.
       # Publicar en 0.0.0.0 saltaría el proxy y UFW no filtra puertos de Docker.

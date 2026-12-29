@@ -22,6 +22,9 @@ import { LANGUAGES, type Language } from "../lib/i18n";
 import { speak, stopSpeaking, ANNOUNCEMENT_TYPES, ANNOUNCEMENT_GROUPS, ANNOUNCEMENT_TYPE_LABELS, type AnnouncementTemplates, loadVoiceSettings, getVoices, defaultTemplate, getVoiceURIForLanguage, renderTemplate, type AnnouncePreset, type VoiceSettings } from "../lib/tts";
 import { handleImgError } from "../lib/svgPlaceholder";
 import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
+import DisplayTrains from "../components/admin/DisplayTrains";
+import { displayTimeFor } from "../lib/simClock";
+import { addMinutes, clockText } from "../lib/trainFilters";
 import { confirmDialog, promptDialog } from "../components/admin/dialogs";
 import AdminShell, { ADMIN_SECTIONS, adminRootClass, adminSectionLabel, useAdminTheme, type AdminSection } from "../components/admin/AdminShell";
 
@@ -820,14 +823,17 @@ export default function Admin() {
     }
   };
 
+  /** Un tren nuevo nace dentro de un rato según el reloj del display, no a las 12:00 (saldría al instante). */
+  const inAWhile = () => addMinutes(clockText(displayTimeFor(displays.find((d) => d.station.id === selectedTrainStationId)?.config ?? config, Date.now())), 15);
+
   const handleNewTrain = () => {
     const station = stations.find(s => s.id === selectedTrainStationId);
     setEditFormData({
       number: "",
       origin: station?.short || config?.station_name || "",
       destination: "",
-      scheduled_time: "12:00",
-      expected_time: "12:00",
+      scheduled_time: inAWhile(),
+      expected_time: inAWhile(),
       platform: "",
       sector: "",
       status: "Scheduled" as Train["status"],
@@ -869,6 +875,16 @@ export default function Admin() {
       setEditStopsText("");
     } catch (err: any) {
       showNotification("error", "Error", err.message || "No se pudo guardar el tren");
+    }
+  };
+
+  const handleQuickTrain = async (train: Train, patch: Partial<Train>) => {
+    try {
+      await api.updateTrain(train.id, patch);
+      await refreshLive();
+    } catch (err: any) {
+      showNotification("error", "Error", err.message || "No se pudo guardar el cambio");
+      throw err; // la ficha abierta también lo dice
     }
   };
 
@@ -1929,7 +1945,7 @@ export default function Admin() {
                   <TrainIcon size={18} className="shrink-0 text-slate-400" aria-hidden="true" /> Gestión de Trenes
                 </h2>
 
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   <div className="border border-slate-200 rounded-lg p-4 bg-white">
                     <h3 className="text-sm font-semibold text-slate-700 mb-3">Acciones Rápidas</h3>
                     <div className="mb-4">
@@ -2070,71 +2086,33 @@ export default function Admin() {
                     </div>
                   </div>
 
-                  {/* Trains List */}
-                  <div className="border border-slate-200 rounded-lg p-4 bg-white">
+                  {/* Trains List: en el móvil va la primera. */}
+                  <div className="order-first border border-slate-200 rounded-lg p-3 sm:p-4 bg-white md:order-none">
                     <h3 className="text-sm font-semibold text-slate-700 mb-3">Trenes en Pantalla ({trains.length})</h3>
-                    {trains.length === 0 ? (
-                      <div className="text-center py-8">
-                        <p className="text-slate-500">No hay trenes. Genera uno para empezar.</p>
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                          <thead className="border-b border-slate-200">
-                            <tr className="text-slate-500 text-xs uppercase tracking-wide">
-                              <th className="text-left py-2 px-3">Número</th>
-                              <th className="text-left py-2 px-3">Tipo</th>
-                              <th className="text-left py-2 px-3">Operador</th>
-                              <th className="text-left py-2 px-3">Destino</th>
-                              <th className="text-left py-2 px-3">Hora</th>
-                              <th className="text-left py-2 px-3">Andén</th>
-                              <th className="text-left py-2 px-3">Estado</th>
-                              <th className="text-left py-2 px-3">Acciones</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-200">
-                            {trains.map((train, idx) => (
-                              <tr key={train.id || idx} className="hover:bg-slate-50 transition">
-                                <td className="py-2 px-3 font-mono text-blue-900 font-semibold">{train.number}</td>
-                                <td className="py-2 px-3">
-                                  <div className="flex items-center gap-2">
-                                    {train.type_color && (
-                                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: train.type_color }}></div>
-                                    )}
-                                    <span className="text-slate-900">{train.type_code || "—"}</span>
-                                  </div>
-                                </td>
-                                <td className="py-2 px-3 text-slate-600">{train.operator_name || "—"}</td>
-                                <td className="py-2 px-3 text-slate-900 truncate max-w-xs">{train.destination}</td>
-                                <td className="py-2 px-3 font-mono text-slate-600">{train.scheduled_time}</td>
-                                <td className="py-2 px-3">
-                                  <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-semibold">{train.platform && train.platform !== "-" ? train.platform : "—"}</span>
-                                </td>
-                                <td className="py-2 px-3">
-                                  <span className={`px-2 py-1 rounded text-xs font-semibold ${TRAIN_STATUS[train.status]?.className ?? "bg-slate-100 text-slate-700"}`}>
-                                    {TRAIN_STATUS[train.status]?.label ?? train.status}
-                                  </span>
-                                </td>
-                                <td className="py-2 px-3 flex gap-2">
-                                  <button
-                                    onClick={() => handleEditTrain(train)}
-                                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-                                  >
-                                    Editar
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteTrain(train.id)}
-                                    className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 shadow-sm hover:bg-red-100"
-                                  >
-                                    Eliminar
-                                  </button>
-                                </td>
-                                </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
+                    <select
+                      aria-label="Estación de la lista"
+                        value={selectedTrainStationId ?? ""}
+                        onChange={(e) => setSelectedTrainStationId(e.target.value ? Number(e.target.value) : null)}
+                        className="mb-3 w-full min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-base text-slate-900 md:hidden"
+                      >
+                        {stations.map((station) => (
+                          <option key={station.id} value={station.id}>
+                            {station.name}
+                          </option>
+                        ))}
+                      </select>
+                    <DisplayTrains
+                      key={selectedTrainStationId ?? "todos"}
+                      trains={trains}
+                      clock={displays.find((d) => d.station.id === selectedTrainStationId)?.config ?? config}
+                      platforms={buildPlatformOptions(displays.find((d) => d.station.id === selectedTrainStationId)?.config ?? config, [])}
+                      types={[...trainTypes].sort((a, b) => a.code.localeCompare(b.code, "es", { numeric: true }))}
+                      operators={operators}
+                      onQuick={handleQuickTrain}
+                      paused={Boolean(editingTrain)}
+                      onEdit={handleEditTrain}
+                      onDelete={(train) => handleDeleteTrain(train.id)}
+                    />
                   </div>
                 </div>
               </div>
@@ -3122,22 +3100,12 @@ export default function Admin() {
 
       {/* Edit Train Modal */}
       {editingTrain && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="modal-train-title" className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-5xl w-full">
-            <div id="modal-train-title" className="bg-blue-900 px-5 py-4 text-white font-bold text-lg rounded-t-xl">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center sm:p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-train-title" className="train-editor flex h-[100dvh] w-full max-w-5xl flex-col border border-slate-200 bg-white shadow-xl sm:h-auto sm:max-h-[92dvh] sm:rounded-xl">
+            <div id="modal-train-title" className="bg-blue-900 px-5 py-4 text-white font-bold text-lg sm:rounded-t-xl">
               {editingTrain.id && editingTrain.id > 0 ? "Editar tren" : "Nuevo tren"}
             </div>
-            <div className="p-6 space-y-4 max-h-[80dvh] overflow-y-auto">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">N.º de Tren</label>
-                  <input
-                    type="text"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
-                    value={editFormData.number || ""}
-                    onChange={(e) => setEditFormData({ ...editFormData, number: e.target.value })}
-                  />
-                </div>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
                 <div>
                   <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Destino</label>
                   <input
@@ -3147,8 +3115,7 @@ export default function Admin() {
                     onChange={(e) => setEditFormData({ ...editFormData, destination: e.target.value })}
                   />
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Tipo de Tren</label>
                   <select
@@ -3176,46 +3143,27 @@ export default function Admin() {
                   </select>
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Hora Programada</label>
                 <input
                   type="time"
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
                   value={editFormData.scheduled_time || ""}
-                  onChange={(e) => setEditFormData({ ...editFormData, scheduled_time: e.target.value })}
+                  onChange={(e) => setEditFormData({ ...editFormData, scheduled_time: e.target.value, ...(editFormData.expected_time === editFormData.scheduled_time ? { expected_time: e.target.value } : {}) })}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Andén</label>
-                <select
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Hora Estimada</label>
+                <input
+                  type="time"
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
-                  value={editFormData.platform && editFormData.platform !== "-" ? editFormData.platform : ""}
-                  onChange={(e) => setEditFormData({ ...editFormData, platform: e.target.value, ...(!e.target.value || e.target.value.toUpperCase() === "BUS" ? { sector: "" } : {}) })}
-                >
-                  {editingPlatformOptions.map((platform) => (
-                    <option key={platform || "empty"} value={platform}>
-                      {platformLabel(platform)}
-                    </option>
-                  ))}
-                </select>
+                  value={editFormData.expected_time || ""}
+                  onChange={(e) => setEditFormData({ ...editFormData, expected_time: e.target.value })}
+                />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Sector</label>
-                <select
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
-                  value={editFormData.sector && editFormData.sector !== "-" ? editFormData.sector : ""}
-                  onChange={(e) => setEditFormData({ ...editFormData, sector: e.target.value })}
-                  disabled={!editFormData.platform || editFormData.platform === "-" || String(editFormData.platform).toUpperCase() === "BUS"}
-                  title="El sector necesita una vía"
-                >
-                  {editingSectorOptions.map((sector) => (
-                    <option key={sector || "empty"} value={sector}>
-                      {sector ? `Sector ${sector}` : "— Sin sector —"}
-                    </option>
-                  ))}
-                </select>
               </div>
+              <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Estado</label>
                 <select
@@ -3232,6 +3180,47 @@ export default function Admin() {
                   <option value="Delayed">Retrasado</option>
                   <option value="Cancelled">Cancelado</option>
                   <option value="Arrived">Llegado</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Andén</label>
+                <select
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
+                  value={editFormData.platform && editFormData.platform !== "-" ? editFormData.platform : ""}
+                  onChange={(e) => setEditFormData({ ...editFormData, platform: e.target.value, ...(!e.target.value || e.target.value.toUpperCase() === "BUS" ? { sector: "" } : {}) })}
+                >
+                  {editingPlatformOptions.map((platform) => (
+                    <option key={platform || "empty"} value={platform}>
+                      {platformLabel(platform)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">N.º de Tren</label>
+                  <input
+                    type="text"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none"
+                    value={editFormData.number || ""}
+                    onChange={(e) => setEditFormData({ ...editFormData, number: e.target.value })}
+                  />
+                </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Sector</label>
+                <select
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
+                  value={editFormData.sector && editFormData.sector !== "-" ? editFormData.sector : ""}
+                  onChange={(e) => setEditFormData({ ...editFormData, sector: e.target.value })}
+                  disabled={!editFormData.platform || editFormData.platform === "-" || String(editFormData.platform).toUpperCase() === "BUS"}
+                  title="El sector necesita una vía"
+                >
+                  {editingSectorOptions.map((sector) => (
+                    <option key={sector || "empty"} value={sector}>
+                      {sector ? `Sector ${sector}` : "— Sin sector —"}
+                    </option>
+                  ))}
                 </select>
               </div>
               </div>
@@ -3257,7 +3246,7 @@ export default function Admin() {
                 />
               </div>
               </div>
-              <div className="flex gap-3 pt-4 border-t border-slate-200">
+              <div className="sticky -bottom-4 -mx-4 flex gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:-bottom-6 sm:-mx-6 sm:px-6">
                 <button
                   onClick={guarded("saveTrain", handleSaveEditedTrain)}
                   disabled={busyAction !== null}

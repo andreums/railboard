@@ -12,6 +12,7 @@ import FitText from "../components/board/FitText";
 import { computeBoardLayout, pct, UPPER, LOWER } from "../lib/boardLayout";
 import { activeNotices } from "../lib/notices";
 import { useBoardData, type BoardData } from "../hooks/useBoardData";
+import BoardNotFound from "../components/board/BoardNotFound";
 import { LedBoard } from "./DisplayLed";
 import { PlatformVistaBoard } from "./DisplayPlatformVista";
 import { SolariCercaniasBoard } from "./DisplaySolari";
@@ -111,6 +112,7 @@ export default function Display() {
   const { stationId: stationIdParam } = useParams<{ stationId?: string }>();
   const data = useBoardData(stationIdParam);
   const [search] = useSearchParams();
+  if (data.notFound) return <BoardNotFound />;
   return (
     <>
       <DisplayBoard data={data} search={search} />

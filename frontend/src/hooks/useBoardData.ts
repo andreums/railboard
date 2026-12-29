@@ -49,6 +49,8 @@ export function useBoardData(stationIdParam?: string) {
   const [boardStationName, setBoardStationName] = useState<string>("—");
   const [boardMode, setBoardMode] = useState<"departures" | "arrivals" | "mixed">("departures");
   const [loading, setLoading] = useState(true);
+  // La dirección pide una pantalla que no existe: se dice, en vez de enseñar otra o reintentar sin explicación.
+  const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Hora de los últimos datos buenos cuando la conexión falla (se siguen mostrando).
   const [staleSince, setStaleSince] = useState<Date | null>(null);
@@ -75,6 +77,12 @@ export function useBoardData(stationIdParam?: string) {
       } else {
         // Multiple mode: use URL param, fall back to config or first station
         const ref = String(stationIdParam ?? "");
+        const missing = Boolean(ref) && !st.some((s) => s.uuid === ref);
+        setNotFound(missing);
+        if (missing) {
+          setLoading(false);
+          return;
+        }
         if (ref && st.some((s) => s.uuid === ref)) {
           stationId = ref;
         } else if (c?.station_name && st?.length) {
@@ -239,7 +247,7 @@ export function useBoardData(stationIdParam?: string) {
     [allRows, alternate, showArrivals, boardStationName],
   );
 
-  return { config, rows, allRows, boardStationName, mode, announceMode, lang, displayLanguages, loading, error, staleSince };
+  return { config, rows, allRows, boardStationName, mode, announceMode, lang, displayLanguages, loading, error, staleSince, notFound };
 }
 
 export type BoardData = ReturnType<typeof useBoardData>;

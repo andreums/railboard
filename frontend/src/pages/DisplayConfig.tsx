@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Volume2, X, Monitor, ArrowLeft } from "lucide-react";
 import { DISPLAY_STYLE_OPTIONS, usesScreenPlatform } from "../lib/displayStyles";
 import { Link, useParams } from "react-router-dom";
-import { api, fileUrl, type Config, type DisplaySummary, type Operator, type Train, type TrainType } from "../lib/api";
+import { api, connectWS, fileUrl, type Config, type DisplaySummary, type Operator, type Train, type TrainType } from "../lib/api";
 import { LANGUAGES, type Language } from "../lib/i18n";
 import { announceTrain, placeholdersToAsk, stopSpeaking, speak, getVoices, loadVoiceSettings, getVoiceURIForLanguage, renderTemplate, getAnnouncementTemplate, ANNOUNCEMENT_GROUPS, ANNOUNCEMENT_TYPE_LABELS, type AnnouncementType } from "../lib/tts";
 import { loadOfflineVoices } from "../lib/offlineVoices";
 import VoiceOptions from "../components/admin/VoiceOptions";
 import RoutePicker from "../components/admin/RoutePicker";
 import { handleImgError } from "../lib/svgPlaceholder";
-import { isClockRunning } from "../lib/simClock";
+import { displayTimeFor, isClockRunning } from "../lib/simClock";
+import { addMinutes, clockText } from "../lib/trainFilters";
+import { isFinalStatus } from "../lib/trainStatus";
+import DisplayTrains from "../components/admin/DisplayTrains";
 import { buildPlatformOptions, buildSectorOptions, platformLabel } from "../lib/trainOptions";
 import { fetchRegions } from "../services/routeApi";
 import AdminShell, { adminRootClass, useAdminTheme } from "../components/admin/AdminShell";
@@ -42,17 +45,6 @@ const defaultConfig = (stationName = ""): Config => ({
   showDestinationIcon: true,
 });
 
-const formatPlatform = (train: Train) => {
-  const sector = train.sector && train.sector !== "-" ? train.sector : "";
-  const platform = train.platform && train.platform !== "-" ? train.platform : "";
-  if (!platform && !sector) return "—";
-  if (!platform) return `Sector ${sector}`;
-  if (!sector) return platform;
-  return /^\d+$/.test(platform) && /^\d+$/.test(sector)
-    ? `${platform}-${sector}`
-    : `${platform}${sector}`;
-};
-
 export default function DisplayConfigPage() {
   const { stationId } = useParams<{ stationId?: string }>();
   const { dark, toggle: toggleTheme } = useAdminTheme();
@@ -71,6 +63,7 @@ export default function DisplayConfigPage() {
   const [announcingId, setAnnouncingId] = useState<number | null>(null);
   const [editingTrain, setEditingTrain] = useState<Partial<Train> | null>(null);
   const [trainSaving, setTrainSaving] = useState(false);
+  const [moreActions, setMoreActions] = useState(false);
   const [editingStopsText, setEditingStopsText] = useState("");
   const [stationNameDraft, setStationNameDraft] = useState("");
   const [trainIconMode, setTrainIconMode] = useState<"none" | "operator" | "type" | "destination" | "custom">("destination");
@@ -129,6 +122,24 @@ export default function DisplayConfigPage() {
   const reloadTrains = async () => {
     const data = await api.listDisplays();
     setDisplays(data || []);
+  };
+
+  // Los trenes salen solos: la lista se pone al día con los avisos del servidor.
+  useEffect(() => {
+    const ws = connectWS(() => { void reloadTrains().catch(() => {}); });
+    return () => ws.close();
+  }, []);
+
+  /** Cambio de un toque desde la lista: se guarda al momento. */
+  const quickTrain = async (train: Train, patch: Partial<Train>) => {
+    try {
+      setError(null);
+      await api.updateTrain(train.id, patch);
+      await reloadTrains();
+    } catch (err: any) {
+      setError(err?.message || "No se pudo guardar el cambio");
+      throw err; // la ficha abierta también lo dice
+    }
   };
 
   const flash = (message: string) => {
@@ -259,7 +270,7 @@ export default function DisplayConfigPage() {
     if (!displayedStation) return;
     const ok = await confirmDialog({
       title: `¿Vaciar los trenes de ${displayedStation.short || displayedStation.name}?`,
-      message: "Esta acción no se puede deshacer.",
+      message: `Se borran los ${trains.length} trenes, incluidos los ${trains.filter((t) => isFinalStatus(t.status)).length} ya salidos. Esta acción no se puede deshacer.`,
       confirmLabel: "Vaciar",
       danger: true,
     });
@@ -389,8 +400,8 @@ export default function DisplayConfigPage() {
             origin: displayedStation.name,
             destination: "",
             stops: [],
-            scheduled_time: "12:00",
-            expected_time: "12:00",
+            scheduled_time: addMinutes(clockText(displayTimeFor(current?.config, Date.now())), 15),
+            expected_time: addMinutes(clockText(displayTimeFor(current?.config, Date.now())), 15),
             platform: "",
             sector: "",
             observations: "",
@@ -588,7 +599,7 @@ export default function DisplayConfigPage() {
     >
       <main className="flex-1 p-4 md:p-6 lg:p-8 space-y-6">
         <div className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-2" role="tablist" aria-label="Secciones del display">
+          <div className="flex overflow-x-auto md:grid md:grid-cols-5 gap-2" role="tablist" aria-label="Secciones del display">
             {[
               { id: "config", label: "Configuración" },
               { id: "platforms", label: "Vías y sectores" },
@@ -601,7 +612,7 @@ export default function DisplayConfigPage() {
                 role="tab"
                 aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${
                   activeTab === tab.id
                     ? "bg-blue-900 text-white"
                     : "bg-transparent text-slate-600 hover:bg-slate-100"
@@ -1225,6 +1236,10 @@ export default function DisplayConfigPage() {
                 <button onClick={() => openTrainEditor()} disabled={busy || trainSaving} className="inline-flex items-center justify-center rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
                   Añadir tren
                 </button>
+                <button type="button" onClick={() => setMoreActions((v) => !v)} aria-expanded={moreActions} className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 sm:hidden">
+                  Más acciones
+                </button>
+                <div className={`${moreActions ? "flex" : "hidden"} w-full flex-wrap justify-end gap-2 sm:flex sm:w-auto`}>
                 <div className="flex min-w-[16rem] max-w-md flex-1 gap-2">
                   <RoutePicker stationName={displayedStation?.name} value={genRouteCode} onChange={setGenRouteCode} className="!py-2" />
                   <button onClick={generateTrain} disabled={busy} className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
@@ -1237,114 +1252,24 @@ export default function DisplayConfigPage() {
                 <button onClick={clearTrains} disabled={busy} className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-100 disabled:opacity-60">
                   Vaciar
                 </button>
+                </div>
               </div>
             </div>
 
-            {trains.length === 0 ? (
-              <div className="text-slate-500 text-sm py-4">No hay trenes para este display.</div>
-            ) : (
-              <div className="overflow-auto rounded-xl border border-slate-200 bg-white max-h-[70vh]">
-                <table className="w-full text-[13px]">
-                  <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
-                    <tr className="text-xs uppercase tracking-wide text-slate-500">
-                      <th className="text-left py-2 px-3">Hora</th>
-                      <th className="text-left py-2 px-3">Número</th>
-                      <th className="text-left py-2 px-3">Tipo</th>
-                      <th className="text-left py-2 px-3">Operador</th>
-                      <th className="text-left py-2 px-3">Destino</th>
-                      <th className="text-left py-2 px-3">Vía</th>
-                      <th className="text-center py-2 px-3">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
-                    {trains.map((train) => (
-                      <tr key={train.id} className="hover:bg-slate-50 transition">
-                        <td className="py-2 px-3 whitespace-nowrap font-mono text-slate-700">
-                          <div className="flex flex-col gap-0.5">
-                            <div className="font-semibold text-xs">{train.scheduled_time}</div>
-                            {train.expected_time !== train.scheduled_time && (
-                              <div className="text-xs text-teal-700">Est. {train.expected_time}</div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-2 px-3 font-mono text-blue-900 font-semibold whitespace-nowrap">
-                          {train.number}
-                        </td>
-                        <td className="py-2 px-3 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
-                            {train.type_color ? (
-                              <span
-                                className="inline-flex items-center justify-center rounded px-2 py-0.5 text-xs font-bold text-white"
-                                style={{ backgroundColor: train.type_color, minWidth: "3rem" }}
-                              >
-                                {train.type_code || "—"}
-                              </span>
-                            ) : (
-                              <span className="text-slate-900 text-xs">{train.type_code || "—"}</span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-2 px-3 text-slate-600 whitespace-nowrap truncate max-w-[8rem]">
-                          {train.operator_name || "—"}
-                        </td>
-                        <td className="py-2 px-3 text-slate-900">
-                          <div className="flex items-center gap-1.5 truncate">
-                            {train.type_destination_icon && (
-                              <img src={fileUrl(train.type_destination_icon) || ""} alt="" style={{ height: "1em", width: "auto", flexShrink: 0, objectFit: "contain" }} onError={(e) => handleImgError(e, train.destination || "Destino")} />
-                            )}
-                            <span className="truncate">{train.destination}</span>
-                          </div>
-                        </td>
-                        <td className="py-2 px-3 whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
-                            train.status === "Departed" ? "bg-slate-100 text-slate-500" :
-                            train.status === "NextDeparture" ? "bg-sky-50 text-sky-800" :
-                            train.status === "ImminentDeparture" ? "bg-orange-100 text-orange-800" :
-                            train.status === "Arriving" ? "bg-emerald-50 text-emerald-800" :
-                            train.status === "Boarding" ? "bg-teal-50 text-teal-800" :
-                            train.status === "Delayed" ? "bg-amber-100 text-amber-800" :
-                            train.status === "Cancelled" ? "bg-red-100 text-red-800" :
-                            "bg-blue-50 text-blue-900"
-                          }`}>
-                            {formatPlatform(train)}
-                          </span>
-                        </td>
-                        <td className="py-2 px-3 whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              onClick={() => openTrainEditor(train)}
-                              disabled={busy || trainSaving}
-                              className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-                              title="Editar"
-                              aria-label={`Editar tren ${train.number}`}
-                            >
-                              <Pencil size={14} aria-hidden="true" />
-                            </button>
-                            <button
-                              onClick={() => announceRow(train)}
-                              disabled={announcingId === train.id}
-                              className="rounded-md border border-slate-200 bg-white p-1.5 text-blue-900 hover:bg-blue-50 disabled:opacity-60"
-                              title="Anunciar"
-                              aria-label={`Anunciar tren ${train.number}`}
-                            >
-                              <Volume2 size={14} aria-hidden="true" />
-                            </button>
-                            <button
-                              onClick={() => deleteTrain(train.id)}
-                              className="rounded-md border border-red-200 bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
-                              title="Eliminar"
-                              aria-label={`Eliminar tren ${train.number}`}
-                            >
-                              <X size={14} aria-hidden="true" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <DisplayTrains
+              key={displayedStation.id}
+              trains={trains}
+              clock={current?.config}
+              platforms={displayPlatformOptions}
+              types={trainTypes}
+              operators={operators}
+              busy={busy || trainSaving}
+              paused={Boolean(editingTrain) || Boolean(announcePick)}
+              onQuick={quickTrain}
+              onEdit={openTrainEditor}
+              onDelete={(train) => deleteTrain(train.id)}
+              onAnnounce={announceRow}
+            />
           </div>
           </section>
           )}
@@ -1479,9 +1404,9 @@ export default function DisplayConfigPage() {
       )}
 
       {editingTrain && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="dc-train-title" className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center sm:p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="dc-train-title" className="train-editor w-full h-[100dvh] sm:h-auto max-w-4xl sm:max-h-[92vh] overflow-y-auto sm:rounded-xl border border-slate-200 bg-white shadow-xl">
+            <div className="sticky top-0 z-10 bg-white flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-200">
               <div>
                 <h3 id="dc-train-title" className="text-xl font-bold text-slate-900">{editingTrain.id ? "Editar tren" : "Añadir tren"}</h3>
                 <p className="text-xs text-slate-500">{displayedStation.short || displayedStation.name}</p>
@@ -1500,9 +1425,35 @@ export default function DisplayConfigPage() {
                 <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="block md:col-span-2">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Destino</div>
+                  <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.destination || ""} onChange={(e) => setEditingTrain({ ...editingTrain, destination: e.target.value })} />
+                </label>
                 <label className="block">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Número</div>
-                  <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.number || ""} onChange={(e) => setEditingTrain({ ...editingTrain, number: e.target.value })} />
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Tipo</div>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.train_type_id ?? ""} onChange={(e) => setEditingTrain({ ...editingTrain, train_type_id: e.target.value ? Number(e.target.value) : null })}>
+                    <option value="">—</option>
+                    {trainTypes.map((type) => (
+                      <option key={type.id} value={type.id}>{type.code} — {type.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Operador</div>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.operator_id ?? ""} onChange={(e) => setEditingTrain({ ...editingTrain, operator_id: e.target.value ? Number(e.target.value) : null })}>
+                    <option value="">—</option>
+                    {operators.map((op) => (
+                      <option key={op.id} value={op.id}>{op.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Hora programada</div>
+                  <input type="time" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.scheduled_time || "12:00"} onChange={(e) => setEditingTrain({ ...editingTrain, scheduled_time: e.target.value, ...(editingTrain.expected_time === editingTrain.scheduled_time ? { expected_time: e.target.value } : {}) })} />
+                </label>
+                <label className="block">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Hora estimada</div>
+                  <input type="time" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.expected_time || "12:00"} onChange={(e) => setEditingTrain({ ...editingTrain, expected_time: e.target.value })} />
                 </label>
                 <label className="block">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Estado</div>
@@ -1519,23 +1470,23 @@ export default function DisplayConfigPage() {
                   </select>
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Operador</div>
-                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.operator_id ?? ""} onChange={(e) => setEditingTrain({ ...editingTrain, operator_id: e.target.value ? Number(e.target.value) : null })}>
-                    <option value="">—</option>
-                    {operators.map((op) => (
-                      <option key={op.id} value={op.id}>{op.name}</option>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Vía</div>
+                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.platform && editingTrain.platform !== "-" ? editingTrain.platform : ""} onChange={(e) => setEditingTrain({ ...editingTrain, platform: e.target.value, ...(!e.target.value || e.target.value.toUpperCase() === "BUS" ? { sector: "" } : {}) })}>
+                    {modalPlatformOptions.map((platform) => (
+                      <option key={platform || "empty"} value={platform}>
+                        {platformLabel(platform)}
+                      </option>
                     ))}
                   </select>
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Tipo</div>
-                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.train_type_id ?? ""} onChange={(e) => setEditingTrain({ ...editingTrain, train_type_id: e.target.value ? Number(e.target.value) : null })}>
-                    <option value="">—</option>
-                    {trainTypes.map((type) => (
-                      <option key={type.id} value={type.id}>{type.code} — {type.name}</option>
-                    ))}
-                  </select>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Número</div>
+                  <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.number || ""} onChange={(e) => setEditingTrain({ ...editingTrain, number: e.target.value })} />
                 </label>
+              </div>
+              <details className="mt-4 rounded-lg border border-slate-200" key={editingTrain.id || "new"}>
+                <summary className="cursor-pointer select-none px-3 py-3 text-sm font-semibold text-slate-700">Más datos: origen, paradas, megafonía e imagen</summary>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-3 pb-3">
                 <label className="block md:col-span-2">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Origen</div>
                   <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.origin || ""} onChange={(e) => setEditingTrain({ ...editingTrain, origin: e.target.value })} />
@@ -1551,10 +1502,6 @@ export default function DisplayConfigPage() {
                   <p className="mt-1 text-xs text-slate-500">
                     Lugares separados por comas. La voz dice «procedente de Jaén y Linares-Baeza» en lugar del origen. No cambia lo que se ve en los paneles.
                   </p>
-                </label>
-                <label className="block md:col-span-2">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Destino</div>
-                  <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.destination || ""} onChange={(e) => setEditingTrain({ ...editingTrain, destination: e.target.value })} />
                 </label>
                 <label className="block md:col-span-2">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Imagen personalizada destino</div>
@@ -1585,24 +1532,6 @@ export default function DisplayConfigPage() {
                     <option value="destination">Icono de destino (tipo tren)</option>
                     <option value="type">Logo de tipo de tren</option>
                     <option value="operator">Logo de operador</option>
-                  </select>
-                </label>
-                <label className="block">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Hora programada</div>
-                  <input type="time" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.scheduled_time || "12:00"} onChange={(e) => setEditingTrain({ ...editingTrain, scheduled_time: e.target.value })} />
-                </label>
-                <label className="block">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Hora estimada</div>
-                  <input type="time" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.expected_time || "12:00"} onChange={(e) => setEditingTrain({ ...editingTrain, expected_time: e.target.value })} />
-                </label>
-                <label className="block">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Vía</div>
-                  <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500" value={editingTrain.platform && editingTrain.platform !== "-" ? editingTrain.platform : ""} onChange={(e) => setEditingTrain({ ...editingTrain, platform: e.target.value, ...(!e.target.value || e.target.value.toUpperCase() === "BUS" ? { sector: "" } : {}) })}>
-                    {modalPlatformOptions.map((platform) => (
-                      <option key={platform || "empty"} value={platform}>
-                        {platformLabel(platform)}
-                      </option>
-                    ))}
                   </select>
                 </label>
                 <fieldset className="block" disabled={!editingTrain.platform || editingTrain.platform === "-" || String(editingTrain.platform).toUpperCase() === "BUS"} title="El sector necesita una vía">
@@ -1654,9 +1583,10 @@ export default function DisplayConfigPage() {
                     onChange={(e) => setEditingStopsText(e.target.value)}
                   />
                 </label>
-              </div>
+                </div>
+              </details>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 mt-5">
+              <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 mt-5 border-t border-slate-200 bg-white px-5 py-3">
                 <button
                   type="button"
                   onClick={announceEditing}

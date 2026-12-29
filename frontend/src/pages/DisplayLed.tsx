@@ -11,6 +11,7 @@ import { useParams } from "react-router-dom";
 import type { Train } from "../lib/api";
 import { t, type Language } from "../lib/i18n";
 import BoardLoader from "../components/BoardLoader";
+import BoardNotFound from "../components/board/BoardNotFound";
 import { useBoardData, type BoardData } from "../hooks/useBoardData";
 import { activeNotices } from "../lib/notices";
 import { isBusPlatform } from "../lib/trainOptions";
@@ -201,6 +202,7 @@ const ROWS = 9;
 export default function DisplayLed() {
   const { stationId } = useParams<{ stationId?: string }>();
   const data = useBoardData(stationId);
+  if (data.notFound) return <BoardNotFound />;
   return (
     <>
       <LedBoard data={data} />

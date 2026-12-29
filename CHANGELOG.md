@@ -6,6 +6,22 @@ entradas se agrupan por fecha de trabajo.
 
 ---
 
+## 2026-12-29 — Editar trenes desde el móvil
+
+### Cambiado
+- La lista de trenes de cada display es de tarjetas, con tipo y operador a la vista, búsqueda y filtros por tipo, operador y vía. **Los trenes salidos no se muestran** salvo que se pidan.
+- Al tocar un tren, cambios de un toque (estado, retraso, vía, tipo y operador) y flechas para pasar al siguiente. Un tren salido se recupera con una hora nueva.
+- El formulario completo ocupa toda la pantalla en el móvil, con «Guardar» siempre visible. Un tren nuevo nace 15 minutos después de la hora del display.
+- Editar un tren admite 120 cambios por minuto.
+
+### Corregido
+- La dirección de una pantalla que no existe lo dice, en vez de reintentar sin explicación.
+
+### Seguridad
+- Contenedores de solo lectura y sin privilegios innecesarios.
+
+---
+
 ## 2026-12-18 — Reloj ficticio compartido, importación de horarios CSV y Solari de llegadas y salidas
 
 ### Añadido
