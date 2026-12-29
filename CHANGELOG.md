@@ -6,6 +6,14 @@ entradas se agrupan por fecha de trabajo.
 
 ---
 
+## 2026-12-29 — Bancos de locuciones
+
+### Añadido
+- Voz propia sin generar nada en el servidor: el servicio de voz monta cada aviso con trozos pregenerados y, si falta alguno, lo dice entero con Piper y apunta el texto. Solo castellano.
+- `scripts/voice-bank/`: catálogo de trozos sacado de las plantillas y los trenes, y generación en tu equipo con Qwen3-TTS. Ver `docs/voice-bank.md`.
+
+---
+
 ## 2026-12-29 — Editar trenes desde el móvil
 
 ### Cambiado

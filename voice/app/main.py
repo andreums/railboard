@@ -14,7 +14,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from . import audio, templates
+from . import audio, bank, templates
 from .cache import AudioCache
 from .cloning import MAX_BYTES, VERSION as CLONE_VERSION, Cloner
 from .config import Settings
@@ -118,12 +118,24 @@ class Service:
         params = {"length_scale": round(1 / speed, 4) if speed != 1 else None,
                   "sentence_silence": profile.sentence_pause if profile else 0.25}
         clone = profile.clone if profile else None
+        plan = sounds = None
+        if clone and clone.startswith(bank.PREFIX):
+            sounds = bank.load(self.settings.data_dir / "banks" / clone.split(":")[1])
+            plan = sounds.plan(spoken) if model["lang"].startswith("es") else None
+            if plan is None:  # sin cubrir: el aviso entero con la voz base
+                sounds.note_missing(spoken)
         stat = os.stat(model["path"])
-        raw_id = AudioCache.key([PIPELINE, "raw", spoken, model["id"], stat.st_size, int(stat.st_mtime), params])
+        if plan:  # el audio base es el montaje: Piper no interviene
+            raw_id = AudioCache.key([PIPELINE, clone, [(f.name, f.stat().st_mtime_ns, pause) for f, pause in plan]])
+        else:
+            raw_id = AudioCache.key([PIPELINE, "raw", spoken, model["id"], stat.st_size, int(stat.st_mtime), params])
         # Una voz base sin cambios se sirve tal cual, sin pasar por FFmpeg.
         processing = bool(profile or req.effects is not None or req.chime or pitch)
-        voiced_id = AudioCache.key([raw_id, "clone", clone, CLONE_VERSION]) if clone else raw_id
-        audio_id = AudioCache.key([voiced_id, effects, pitch, volume]) if processing else raw_id
+        if sounds:
+            voiced_id = raw_id
+        else:
+            voiced_id = AudioCache.key([raw_id, "clone", clone, CLONE_VERSION]) if clone else raw_id
+        audio_id = AudioCache.key([voiced_id, effects, pitch, volume]) if processing else voiced_id
 
         cached = self.cache.get(audio_id) is not None and self.cache.get(raw_id) is not None
         if cached:
@@ -136,7 +148,10 @@ class Service:
                 self.pending += 1
             try:
                 def raw_audio(out):
-                    self.engine.synthesize(model, spoken, params, out)
+                    if plan:
+                        sounds.assemble(plan, out)
+                    else:
+                        self.engine.synthesize(model, spoken, params, out)
                     audio.tag_synthetic(out)
 
                 def processed_audio(out):
@@ -145,7 +160,7 @@ class Service:
 
                 raw, _ = self.cache.build(raw_id, raw_audio)
                 voiced = raw
-                if clone:
+                if clone and not sounds:
                     def cloned_audio(out):
                         self.cloner.convert(profile.id, raw, out)
                         audio.tag_synthetic(out)
