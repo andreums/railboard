@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/backend", "/frontend"]
+    schedule: { interval: weekly }
+    groups:
+      menores: { update-types: [minor, patch] }
+  - package-ecosystem: docker
+    directories: ["/backend", "/frontend"]
+    schedule: { interval: weekly }
+    ignore:
+      # Node sigue la versión LTS de .nvmrc; los saltos mayores se hacen a mano.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }

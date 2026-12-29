@@ -1,5 +1,5 @@
 # Debian (no Alpine): Piper depende de onnxruntime, que no publica paquetes para musl.
-FROM node:20-bookworm-slim
+FROM node:24-bookworm-slim
 
 # Voces sin conexión (Piper): Python y piper-tts en un entorno propio (/opt/piper).
 # Las voces (.onnx) NO van en la imagen: viven en el volumen /app/tts (ver docs/OPERATIONS.md).

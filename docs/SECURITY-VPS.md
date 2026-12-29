@@ -144,7 +144,7 @@ Mínimo 8 caracteres, sin comprobación de contraseñas filtradas ni de usuario 
 - **Secretos:** `.env` con `chmod 600`, fuera de git (ya está en `.gitignore`). `ADMIN_PASSWORD` se genera con `openssl rand`.
 - **Copias de seguridad:** en el mismo host que la base de datos. Copia fuera de la VPS (ver runbook §6).
 - **Firewall:** solo 22, 80 y 443. Recordar que Docker salta UFW: los puertos publicados deben ir en `127.0.0.1` (ya en el runbook).
-- **Contenedores:** backend como `node`; imágenes basadas en `node:20-alpine` y `nginx:alpine`. Actualizar imágenes periódicamente.
+- **Contenedores:** backend como `node`; imágenes basadas en `node:24-alpine` y `nginx:alpine`. Actualizar imágenes periódicamente.
 - **Lo que no he revisado:** contenido de las imágenes Docker (qué ficheros entran en el contexto de build), SSH y sistema operativo de la VPS, y el service worker en producción.
 
 ## Orden recomendado antes de publicar

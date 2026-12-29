@@ -19,6 +19,8 @@ entradas se agrupan por fecha de trabajo.
 
 ### Seguridad
 - Contenedores de solo lectura y sin privilegios innecesarios.
+- Node 24 (la 20 ya no tiene soporte), `better-sqlite3` 12, Vite 8 y dependencias sin avisos conocidos.
+- Integración continua de solo lectura, Dependabot y política de seguridad (`SECURITY.md`).
 
 ---
 

@@ -11,6 +11,8 @@ const train = (over: Partial<Train>): Train => ({
   stops: [], scheduled_time: "15:02", expected_time: "15:02", platform: "2", sector: "", status: "Scheduled", ...over,
 });
 const now = new Date(2026, 11, 12, 14, 0);
+// Antes de las salidas de ejemplo: sin hora fija, el orden depende de cuándo se ejecute la prueba.
+const morning = new Date(2026, 11, 12, 9, 0);
 
 describe("placeText", () => {
   it("pasa a mayúsculas sin tildes y conserva la Ñ", () => {
@@ -150,15 +152,15 @@ describe("una o dos filas, llegadas o salidas", () => {
     expect(boardFrame(trains, { mode: "departures", station: "Sevilla" }).rows).toHaveLength(8);
   });
   it("largo recorrido: salidas por destino, llegadas por procedencia", () => {
-    const dep = departuresFrame(trains, { station: "Sevilla", rows: 2 });
+    const dep = departuresFrame(trains, { station: "Sevilla", rows: 2, now: morning });
     expect(dep.rows.map((r) => r.d)).toEqual(["MADRID", "CADIZ"]);
     // Llegadas a Sevilla: solo el que viene de Madrid (los otros salen de aquí).
-    const arr = departuresFrame(trains, { station: "Sevilla", rows: 2, arrivals: true });
+    const arr = departuresFrame(trains, { station: "Sevilla", rows: 2, arrivals: true, now: morning });
     expect(arr.rows[0].d).toBe("MADRID");
     expect(arr.rows[1]).toEqual({});
   });
   it("largo recorrido mixto: los que terminan aquí son llegadas con su procedencia", () => {
-    const mixed = departuresFrame([...trains, mk(4, "Sevilla", "Huelva", "10:05")], { station: "Sevilla", rows: 8, mixed: true });
+    const mixed = departuresFrame([...trains, mk(4, "Sevilla", "Huelva", "10:05")], { station: "Sevilla", rows: 8, mixed: true, now: morning });
     expect(mixed.rows.slice(0, 4).map((r) => [r.h, r.p, r.d])).toEqual([
       ["10:00", "SALIDA", "MADRID"],
       ["10:05", "LLEGADA", "HUELVA"],

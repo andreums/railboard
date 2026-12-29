@@ -53,7 +53,7 @@ graph TD
 graph TD
     subgraph Docker
         FE[Frontend Container<br/>nginx:alpine<br/>:80]
-        BE[Backend Container<br/>node:20-alpine<br/>:4000]
+        BE[Backend Container<br/>node:24-bookworm-slim<br/>:4000]
         V_DB[(Volume: db-data<br/>/app/data)]
         V_UP[(Volume: uploads<br/>/app/uploads)]
     end
@@ -67,7 +67,7 @@ graph TD
 
 | Servicio | Dockerfile | Base | Expose | Healthcheck |
 |---|---|---|---|---|
-| Backend | `backend/Dockerfile` (14 líneas) | `node:20-alpine` | 4000 | `GET /health` cada 30s |
+| Backend | `backend/Dockerfile` | `node:24-alpine` | 4000 | `GET /health` cada 30s |
 | Frontend | `frontend/Dockerfile` (21 líneas, multi-stage) | `nginx:alpine` | 80 | — |
 
 **Volúmenes persistentes:**
