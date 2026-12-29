@@ -14,7 +14,8 @@
 #
 # Voces (huggingface.co/rhasspy/piper-voices; cada una ~60 MB):
 #   es  es_ES-davefx-medium     ca  ca_ES-upc_ona-medium
-#   en  en_US-lessac-medium     fr  fr_FR-siwis-medium
+#   es-sharvard  es_ES-sharvard-medium  (castellano, hombre; CC BY 3.0, corpus Sharvard)
+#   en  en_GB-cori-medium       (CC BY 4.0)   fr  fr_FR-siwis-medium
 #   eu  eu_ES-antton-medium     (euskera, voz masculina, CC BY 4.0, HiTZ/Aholab)
 #   eu-maider  eu_ES-maider-medium  (euskera, voz femenina, CC BY 4.0, HiTZ/Aholab)
 #   gl  — no hay voz gallega en formato Piper. Las de Proxecto Nós (Celtia, Sabela, Iacia)
@@ -27,14 +28,15 @@ TTS_DIR="${RAILBOARD_TTS_DIR:-$HOME/.railboard/tts}"
 VOICES_DIR="$TTS_DIR/voices"
 VENV="$TTS_DIR/venv"
 BASE="https://huggingface.co/rhasspy/piper-voices/resolve/main"
-PIPER_VERSION="1.3.0"
+PIPER_VERSION="1.9.2"
 
 # (sin arrays asociativos: el bash de macOS es la 3.2)
 voice_path() {
   case "$1" in
     es) echo "es/es_ES/davefx/medium/es_ES-davefx-medium" ;;
+    es-sharvard) echo "es/es_ES/sharvard/medium/es_ES-sharvard-medium" ;;
     ca) echo "ca/ca_ES/upc_ona/medium/ca_ES-upc_ona-medium" ;;
-    en) echo "en/en_US/lessac/medium/en_US-lessac-medium" ;;
+    en) echo "en/en_GB/cori/medium/en_GB-cori-medium" ;;
     fr) echo "fr/fr_FR/siwis/medium/fr_FR-siwis-medium" ;;
     eu) echo "eu/eu_ES/antton/medium/eu_ES-antton-medium" ;;
     eu-maider) echo "eu/eu_ES/maider/medium/eu_ES-maider-medium" ;;
@@ -93,7 +95,7 @@ if [ "${1:-}" = "--url" ]; then
   exit 0
 fi
 
-if [ $# -gt 0 ]; then langs="$*"; else langs="es ca en fr eu"; fi
+if [ $# -gt 0 ]; then langs="$*"; else langs="es es-sharvard ca en fr eu"; fi
 
 for lang in $langs; do
   if [ "$lang" = "gl" ]; then
@@ -109,4 +111,4 @@ done
 
 echo
 echo "Voces instaladas en $VOICES_DIR"
-echo "Reinicia el backend; aparecerán en Admin → Voz e idiomas como «Sin conexión (servidor)»."
+echo "Aparecerán sin reiniciar en Admin → Voz e idiomas como «Sin conexión (servidor)»."

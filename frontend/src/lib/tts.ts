@@ -65,13 +65,14 @@ type Configish = {
 };
 
 /** Tipos de anuncio de un tren: cada idioma tiene una plantilla para cada uno. */
-export const ANNOUNCEMENT_TYPES = ["departures", "pre_departure", "arrivals", "approaching", "arriving", "at_platform", "standing_by", "ready_for_boarding", "boarding", "ready_to_depart", "imminent_departure", "departing", "departed", "delay", "cancelled", "platform_change", "terminates_here", "ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure"] as const;
+export const ANNOUNCEMENT_TYPES = ["departures", "pre_departure", "arrivals", "approaching", "arriving", "at_platform", "standing_by", "ready_for_boarding", "boarding", "ready_to_depart", "imminent_departure", "departing", "departed", "delay", "cancelled", "platform_change", "terminates_here", "ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure", "non_stop", "last_call", "connections"] as const;
 export type AnnouncementType = (typeof ANNOUNCEMENT_TYPES)[number];
 /** Grupos para mostrar los tipos en el admin (el primero, abierto). */
 export const ANNOUNCEMENT_GROUPS: { label: string; types: AnnouncementType[] }[] = [
   { label: "Habituales", types: ["departures", "pre_departure", "arrivals", "delay", "cancelled", "platform_change"] },
   { label: "En andén", types: ["approaching", "arriving", "at_platform", "standing_by", "ready_for_boarding", "boarding", "ready_to_depart", "imminent_departure", "departing", "departed", "terminates_here"] },
   { label: "Larga distancia", types: ["ld_departure", "ld_boarding", "ld_ready_to_depart", "ld_imminent_departure"] },
+  { label: "A mano", types: ["non_stop", "last_call", "connections"] },
 ];
 export const ANNOUNCEMENT_TYPE_LABELS: Record<AnnouncementType, string> = {
   departures: "Salida",
@@ -95,6 +96,9 @@ export const ANNOUNCEMENT_TYPE_LABELS: Record<AnnouncementType, string> = {
   ld_boarding: "Larga distancia · embarque",
   ld_ready_to_depart: "Larga distancia · a punto de salir",
   ld_imminent_departure: "Larga distancia · salida inmediata",
+  non_stop: "Tren sin parada",
+  last_call: "Último aviso",
+  connections: "Correspondencias",
 };
 export type AnnouncementTemplates = Record<AnnouncementType, string>;
 
@@ -121,6 +125,9 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     ld_boarding: "{service}, destino {destination}, con salida a las {time}, está efectuando el embarque por vía {platform}, sector {sector}. Les rogamos tengan preparados su billete y su documentación.",
     ld_ready_to_depart: "{service}, destino {destination}, {stops_phrase}, vía {platform}, sector {sector}, va a efectuar su salida. Se ruega a los acompañantes de los viajeros que no suban al tren.",
     ld_imminent_departure: "{service}, destino {destination}, {stops_phrase}, vía {platform}, sector {sector}, salida inmediata. Se ruega a los acompañantes de los viajeros que no suban al tren.",
+    non_stop: "{service}, sin parada en esta estación, va a pasar por vía {platform}. Por su seguridad, manténganse alejados del borde del andén.",
+    last_call: "Último aviso. {service}, destino {destination}, vía {platform}, va a efectuar su salida.",
+    connections: "{service}, destino {destination}, vía {platform}. Correspondencias: {?correspondencias}.",
   },
   ca: {
     departures: "{service}, destinació {destination}, amb sortida a les {time}, via {platform}, sector {sector}.",
@@ -144,6 +151,9 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     ld_boarding: "{service}, destinació {destination}, amb sortida a les {time}, està efectuant l'embarcament per la via {platform}, sector {sector}. Preguem que tinguin preparats el bitllet i la documentació.",
     ld_ready_to_depart: "{service}, destinació {destination}, {stops_phrase}, via {platform}, sector {sector}, efectuarà la seva sortida. Es prega als acompanyants dels viatgers que no pugin al tren.",
     ld_imminent_departure: "{service}, destinació {destination}, {stops_phrase}, via {platform}, sector {sector}, sortida immediata. Es prega als acompanyants dels viatgers que no pugin al tren.",
+    non_stop: "{service}, sense parada en aquesta estació, passarà per la via {platform}. Per la seva seguretat, mantinguin-se allunyats de la vora de l'andana.",
+    last_call: "Últim avís. {service}, destinació {destination}, via {platform}, efectuarà la seva sortida.",
+    connections: "{service}, destinació {destination}, via {platform}. Correspondències: {?correspondències}.",
   },
   va: {
     departures: "{service}, destinació {destination}, amb eixida a les {time}, via {platform}, sector {sector}.",
@@ -167,6 +177,9 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     ld_boarding: "{service}, destinació {destination}, amb eixida a les {time}, està efectuant l'embarcament per la via {platform}, sector {sector}. Preguem que tinguen preparats el bitllet i la documentació.",
     ld_ready_to_depart: "{service}, destinació {destination}, {stops_phrase}, via {platform}, sector {sector}, efectuarà l'eixida. Es prega als acompanyants dels viatgers que no pugen al tren.",
     ld_imminent_departure: "{service}, destinació {destination}, {stops_phrase}, via {platform}, sector {sector}, eixida immediata. Es prega als acompanyants dels viatgers que no pugen al tren.",
+    non_stop: "{service}, sense parada en esta estació, passarà per la via {platform}. Per la seua seguretat, mantinguen-se allunyats de la vora de l'andana.",
+    last_call: "Últim avís. {service}, destinació {destination}, via {platform}, efectuarà la seua eixida.",
+    connections: "{service}, destinació {destination}, via {platform}. Correspondències: {?correspondències}.",
   },
   en: {
     departures: "{service} {number}, to {destination} will depart from platform {platform}, sector {sector}.",
@@ -190,6 +203,9 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     ld_boarding: "{service} {number}, to {destination}, departing at {time}, is now boarding at platform {platform}, sector {sector}.",
     ld_ready_to_depart: "{service} {number}, to {destination}, departing at {time} from platform {platform}, is ready to depart. Visitors, please leave the train.",
     ld_imminent_departure: "{service} {number}, to {destination} is departing immediately from platform {platform}. Visitors, please leave the train.",
+    non_stop: "{service} is passing through platform {platform} without stopping. For your safety, stand clear of the platform edge.",
+    last_call: "Last call. {service} to {destination} is about to depart from platform {platform}.",
+    connections: "{service} to {destination}, platform {platform}. Connections: {?connections}.",
   },
   fr: {
     departures: "{service} {number}, à destination de {destination} partira voie {platform}, secteur {sector}.",
@@ -213,6 +229,9 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     ld_boarding: "{service} {number}, à destination de {destination}, départ à {time}. L'embarquement est en cours voie {platform}, secteur {sector}.",
     ld_ready_to_depart: "{service} {number}, à destination de {destination}, départ à {time}, voie {platform}, va partir. Les accompagnateurs sont priés de descendre du train.",
     ld_imminent_departure: "{service} {number}, à destination de {destination} va partir immédiatement de la voie {platform}. Les accompagnateurs sont priés de descendre du train.",
+    non_stop: "{service}, sans arrêt dans cette gare, va passer voie {platform}. Pour votre sécurité, éloignez-vous de la bordure du quai.",
+    last_call: "Dernier appel. {service}, à destination de {destination}, voie {platform}, va partir.",
+    connections: "{service}, à destination de {destination}, voie {platform}. Correspondances : {?correspondances}.",
   },
   eu: {
     departures: "{destination} helmuga duen {service} {number} trena {platform} bidetik irtengo da, {sector} sektorean.",
@@ -236,6 +255,9 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     ld_boarding: "{destination} helmuga duen {service} {number} trena, {time}etan irtengo dena. Trenera igotzen ari dira {platform} bidetik, {sector} sektorean.",
     ld_ready_to_depart: "{destination} helmuga duen {service} {number} trena, {time}etan irtengo dena, {platform} bidetik irtetear dago. Lagunak, jaitsi trenetik, mesedez.",
     ld_imminent_departure: "{destination} helmuga duen {service} {number} trena berehala irtengo da {platform} bidetik. Lagunak, jaitsi trenetik, mesedez.",
+    non_stop: "{service} trena geldialdirik gabe pasatuko da {platform} bidetik. Zure segurtasunerako, urrundu nasaren ertzetik.",
+    last_call: "Azken deia. {destination} helmuga duen {service} trena {platform} bidetik irtetear dago.",
+    connections: "{destination} helmuga duen {service} trena, {platform} bidea. Loturak: {?loturak}.",
   },
   gl: {
     departures: "{service} {number}, con destino a {destination} sairá pola vía {platform}, sector {sector}.",
@@ -259,6 +281,9 @@ const DEFAULT_TEMPLATES: Record<string, AnnouncementTemplates> = {
     ld_boarding: "{service} {number}, con destino a {destination}, con saída ás {time}. Estase a realizar o embarque pola vía {platform}, sector {sector}.",
     ld_ready_to_depart: "{service} {number}, con destino a {destination}, con saída ás {time}, estacionado na vía {platform}, vai saír. Pregámoslles aos acompañantes que baixen do tren.",
     ld_imminent_departure: "{service} {number}, con destino a {destination} vai saír inmediatamente pola vía {platform}. Pregámoslles aos acompañantes que baixen do tren.",
+    non_stop: "{service}, sen parada nesta estación, vai pasar pola vía {platform}. Pola súa seguridade, manténganse afastados do bordo da plataforma.",
+    last_call: "Último aviso. {service}, con destino a {destination}, vía {platform}, vai saír.",
+    connections: "{service}, con destino a {destination}, vía {platform}. Correspondencias: {?correspondencias}.",
   },
 };
 
@@ -973,22 +998,47 @@ export function spokenPronunciation(text: string, langCode?: string): string {
   return rules.reduce((t, [pattern, spoken]) => t.replace(pattern, spoken), text);
 }
 
+/** Lo que se dice de verdad: números de tren en palabras («11213» → «once mil doscientos trece») y pronunciaciones. */
+const finalSpeechText = (text: string, langCode?: string) => spokenPronunciation(spokenNumbers(text, langCode || "es"), langCode);
+
+/**
+ * Con voz del servidor, la dirección del audio de un anuncio, para generarlo antes de que toque.
+ * Usa el mismo texto que announceTrain, así que la caché coincide. null con voces del navegador.
+ */
+export function announcementAudioUrl(train: Trainish, config: Configish | null, language: string, type: AnnouncementType): string | null {
+  const lang = resolveDisplayLanguage(config, language);
+  const voiceURI = getVoiceURIForLanguage(config, lang);
+  if (!isOfflineVoiceURI(voiceURI)) return null;
+  const text = announcementText(train, config, lang, type);
+  return offlineSpeakUrl(offlineVoiceId(voiceURI!), finalSpeechText(text, lang));
+}
+
 export function speak(text: string, settings?: VoiceSettings, langCode?: string): SpeechHandle {
   const handle: SpeechHandle = {};
-  // Números de tren en palabras («11213» → «once mil doscientos trece») y pronunciaciones.
-  text = spokenPronunciation(spokenNumbers(text, langCode || "es"), langCode);
+  text = finalSpeechText(text, langCode);
   if (isOfflineVoiceURI(settings?.voiceURI)) {
     // Voz sin conexión: el backend genera el audio con Piper.
     const audio = new Audio(offlineSpeakUrl(offlineVoiceId(settings!.voiceURI!), text));
     audio.volume = settings?.volume ?? 1;
-    audio.playbackRate = settings?.rate ?? 1;
+    // Un perfil de megafonía («clasica.es») ya lleva su propia velocidad.
+    audio.playbackRate = offlineVoiceId(settings!.voiceURI!).includes(".") ? 1 : settings?.rate ?? 1;
     currentAudio = audio;
     audio.onended = () => {
       if (currentAudio === audio) currentAudio = null;
       handle.onend?.();
     };
-    audio.onerror = () => handle.onerror?.();
-    audio.play().catch(() => handle.onerror?.());
+    // Si el servidor no da el audio, lo dice la voz del navegador: el aviso no se pierde.
+    let fellBack = false;
+    const fallback = () => {
+      if (fellBack || currentAudio !== audio) return;
+      fellBack = true;
+      currentAudio = null;
+      const h = speak(text, { ...settings!, voiceURI: "" }, langCode);
+      h.onend = () => handle.onend?.();
+      h.onerror = () => handle.onerror?.();
+    };
+    audio.onerror = fallback;
+    audio.play().catch((err) => (err?.name === "NotAllowedError" ? handle.onerror?.() : fallback()));
     return handle;
   }
   const u = new SpeechSynthesisUtterance(text);
@@ -1065,9 +1115,8 @@ export function sameStation(a?: string | null, b?: string | null): boolean {
   return Boolean(x && y && x === y);
 }
 
-export function announceTrain(train: Trainish, config: Configish | null, template?: string, language?: string, type?: AnnouncementType, answers: Record<string, string> = {}, options: { playPre?: boolean } = {}): Promise<void> {
-  const lang = resolveDisplayLanguage(config, language);
-  const mode = type || (config?.mode === "arrivals" ? "arrivals" : "departures");
+/** Texto completo de un anuncio de tren: plantilla rellena y avisos añadidos. */
+function announcementText(train: Trainish, config: Configish | null, lang: string, mode: AnnouncementType, template?: string, answers: Record<string, string> = {}): string {
   const resolvedTemplate = template || getAnnouncementTemplate(config, mode, lang, train);
   // Con «Procedente de» escrito a mano se dice siempre; si no, un tren que sale de aquí no «procede» de aquí.
   const startsHere = splitPlaces(train.from_places).length === 0 && sameStation(train.origin, config?.station_name);
@@ -1075,7 +1124,13 @@ export function announceTrain(train: Trainish, config: Configish | null, templat
   // Regionales y larga distancia: «Para este tren no son válidos los billetes o abonos de Cercanías…»
   const notice = fareNotice(train, mode, lang);
   const extra = [notice, ...trainFlagNotices(train, mode, lang)].filter((n) => n && !rendered.includes(n));
-  const text = extra.length ? `${rendered} ${extra.join(" ")}` : rendered;
+  return extra.length ? `${rendered} ${extra.join(" ")}` : rendered;
+}
+
+export function announceTrain(train: Trainish, config: Configish | null, template?: string, language?: string, type?: AnnouncementType, answers: Record<string, string> = {}, options: { playPre?: boolean } = {}): Promise<void> {
+  const lang = resolveDisplayLanguage(config, language);
+  const mode = type || (config?.mode === "arrivals" ? "arrivals" : "departures");
+  const text = announcementText(train, config, lang, mode, template, answers);
   const vs = {
     ...loadVoiceSettings(config),
     voiceURI: getVoiceURIForLanguage(config, lang),

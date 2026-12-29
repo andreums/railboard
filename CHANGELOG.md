@@ -18,11 +18,31 @@ entradas se agrupan por fecha de trabajo.
 - La dirección de una pantalla que no existe lo dice, en vez de reintentar sin explicación.
 
 ### Seguridad
-- Contenedores de solo lectura y sin privilegios innecesarios.
+- Contenedores de solo lectura y sin privilegios innecesarios, también el de voz (la megafonía sin conexión y Voice Studio, del día 24, se publican ahora).
 - Node 24 (la 20 ya no tiene soporte), `better-sqlite3` 12, Vite 8 y dependencias sin avisos conocidos.
 - Integración continua de solo lectura, Dependabot y política de seguridad (`SECURITY.md`).
 
 ---
+
+## 2026-12-24 — Clonar voces en Voice Studio
+- Voice Studio → **Clonar voz**: sube un audio, confirma el consentimiento y úsala en los anuncios. El servicio de voz pasa a necesitar 2 GB de memoria (`VOICE_MEM_LIMIT`) y la imagen crece.
+
+## 2026-12-24 — Servicio de voz `railboard-voice` y Voice Studio
+
+### Añadido
+- Microservicio `voice/` (FastAPI, Piper, ONNX Runtime en CPU y FFmpeg) que genera la megafonía sin conexión: perfiles, efectos, plantillas en castellano, valenciano e inglés, caché en disco y cola.
+- Admin → **Voice Studio**: probar voces (original y procesada), generar anuncios, asignar un perfil a una estación, gestionar perfiles e historial.
+- Tres locuciones nuevas, a mano: tren sin parada, último aviso y correspondencias.
+- Las pantallas generan por adelantado los avisos de salida de los próximos 15 minutos.
+
+### Cambiado
+- Piper sale de la imagen del backend (vuelve a ser solo Node) y pasa al servicio `voice`, con Piper 1.9.2. Las voces `es ca en fr eu` se descargan al construir (`TTS_VOICES`).
+- La voz inglesa por defecto es `en_GB-cori-medium` (CC BY 4.0) en lugar de `en_US-lessac-medium`. Una pantalla que tuviera fijada lessac hablará con la voz del navegador hasta que elijas otra.
+- Si el servidor no puede dar el audio, la pantalla lo dice con la voz del navegador.
+- La construcción usa el contexto adicional `scripts` (Docker Compose 2.17 o posterior).
+
+---
+
 
 ## 2026-12-18 — Reloj ficticio compartido, importación de horarios CSV y Solari de llegadas y salidas
 

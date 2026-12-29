@@ -5,7 +5,7 @@
  */
 import { API_URL } from "./api";
 
-export type OfflineVoice = { id: string; name: string; lang: string; quality?: string };
+export type OfflineVoice = { id: string; name: string; lang: string; quality?: string; rev?: string };
 
 export const PIPER_PREFIX = "piper:";
 let cache: OfflineVoice[] = [];
@@ -25,8 +25,11 @@ export async function loadOfflineVoices(): Promise<OfflineVoice[]> {
 
 export const offlineVoices = () => cache;
 
-export const offlineSpeakUrl = (voiceId: string, text: string) =>
-  `${API_URL}/admin/tts/speak?${new URLSearchParams({ voice: voiceId, text }).toString()}`;
+export const offlineSpeakUrl = (voiceId: string, text: string) => {
+  // La revisión del perfil cambia la URL al editarlo, para no oír audio antiguo de la caché.
+  const rev = cache.find((v) => v.id === voiceId)?.rev;
+  return `${API_URL}/admin/tts/speak?${new URLSearchParams({ voice: voiceId, text, ...(rev ? { rev } : {}) }).toString()}`;
+};
 
 /** Voz del servidor con la forma de SpeechSynthesisVoice, para los selectores. */
 export const toVoiceLike = (v: OfflineVoice) =>

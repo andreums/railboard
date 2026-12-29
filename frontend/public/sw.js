@@ -1,7 +1,7 @@
 const CACHE = "railboard-v4";
 // Frases de megafonía generadas por el servidor (Piper): una misma frase suena igual siempre,
 // así que se guardan para que la megafonía siga sonando sin conexión.
-const TTS_CACHE = "railboard-tts-v1";
+const TTS_CACHE = "railboard-tts-v2";
 const TTS_MAX_ENTRIES = 300;
 const TTS_PATH = /^\/admin\/tts\/speak$/;
 // Cache-first solo para recursos inmutables: build con hash (/assets/…) y fuentes.
@@ -66,17 +66,32 @@ async function ttsCacheFirst(request) {
   // Los elementos <audio> piden rangos de bytes (Range); la caché guarda la respuesta completa.
   const key = new Request(request.url);
   const cached = await cache.match(key);
-  if (cached) return cached;
+  if (cached) return withRange(request, cached);
   try {
     const response = await fetch(key);
     if (response.ok && response.status === 200) {
       cache.put(key, response.clone());
       pruneTts(cache);
+      return withRange(request, response);
     }
     return response;
   } catch {
     return new Response("Offline", { status: 503 });
   }
+}
+
+// Safari e iOS piden el audio por rangos y no aceptan un 200 como respuesta: se recorta aquí.
+async function withRange(request, response) {
+  const match = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get("Range") || "");
+  if (!match) return response;
+  const body = await response.arrayBuffer();
+  const start = Number(match[1]);
+  const end = Math.min(match[2] ? Number(match[2]) : body.byteLength - 1, body.byteLength - 1);
+  if (start > end) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${body.byteLength}` } });
+  const headers = new Headers(response.headers);
+  headers.set("Content-Range", `bytes ${start}-${end}/${body.byteLength}`);
+  headers.set("Content-Length", String(end - start + 1));
+  return new Response(body.slice(start, end + 1), { status: 206, headers });
 }
 
 // Evita que la caché de voz crezca sin límite: borra las más antiguas.

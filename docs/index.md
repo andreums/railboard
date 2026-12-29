@@ -2,6 +2,8 @@
 
 Aplicación web para paneles informativos de estaciones de tren, con display público en tiempo real y panel de administración.
 
+> Megafonía sin conexión: [railboard-voice.md](railboard-voice.md) y [ADR 0001](adr/0001-motor-tts.md).
+
 ## Stack
 
 - **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS

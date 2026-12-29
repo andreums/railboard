@@ -148,6 +148,11 @@ prod-backup: ## Copia de seguridad de prod
 test: ## Ejecuta los tests de backend y frontend
 	cd backend && npx vitest run
 	cd frontend && npx tsc --noEmit -p . && npx vitest run
+	@$(MAKE) --no-print-directory test-voice
+
+test-voice: ## Tests de railboard-voice (en Docker, con Piper y FFmpeg reales)
+	docker build -q --build-context scripts=./scripts --build-arg TTS_VOICES="es fr" --target test -t railboard-voice-test voice
+	docker run --rm railboard-voice-test
 
 build: ## Construye las imágenes del entorno
 	$(COMPOSE) build
@@ -192,8 +197,7 @@ status: ps ## Alias de ps
 VOICES ?= eu
 
 voices: ## Instala voces sin conexión en el contenedor: make ENV=prod voices VOICES="eu eu-maider"
-	$(COMPOSE) exec -T backend bash /app/scripts/install-offline-voices.sh --voices-only $(VOICES)
-	$(COMPOSE) restart backend
+	$(COMPOSE) exec -T voice bash /srv/install-offline-voices.sh --voices-only $(VOICES)
 
 dev-voices: ## Instala voces en dev: make dev-voices VOICES="eu eu-maider"
 	@$(MAKE) --no-print-directory ENV=dev VOICES="$(VOICES)" voices

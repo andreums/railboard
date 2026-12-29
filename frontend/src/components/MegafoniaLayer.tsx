@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Volume2, VolumeX } from "lucide-react";
 import type { BoardData } from "../hooks/useBoardData";
+import { loadOfflineVoices } from "../lib/offlineVoices";
 import type { Train } from "../lib/api";
 import { announcementFor, announcementKey, minutesUntil, snapOf, timedAnnouncementFor, type TrainSnap } from "../lib/autoAnnounce";
-import { announceTrain, displayJingle, getAnnouncementTemplate, playJingle, getVoiceURIForLanguage, loadVoiceSettings, placeholdersToAsk, resolveDisplayLanguage, sameStation, speak, stopSpeaking, type AnnouncementType } from "../lib/tts";
+import { announceTrain, announcementAudioUrl, displayJingle, getAnnouncementTemplate, playJingle, getVoiceURIForLanguage, loadVoiceSettings, placeholdersToAsk, resolveDisplayLanguage, sameStation, speak, stopSpeaking, type AnnouncementType } from "../lib/tts";
 
 import { ambientMessages, ambientText, nextAmbientDelayMs, normalizeMinutes, pickAmbient, type AmbientScope } from "../lib/ambientAnnouncements";
 import { displayNowMs } from "../lib/simClock";
@@ -48,6 +49,14 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
   dataRef.current = data;
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
+
+  // Voces del servidor: hace falta su revisión para no oír un perfil antiguo tras editarlo.
+  useEffect(() => {
+    if (!enabled) return;
+    void loadOfflineVoices();
+    const timer = window.setInterval(() => void loadOfflineVoices(), 5 * 60_000);
+    return () => window.clearInterval(timer);
+  }, [enabled]);
 
   // Recuerda este display para que la PWA instalada arranque directamente en él.
   useEffect(() => {
@@ -176,6 +185,42 @@ export default function MegafoniaLayer({ data }: { data: BoardData }) {
     prev.current = nextSnaps;
     prevMinutes.current = nextMinutes;
   };
+
+  // Pregeneración: con voz del servidor, los avisos de salida de los próximos 15 minutos se piden
+  // antes, de uno en uno, para que suenen sin espera. Quedan en la caché del servidor y del navegador.
+  const prefetched = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!enabled || !unlocked) return;
+    let stopped = false;
+    let running = false;
+    const prefetch = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const { allRows, announceMode, config, displayLanguages } = dataRef.current;
+        const langs = displayLanguages.length > 0 ? displayLanguages : [resolveDisplayLanguage(config as any)];
+        const types = (["pre_departure", "ready_to_depart", "imminent_departure"] as AnnouncementType[]).filter((t) => eventsRef.current.includes(t));
+        for (const tr of (announceMode === "arrivals" ? [] : (allRows as Train[]))) {
+          const minutes = minutesUntil(tr.expected_time !== "—" ? tr.expected_time : tr.scheduled_time, displayNowMs());
+          if (minutes === null || minutes < 0 || minutes > 15 || tr.status === "Cancelled") continue;
+          for (const type of types) {
+            for (const lang of langs) {
+              const effective: AnnouncementType = type === "pre_departure" && !(tr.stops && tr.stops.length > 0) ? "departures" : type;
+              const url = announcementAudioUrl(tr as any, config as any, lang, effective);
+              if (stopped || !url || prefetched.current.has(url)) continue;
+              prefetched.current.add(url);
+              await fetch(url).then((r) => { if (!r.ok) prefetched.current.delete(url); }).catch(() => prefetched.current.delete(url));
+            }
+          }
+        }
+      } finally {
+        running = false;
+      }
+    };
+    void prefetch();
+    const timer = window.setInterval(() => void prefetch(), 60_000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [enabled, unlocked]);
 
   // Al llegar datos nuevos o cambiar el estado de audio.
   useEffect(() => {

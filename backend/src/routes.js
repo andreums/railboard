@@ -25,7 +25,7 @@ import {
   removeMembership, renameOrganization, roleAtLeast, setMembership, validateOrgName, ORG_ROLES,
 } from "./services/organizations.js";
 import { stationCatalog, findCatalogStation } from "./services/stationCatalog.js";
-import { listOfflineVoices, synthesize, TtsError } from "./services/offlineTts.js";
+import { registerVoiceRoutes } from "./voiceRoutes.js";
 import { importLogoPackage, exportLogoPackage, LIMITS as LOGO_IMPORT_LIMITS } from "./services/logoImport.js";
 import { pickObservation } from "./services/observations.js";
 import { displayNow, clockControl, isFake } from "./services/simClock.js";
@@ -1006,18 +1006,8 @@ r.delete("/operators/:id/pre-announce", platformOnly, (req, res) => {
 
 // ----- routes (Rodalia, etc) -----
 r.get("/routes", (_req, res) => res.json(getAllRoutes()));
-// Voces sin conexión (Piper). Públicas: el display las usa para la megafonía.
-r.get("/tts/voices", (_req, res) => res.json(listOfflineVoices()));
-r.get("/tts/speak", async (req, res) => {
-  try {
-    const file = await synthesize(String(req.query.voice || ""), String(req.query.text || ""));
-    res.set("Cache-Control", "public, max-age=86400");
-    res.type("audio/wav").sendFile(file);
-  } catch (err) {
-    const status = err instanceof TtsError ? err.status : 500;
-    res.status(status).json({ error: err.message || "Error de síntesis" });
-  }
-});
+// Voces del servidor y Voice Studio (ver voiceRoutes.js).
+registerVoiceRoutes(r, { orgViewer, orgEditor, platformOnly });
 // Trazado de las rutas para el mapa (coordenadas de cada parada).
 r.get("/routes/geo", (_req, res) => res.json(routesGeo(getAllRoutes())));
 // Primero las comunidades autónomas (todas las rutas que pasan por ellas) y después las redes antiguas.

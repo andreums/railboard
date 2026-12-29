@@ -158,7 +158,7 @@ describe("inventario de rutas", () => {
   // Rutas públicas de lectura del panel/displays: no llevan guarda por diseño.
   const PUBLIC = new Set([
     "GET /config", "GET /stations/:id/config", "GET /stations/:stationId/board",
-    "GET /operators", "GET /routes", "GET /tts/voices", "GET /tts/speak",
+    "GET /operators", "GET /routes", "GET /tts/voices", "GET /tts/speak", "GET /voice/audio/:id",
     "GET /routes/geo", "GET /regions", "GET /train-icons", "GET /train-types", "GET /places",
     "POST /auth/reset", "POST /auth/forgot",
   ]);

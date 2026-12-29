@@ -3,8 +3,7 @@ import { DialogHost } from "./dialogs";
 import OrgSwitcher, { useActiveOrgRole } from "./OrgSwitcher";
 import {
   LayoutDashboard, ShieldCheck, FileJson, Route as RouteIcon, Building2, Train as TrainIcon, Tags, MapPin,
-  ClipboardList, Monitor, Building, Palette, Mic, Volume2, Menu, X, Sun, Moon, Map as MapIcon, Users, type LucideIcon,
-} from "lucide-react";
+  ClipboardList, Monitor, Building, Palette, Mic, Volume2, Menu, X, Sun, Moon, Map as MapIcon, Users, type LucideIcon, AudioLines } from "lucide-react";
 
 /**
  * Armazón común del panel de administración: barra lateral, navegación móvil,
@@ -14,11 +13,11 @@ import {
 
 export type AdminSection =
   | "dashboard" | "station" | "displays" | "trains" | "routes" | "operators" | "types" | "styles"
-  | "places" | "services" | "locutions" | "voice" | "validation" | "import" | "map" | "users" | "organizations" | "members";
+  | "places" | "services" | "locutions" | "voice" | "voicestudio" | "validation" | "import" | "map" | "users" | "organizations" | "members";
 
 export const ADMIN_SECTIONS: AdminSection[] = [
   "dashboard", "station", "displays", "trains", "routes", "operators", "types", "styles",
-  "places", "services", "locutions", "voice", "validation", "import", "map", "users", "organizations", "members",
+  "places", "services", "locutions", "voice", "voicestudio", "validation", "import", "map", "users", "organizations", "members",
 ];
 
 export const ADMIN_NAV: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
@@ -57,6 +56,7 @@ export const ADMIN_NAV: { label: string; items: { id: AdminSection; label: strin
     label: "Audio y locuciones",
     items: [
       { id: "voice", label: "Voz e idiomas", icon: Mic },
+      { id: "voicestudio", label: "Voice Studio", icon: AudioLines },
       { id: "locutions", label: "Locuciones", icon: Volume2 },
     ],
   },

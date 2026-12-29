@@ -3,9 +3,6 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-      args:
-        # 0 = sin Python ni Piper (sin voces sin conexión); ver docs/OPERATIONS.md
-        WITH_TTS: ${WITH_TTS:-1}
     container_name: railboard-backend
     restart: unless-stopped
     # Sin privilegios y de solo lectura: solo se escribe en los volúmenes y en /tmp.
@@ -36,13 +33,12 @@ services:
       - MAIL_FROM=${MAIL_FROM:-}
       - DB_PATH=/app/data/data.db
       - RATE_LIMIT_MAX=300
+      # Síntesis de voz (servicio voice). Si no responde, el panel sigue con las voces del navegador.
+      - RAILBOARD_VOICE_URL=http://voice:5050
     volumes:
       - db-data:/app/data
       - uploads:/app/uploads
       - ./backups:/app/backups
-      # Voces sin conexión (.onnx) y caché de audio; se instalan con make <entorno>-voices
-      - tts-data:/app/tts
-      - ./scripts/install-offline-voices.sh:/app/scripts/install-offline-voices.sh:ro
     expose:
       - "4000"
     healthcheck:
@@ -52,6 +48,37 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  # Megafonía: Piper + FFmpeg. Sin puertos publicados: solo lo llama el backend.
+  voice:
+    build:
+      context: ./voice
+      target: runtime
+      additional_contexts:
+        scripts: ./scripts
+      args:
+        # Voces Piper que van dentro de la imagen (vacío = ninguna)
+        TTS_VOICES: ${TTS_VOICES-es es-sharvard ca en fr eu}
+    restart: unless-stopped
+    # Sin privilegios y de solo lectura: solo escribe en el volumen de voces y en /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    environment:
+      - VOICE_IDLE_SECONDS=${VOICE_IDLE_SECONDS:-300}
+      - VOICE_MAX_MODELS=${VOICE_MAX_MODELS:-2}
+      - VOICE_QUEUE_MAX=${VOICE_QUEUE_MAX:-24}
+      - VOICE_CACHE_MAX_MB=${VOICE_CACHE_MAX_MB:-500}
+      - VOICE_THREADS=${VOICE_THREADS:-2}
+    mem_limit: ${VOICE_MEM_LIMIT:-2g}
+    cpus: ${VOICE_CPUS:-2}
+    volumes:
+      # Voces añadidas, perfiles y caché de audio
+      - tts-data:/app/tts
+      - ./scripts/install-offline-voices.sh:/srv/install-offline-voices.sh:ro
 
   frontend:
     build:

@@ -513,13 +513,11 @@ scripts/install-offline-voices.sh eu eu-maider     # y también la femenina (Mai
 Cada voz ocupa unos 60 MB. Reinicia el backend y aparecerán en Admin → Voz e idiomas como «Sin conexión (servidor)».
 
 - **Gallego:** no existe una voz gallega en formato Piper. Las de Proxecto Nós (Celtia, Sabela, Iacia) son checkpoints de Coqui TTS (`.pth`) y Piper no las carga. Usa la voz `gl-ES` del navegador o del sistema: Microsoft Edge trae Sabela y Roi (necesitan conexión). Si consigues una voz Piper gallega (`.onnx` y `.onnx.json`), instálala con `scripts/install-offline-voices.sh --url https://…/gl_ES-nombre-medium`.
-- **Docker (VPS):** la imagen del backend es ahora Debian con Python y Piper dentro (`WITH_TTS=0` en el `.env` la construye sin ellos, unos 300 MB menos). Las voces no van en la imagen: viven en el volumen `tts-data`. Tras reconstruir (`make prod-build` y `make prod-up CONFIRM=yes`), instala las voces con:
+- **Docker (VPS):** la voz la da el servicio `voice`, con las voces `es ca en fr eu` dentro de su imagen. Más detalle en [railboard-voice.md](railboard-voice.md).
 
   ```bash
-  make prod-voices VOICES="eu eu-maider"     # también dev-voices y stg-voices
+  make prod-voices VOICES="eu-maider"     # añade una voz al volumen; también dev-voices y stg-voices
   ```
-
-  Descarga las voces al volumen (~60 MB cada una) y reinicia el backend. Sobreviven a reconstrucciones de la imagen.
 
 ### Megafonía automática (PWA)
 
