@@ -39,6 +39,10 @@ if args.used:
 (root / "trozos").mkdir(exist_ok=True)
 
 
+# Siglas sueltas que el modelo no sabe leer (se atasca y genera medio minuto de ruido).
+SPOKEN = {"CV": "ce uve"}
+
+
 def file_of(text):
     slug = re.sub(r"[^a-z0-9]+", "-", text.lower())[:40].strip("-")
     return f"trozos/{slug}-{hashlib.sha1(text.encode()).hexdigest()[:8]}.wav"
@@ -101,7 +105,7 @@ if pending:
 started = time.time()
 for n, item in enumerate(pending, 1):
     text = item["text"]
-    say = bank.in_words(text)
+    say = SPOKEN.get(text) or bank.in_words(text)
     # Más largo: probablemente ha inventado o repetido algo. Más corto: se ha comido algo.
     low, high = len(say) * 0.045, len(say) * 0.09 + 0.9
     best = score = None
