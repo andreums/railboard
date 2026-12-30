@@ -108,6 +108,20 @@ describe("announcement templates", () => {
     expect(spokenTime("19:05", "en")).toBe("19 05");
     expect(renderTemplate("a las {time}", {}, "es", { time: "07:30" })).toBe("a las 7 horas y 30 minutos");
   });
+  it("dice la una y un solo minuto en singular", () => {
+    expect(renderTemplate("a les {time}", {}, "ca", { time: "01:21" })).toBe("a la 1 hora i 21 minuts");
+    expect(renderTemplate("a las {time}", {}, "es", { time: "01:00" })).toBe("a la 1 hora");
+    expect(renderTemplate("a les {time}", {}, "va", { time: "11:00" })).toBe("a les 11 hores");
+    expect(renderTemplate("{delay} minuts", {}, "ca", { delay: "1" })).toBe("1 minut");
+    expect(renderTemplate("{delay} minutos", {}, "es", { delay: "1" })).toBe("1 minuto");
+    expect(renderTemplate("{delay} minuts", {}, "ca", { delay: "21" })).toBe("21 minuts");
+  });
+  it("no deja «Media Distancia» en castellano en catalán ni en valenciano", () => {
+    const md = { type_name: "Media Distancia", operator_name: "Renfe" };
+    expect(serviceLabel(md, "ca")).toBe("Mitja Distància Renfe");
+    expect(serviceLabel(md, "va")).toBe("Mitjana Distància Renfe");
+    expect(serviceLabel(md, "es")).toBe("Media Distancia Renfe");
+  });
   it("does not say the number for regional and medium-distance trains", () => {
     const tpl = "{service} {number} con destino a {destination}.";
     expect(renderTemplate(tpl, { type_name: "Regional Exprés", type_code: "R16", operator_name: "Renfe", number: "18093", destination: "Tortosa" })).toBe("R16 con destino a Tortosa."); // regional de Catalunya: por su línea, sin número

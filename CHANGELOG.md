@@ -6,6 +6,15 @@ entradas se agrupan por fecha de trabajo.
 
 ---
 
+## 2026-12-30 — Textos de los avisos
+
+### Corregido
+- La una se anuncia en singular («a la 1 hora») y un solo minuto también («1 minut»).
+- En catalán y valenciano, «Media Distancia» pasa a «Mitja Distància» / «Mitjana Distància».
+- En catalán, el aviso de billetes empieza por «Per aquest tren».
+
+---
+
 ## 2026-12-30 — Modos de megafonía
 
 ### Añadido

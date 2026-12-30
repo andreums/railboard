@@ -467,9 +467,14 @@ export function catalanLine(train: Trainish): string | null {
   return split ? `${split[1]} ${split[2] === "N" ? "Nord" : "Sud"}` : code;
 }
 
+/** «Media Distancia» no se deja en castellano en los avisos en catalán o valenciano. */
+const MEDIUM_DISTANCE: Record<string, string> = { ca: "Mitja Distància", va: "Mitjana Distància" };
+
 /** Tipo y operador sin "de": "Euromed Renfe", "AVE Renfe"; sin operador, solo el tipo. */
 export function serviceLabel(train: Trainish, language = "es", byLine = true): string {
-  const name = String(train.type_name || train.type_code || "").trim();
+  const rawName = String(train.type_name || train.type_code || "").trim();
+  const regional = MEDIUM_DISTANCE[language];
+  const name = regional ? rawName.replace(/media distancia/i, regional) : rawName;
   const op = String(train.operator_name || "").trim();
   // En catalán y castellano, Rodalies de Catalunya y los regionales de Catalunya se anuncian por su línea: «R4».
   const line = byLine && (language === "ca" || language === "es") ? catalanLine(train) : null;
@@ -505,7 +510,7 @@ const isAvant = (train: Trainish) => /\bAVANT\b/i.test(`${train.type_name || ""}
 const FARE_NOTICE: Record<"regional" | "long", Record<string, string>> = {
   regional: {
     es: "Para este tren no son válidos los billetes o abonos de Cercanías.",
-    ca: "Per a aquest tren no són vàlids els bitllets o abonaments de Rodalies.",
+    ca: "Per aquest tren no són vàlids els bitllets o abonaments de Rodalies.",
     va: "Per a este tren no són vàlids els bitllets o abonaments de Rodalia.",
     en: "Cercanimías tickets and passes are not valid on this train.",
     fr: "Les billets et abonnements de banlieue ne sont pas valables dans ce train.",
@@ -514,7 +519,7 @@ const FARE_NOTICE: Record<"regional" | "long", Record<string, string>> = {
   },
   long: {
     es: "Para este tren no son válidos los billetes o abonos de Cercanías, ni los billetes o abonos de regionales.",
-    ca: "Per a aquest tren no són vàlids els bitllets o abonaments de Rodalies, ni els bitllets o abonaments de regionals.",
+    ca: "Per aquest tren no són vàlids els bitllets o abonaments de Rodalies, ni els bitllets o abonaments de regionals.",
     va: "Per a este tren no són vàlids els bitllets o abonaments de Rodalia, ni els bitllets o abonaments de regionals.",
     en: "Cercanimías and regional tickets and passes are not valid on this train.",
     fr: "Les billets et abonnements de banlieue et régionaux ne sont pas valables dans ce train.",
@@ -722,6 +727,9 @@ export function renderTemplate(template: string, train: Trainish, language = "es
   }
   return withoutMissingPlace(template, vars.platform, vars.sector, language, vars.origin)
     .replace(/\{(\??\w+)\}/g, (_, key) => vars[key] || "")
+    // La una va en singular («a la 1 hora») y un solo minuto también («1 minut»).
+    .replace(/\ba (?:les|las) (?=1 hora\b)/g, "a la ")
+    .replace(/\b1 (minut|minuto)s\b/g, "1 $1")
     .replace(/\s+([,.])/g, "$1")
     .replace(/,(\s*,)+/g, ",")
     .replace(/,\s*\./g, ".")
