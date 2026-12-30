@@ -5,7 +5,7 @@
  */
 import { API_URL } from "./api";
 
-export type OfflineVoice = { id: string; name: string; lang: string; quality?: string; rev?: string };
+export type OfflineVoice = { id: string; name: string; lang: string; quality?: string; rev?: string; kind?: "bank" };
 
 export const PIPER_PREFIX = "piper:";
 let cache: OfflineVoice[] = [];
@@ -33,4 +33,4 @@ export const offlineSpeakUrl = (voiceId: string, text: string) => {
 
 /** Voz del servidor con la forma de SpeechSynthesisVoice, para los selectores. */
 export const toVoiceLike = (v: OfflineVoice) =>
-  ({ name: `${v.name} (Piper)`, lang: v.lang, voiceURI: `${PIPER_PREFIX}${v.id}`, localService: true, default: false }) as SpeechSynthesisVoice;
+  ({ name: `${v.name} (${v.kind === "bank" ? "a trozos" : "Piper"})`, lang: v.lang, voiceURI: `${PIPER_PREFIX}${v.id}`, localService: true, default: false, kind: v.kind }) as SpeechSynthesisVoice & { kind?: "bank" };

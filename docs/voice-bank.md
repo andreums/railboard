@@ -2,7 +2,7 @@
 
 Megafonía con una voz propia sin generar nada en el servidor: los avisos se montan uniendo trozos ya grabados,
 como en una estación. Si un aviso no está cubierto entero, lo dice la voz de Piper y el texto se apunta en
-`faltan.txt`. Solo castellano. Usa únicamente voces con permiso expreso de quien habla.
+`faltan.txt`. Un banco por idioma (castellano, catalán o valenciano). Usa únicamente voces con permiso expreso de quien habla.
 
 ## 1. Preparar la voz (en tu equipo)
 Carpeta fuera del repositorio con:
@@ -27,3 +27,7 @@ Copia `<carpeta>/banco/` al volumen del servicio de voz como `banks/<nombre>/` y
     docker compose exec voice python -m app.bank_install <nombre> --title "Megafonía" --speaker "Quien habla" --consent --public
 
 El perfil aparece en Voice Studio y se puede asignar a las estaciones. Repite el alta tras actualizar el banco.
+
+## Catalán y valenciano
+
+Cada idioma es un banco aparte (su carpeta, su perfil). El catálogo se saca con `--lang ca` o `--lang va`; con `--texts textos.json` dentro de la carpeta de la voz, `run.sh --used` genera justo los trozos con los que se montan esos avisos. Qwen3-TTS no admite oficialmente el catalán: escucha una muestra antes de generar el banco entero.

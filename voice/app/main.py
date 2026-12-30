@@ -121,9 +121,10 @@ class Service:
         plan = sounds = None
         if clone and clone.startswith(bank.PREFIX):
             sounds = bank.load(self.settings.data_dir / "banks" / clone.split(":")[1])
-            plan = sounds.plan(spoken) if model["lang"].startswith("es") else None
-            if plan is None:  # sin cubrir: el aviso entero con la voz base
-                sounds.note_missing(spoken)
+            if model["lang"].split("-")[0] == ("ca" if sounds.language == "va" else sounds.language):
+                plan = sounds.plan(spoken)
+                if plan is None:  # sin cubrir: el aviso entero con la voz base
+                    sounds.note_missing(spoken)
         stat = os.stat(model["path"])
         if plan:  # el audio base es el montaje: Piper no interviene
             raw_id = AudioCache.key([PIPELINE, clone, [(f.name, f.stat().st_mtime_ns, pause) for f, pause in plan]])

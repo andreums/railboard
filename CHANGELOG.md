@@ -6,6 +6,14 @@ entradas se agrupan por fecha de trabajo.
 
 ---
 
+## 2026-12-30 — Modos de megafonía
+
+### Añadido
+- En cada display se elige cómo suena la megafonía de cada idioma: voz del navegador, voces Piper del servidor o locuciones a trozos (banco pregenerado). Los avisos que el banco no tiene enteros se dicen con Piper.
+- Bancos de locuciones en catalán y valenciano (generación en pruebas).
+
+---
+
 ## 2026-12-29 — Bancos de locuciones
 
 ### Añadido

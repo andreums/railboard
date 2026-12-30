@@ -26,7 +26,9 @@ def main(argv=None):
     fields = ProfileCreate(id=f"banco-{args.name}", name=args.title, description="Locuciones pregeneradas", own_voice=True,
                            consent={"speaker": args.speaker, "granted": True, "granted_on": date.today()},
                            clone=f"{bank.PREFIX}{args.name}:{bank.revision(directory)}", organization=args.organization, public=args.public)
-    fields.voices = {"es": fields.voices["es"]}
+    language = bank.load(directory).language
+    language = "ca" if language == "va" else language  # no hay voz base en valenciano
+    fields.voices = {language: fields.voices[language]}
     store = ProfileStore(settings.data_dir / "profiles.json")
     if store.get(fields.id):  # actualizar: se sustituye entero
         store.delete(fields.id)

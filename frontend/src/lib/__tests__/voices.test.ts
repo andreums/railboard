@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { groupVoices, pickVoiceForLanguage, voicesForLanguage } from "../voices";
+import { BROWSER_VOICE, voiceModeOf, voicesForMode, groupVoices, pickVoiceForLanguage, voicesForLanguage } from "../voices";
+import { getVoiceURIForLanguage } from "../tts";
 
 const v = (name: string, lang: string, localService: boolean, isDefault = false) =>
   ({ name, lang, voiceURI: name, localService, default: isDefault }) as SpeechSynthesisVoice;
@@ -39,5 +40,31 @@ describe("valencian voices", () => {
   it("uses Catalan voices for Valencian", () => {
     const montse = { name: "Montse", lang: "ca-ES", voiceURI: "Montse", localService: true, default: false } as SpeechSynthesisVoice;
     expect(voicesForLanguage([montse], "va")).toEqual([montse]);
+  });
+});
+
+describe("modos de megafonía", () => {
+  const voice = (voiceURI: string, extra: object = {}) => ({ name: voiceURI, lang: "es-ES", voiceURI, localService: true, default: false, ...extra });
+  const list = [voice("Monica"), voice("piper:es_ES-davefx-medium"), voice("piper:banco-colmenar.es", { kind: "bank" })];
+
+  it("deduce el modo de la voz guardada", () => {
+    expect(voiceModeOf("", list)).toBe("auto");
+    expect(voiceModeOf(BROWSER_VOICE, list)).toBe("browser");
+    expect(voiceModeOf("Monica", list)).toBe("browser");
+    expect(voiceModeOf("piper:es_ES-davefx-medium", list)).toBe("piper");
+    expect(voiceModeOf("piper:banco-colmenar.es", list)).toBe("bank");
+    expect(voiceModeOf("piper:banco-colmenar.es", [])).toBe("bank");
+  });
+
+  it("ofrece en cada modo solo sus voces", () => {
+    expect(voicesForMode(list, "browser", "es").map((v) => v.voiceURI)).toEqual(["Monica"]);
+    expect(voicesForMode(list, "piper", "es").map((v) => v.voiceURI)).toEqual(["piper:es_ES-davefx-medium"]);
+    expect(voicesForMode(list, "bank", "es").map((v) => v.voiceURI)).toEqual(["piper:banco-colmenar.es"]);
+    expect(voicesForMode(list, "bank", "ca")).toEqual([]);
+  });
+
+  it("la voz del navegador gana a una voz general del servidor", () => {
+    const config = { tts_voice: "piper:banco-colmenar.es", tts_voice_map: JSON.stringify({ es: BROWSER_VOICE }) };
+    expect(getVoiceURIForLanguage(config, "es")).toBe(BROWSER_VOICE);
   });
 });

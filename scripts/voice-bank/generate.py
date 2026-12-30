@@ -27,6 +27,7 @@ parser.add_argument("--groups", help="solo estos grupos, separados por comas")
 parser.add_argument("--limit", type=int, help="como mucho estos trozos nuevos")
 parser.add_argument("--hours", type=float, help="parar pasado este tiempo")
 parser.add_argument("--used", action="store_true", help="solo lo que dicen hoy los avisos de tus pantallas")
+parser.add_argument("--speech", help="idioma que se le indica al modelo (Spanish, Auto…)")
 args = parser.parse_args()
 
 root = Path("/b")
@@ -34,13 +35,23 @@ reference = (root / "referencia.txt").read_text(encoding="utf-8").strip()
 catalogue = json.loads((root / "catalogo.json").read_text(encoding="utf-8"))
 if args.groups:
     catalogue = [i for i in catalogue if i["group"] in args.groups.split(",")]
+# El catálogo de catalán o valenciano lleva «lang» en cada entrada; el de castellano, no.
+language = next((i["lang"] for i in catalogue if i.get("lang")), "es")
+# Qwen no admite catalán: se le deja adivinar el idioma del texto.
+speech = args.speech or ("Spanish" if language == "es" else "Auto")
 if args.used:
-    catalogue = [i for i in catalogue if i.get("uses")]
+    texts_path = root / "textos.json"
+    if texts_path.is_file():  # los trozos con los que se montan de verdad los avisos de hoy
+        wanted, uncovered = bank.needed([i["text"] for i in catalogue], json.loads(texts_path.read_text(encoding="utf-8")), language)
+        catalogue = [i for i in catalogue if i["text"] in wanted]
+        print(f"{len(uncovered)} avisos no se pueden montar ni con todo el catálogo", flush=True)
+    else:
+        catalogue = [i for i in catalogue if i.get("uses")]
 (root / "trozos").mkdir(exist_ok=True)
 
 
 # Siglas sueltas que el modelo no sabe leer (se atasca y genera medio minuto de ruido).
-SPOKEN = {"CV": "ce uve"}
+SPOKEN = {"es": {"CV": "ce uve"}, "ca": {"CV": "ce ve"}, "va": {"CV": "ce ve"}}
 
 
 def file_of(text):
@@ -64,7 +75,8 @@ def publish(suspect):
     done = [i for i in catalogue_all if (root / file_of(i["text"])).is_file()]
     temp = root / "manifest.tmp"
     # «sha» hace que rehacer un trozo cambie la revisión del banco y no se sirva el audio antiguo de la caché
-    temp.write_text(json.dumps({"fragments": [{"text": i["text"], "file": Path(file_of(i["text"])).name,
+    header = {} if language == "es" else {"language": language}
+    temp.write_text(json.dumps({**header, "fragments": [{"text": i["text"], "file": Path(file_of(i["text"])).name,
                                                 "sha": hashlib.sha1((root / file_of(i["text"])).read_bytes()).hexdigest()[:12]} for i in done]},
                                ensure_ascii=False), encoding="utf-8")
     temp.replace(root / "manifest.json")
@@ -105,7 +117,7 @@ if pending:
 started = time.time()
 for n, item in enumerate(pending, 1):
     text = item["text"]
-    say = SPOKEN.get(text) or bank.in_words(text)
+    say = SPOKEN[language].get(text) or bank.in_words(text, language)
     # Más largo: probablemente ha inventado o repetido algo. Más corto: se ha comido algo.
     low, high = len(say) * 0.045, len(say) * 0.09 + 0.9
     best = score = None
@@ -113,7 +125,7 @@ for n, item in enumerate(pending, 1):
     for seed in range(first, first + 3):
         torch.manual_seed(seed)
         tries[text] = seed
-        wavs, rate = model.generate_voice_clone(text=say, language="Spanish", voice_clone_prompt=prompt, max_new_tokens=400)
+        wavs, rate = model.generate_voice_clone(text=say, language=speech, voice_clone_prompt=prompt, max_new_tokens=400)
         y = trim(wavs[0])
         if y is None:
             continue

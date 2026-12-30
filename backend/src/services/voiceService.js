@@ -102,7 +102,7 @@ export async function listServiceVoices() {
   const fromProfiles = profiles.filter((p) => !p.clone || p.public).flatMap((p) =>
     Object.entries(p.voices)
       .filter(([, model]) => installed.has(model))
-      .map(([lang, model]) => ({ id: `${p.id}.${lang}`, name: p.name, lang: LANG_TAG[lang] || lang, quality: "perfil", rev: crypto.createHash("sha256").update(JSON.stringify([p, model])).digest("hex").slice(0, 12) })),
+      .map(([lang, model]) => ({ id: `${p.id}.${lang}`, name: p.name, lang: LANG_TAG[lang] || lang, quality: "perfil", ...(p.clone?.startsWith("bank:") ? { kind: "bank" } : {}), rev: crypto.createHash("sha256").update(JSON.stringify([p, model])).digest("hex").slice(0, 12) })),
   );
   return [...base, ...fromProfiles];
 }

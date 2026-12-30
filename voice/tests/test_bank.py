@@ -59,3 +59,20 @@ def test_un_perfil_con_banco_une_los_trozos(client, tmp_path, monkeypatch):
 def test_sin_consentimiento_no_hay_perfil():
     with pytest.raises(SystemExit):
         bank_install.main(["prueba", "--title", "Prueba", "--speaker", "Persona"])
+
+
+def test_catalan_y_valenciano():
+    assert bank.number_words(35501, "ca") == "trenta-cinc mil cinc-cents u"
+    assert bank.in_words("8 i 28", "ca") == "vuit i vint-i-vuit"
+    assert bank.in_words("8 i 18", "va") == "huit i devuit"
+    assert bank.in_words("1 hora i 1 minut", "ca") == "una hora i un minut"
+    assert bank.in_words("22 hores i 21 minuts", "va") == "vint-i-dues hores i vint-i-un minuts"
+    assert bank.in_words("2 minuts, via 1, 9 hores", "ca") == "dos minuts, via u , nou hores"
+
+
+def test_cada_banco_es_de_su_idioma(tmp_path):
+    make_bank(tmp_path, ["via huit."])
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(manifest.read_text().replace("{", '{"language": "va", ', 1))
+    assert bank.Bank(tmp_path).plan("Via 8.")
+    assert bank.needed(["via 8.", "via 9."], ["Via huit.", "Via deu."], "va") == ({"via 8."}, ["Via deu."])

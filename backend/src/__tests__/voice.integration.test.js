@@ -30,7 +30,8 @@ beforeAll(async () => {
           voices: [{ id: "es_ES-davefx-medium", name: "Davefx", lang: "es-ES", quality: "medium", engine: "piper" }],
           profiles: [{ id: "clasica", name: "Megafonía clásica", revision: 3, voices: { es: "es_ES-davefx-medium", ca: "no-instalada" } },
             { id: "voz-priv", name: "Privada", clone: "x", public: false, organization: Number(ORG), consent: { speaker: "Ana" }, voices: { es: "es_ES-davefx-medium" } },
-            { id: "voz-otra", name: "De otra", clone: "y", public: false, organization: 999, voices: { es: "es_ES-davefx-medium" } }],
+            { id: "voz-otra", name: "De otra", clone: "y", public: false, organization: 999, voices: { es: "es_ES-davefx-medium" } },
+            { id: "banco-x", name: "Banco", clone: "bank:x:abc", public: true, organization: 999, voices: { es: "es_ES-davefx-medium" } }],
         });
       }
       if (req.url === "/voices/clone") return send(201, { id: "voz-nueva" });
@@ -73,7 +74,9 @@ afterAll(() => {
 describe("voz a través de railboard-voice", () => {
   it("lista las voces y los perfiles que tienen voz instalada", async () => {
     const res = await request.get("/admin/tts/voices");
-    expect(res.body.map((v) => v.id)).toEqual(["es_ES-davefx-medium", "clasica.es"]);
+    expect(res.body.map((v) => v.id)).toEqual(["es_ES-davefx-medium", "clasica.es", "banco-x.es"]);
+    expect(res.body[2].kind).toBe("bank");
+    expect(res.body[1].kind).toBeUndefined();
     expect(res.body[1]).toMatchObject({ lang: "es-ES", rev: expect.stringMatching(/^[0-9a-f]{12}$/) });
   });
 
